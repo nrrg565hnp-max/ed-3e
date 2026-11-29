@@ -866,7 +866,11 @@ void DrawDungeon(const Surface &out, const Lightmap &lightmap, Point tilePositio
 	}
 
 	if (IsMercenarySpawned() && GetMercenaryPlayer().position.tile == tilePosition) {
-		DrawPlayer(out, GetMercenaryPlayer(), tilePosition, targetBufferPosition, lightTableIndex);
+		// ed-3e: drawn like the player, without the tile-light check: the mercenary has no
+		// light of its own, so shading it by the tile light made it flicker in dark rooms.
+		const Player &merc = GetMercenaryPlayer();
+		const ClxSprite sprite = merc.currentSprite();
+		ClxDraw(out, targetBufferPosition + merc.getRenderingOffset(sprite), sprite);
 	}
 
 	Monster *monster = FindMonsterAtPosition(tilePosition);

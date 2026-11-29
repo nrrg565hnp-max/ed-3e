@@ -196,9 +196,9 @@ bool StartStep(Direction dir)
 	merc._pmode = WalkModeForDirection(dir);
 	// The walk animation drives the sprite offset; the tile only changes when the
 	// animation reaches its last frame (see UpdateMercenaryEntity).
-	// Skip the first frames like a running player, so the mercenary keeps up with the
-	// player instead of slowly falling behind.
-	NewPlrAnim(merc, player_graphic::Walk, dir, AnimationDistributionFlags::ProcessAnimationPending, 2);
+	// The skipped frames mirror the player's run mode, so the mercenary runs when the
+	// player runs and walks when the player walks.
+	NewPlrAnim(merc, player_graphic::Walk, dir, AnimationDistributionFlags::ProcessAnimationPending, gbRunMode ? 2 : 0);
 	return true;
 }
 
