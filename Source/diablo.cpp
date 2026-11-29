@@ -1889,6 +1889,14 @@ void InitKeymapActions()
 	    nullptr,
 	    CanPlayerTakeAction);
 	options.Keymapper.AddAction(
+	    "ToggleRun",
+	    N_("Toggle run"),
+	    N_("Toggle between walking and running."),
+	    SDLK_LALT,
+	    [] { gbRunMode = !gbRunMode; },
+	    nullptr,
+	    CanPlayerTakeAction);
+	options.Keymapper.AddAction(
 	    "UseHealthPotion",
 	    N_("Use health potion"),
 	    N_("Use health potions from belt."),
@@ -1948,7 +1956,7 @@ void InitKeymapActions()
 	    "ItemHighlighting",
 	    N_("Item highlighting"),
 	    N_("Show/hide items on ground."),
-	    SDLK_LALT,
+	    SDLK_RALT,
 	    [] { HighlightKeyPressed(true); },
 	    [] { HighlightKeyPressed(false); });
 	options.Keymapper.AddAction(

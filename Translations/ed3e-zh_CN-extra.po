@@ -429,3 +429,9 @@ msgstr ""
 "最终的挑战。\n"
 "击败迪亚波罗\n"
 "完成此难度。"
+
+msgid "Toggle run"
+msgstr "切换奔跑"
+
+msgid "Toggle between walking and running."
+msgstr "在走路和奔跑之间切换。"

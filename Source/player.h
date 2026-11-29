@@ -926,6 +926,9 @@ inline bool IsInspectingPlayer()
 }
 extern bool MyPlayerIsDead;
 
+/** @brief ed-3e: run everywhere by default; toggled with the "Toggle run" key (Alt). */
+extern bool gbRunMode;
+
 /** @brief ed-3e: revive in town after death (single player now behaves like multiplayer). */
 void RestartInTown();
 

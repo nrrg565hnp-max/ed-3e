@@ -67,6 +67,8 @@ std::vector<Player> Players;
 Player *InspectPlayer;
 bool MyPlayerIsDead;
 
+bool gbRunMode = true;
+
 namespace {
 
 struct DirectionSettings {
@@ -142,8 +144,9 @@ void HandleWalkMode(Player &player, Direction dir)
 
 void StartWalkAnimation(Player &player, Direction dir, bool pmWillBeCalled)
 {
+	// ed-3e: the player decides whether to run (default) or walk, in town and dungeons alike.
 	int8_t skippedFrames = -2;
-	if (leveltype == DTYPE_TOWN && sgGameInitInfo.bRunInTown != 0)
+	if (gbRunMode)
 		skippedFrames = 2;
 	if (pmWillBeCalled)
 		skippedFrames += 1;
