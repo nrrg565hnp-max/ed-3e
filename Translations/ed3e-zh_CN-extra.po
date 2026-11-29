@@ -405,3 +405,12 @@ msgstr "命中率"
 
 msgid "Lightforge"
 msgstr "光之锻炉"
+
+msgid "A new character begins here. Defeat Diablo to unlock Nightmare."
+msgstr "新角色从这里开始。击败迪亚波罗后解锁噩梦难度。"
+
+msgid "A greater challenge. Defeat Diablo to unlock Hell."
+msgstr "更强的挑战。击败迪亚波罗后解锁地狱难度。"
+
+msgid "The final challenge. Defeat Diablo to complete this difficulty."
+msgstr "最终的挑战。击败迪亚波罗即可完成此难度。"
