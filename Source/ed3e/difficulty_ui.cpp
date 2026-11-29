@@ -46,9 +46,9 @@ const char *const DifficultyNames[Ed3eDifficultyCount] = {
 };
 
 const char *const DifficultyDescriptions[Ed3eDifficultyCount] = {
-	N_("A new character begins here. Defeat Diablo to unlock Nightmare."),
-	N_("A greater challenge. Defeat Diablo to unlock Hell."),
-	N_("The final challenge. Defeat Diablo to complete this difficulty."),
+	N_("A new character begins here.\nDefeat Diablo to unlock Nightmare."),
+	N_("A greater challenge.\nDefeat Diablo to unlock Hell."),
+	N_("The final challenge.\nDefeat Diablo to complete this difficulty."),
 };
 
 void FreeDifficultyVectors()
@@ -61,7 +61,7 @@ void DifficultyFocus(size_t value)
 {
 	const int difficulty = VecDifficultyItems[value]->m_value;
 	CopyUtf8(DifficultyLabel, _(DifficultyNames[difficulty]), sizeof(DifficultyLabel));
-	CopyUtf8(DifficultyDescription, WordWrapString(_(DifficultyDescriptions[difficulty]), 185), sizeof(DifficultyDescription));
+	CopyUtf8(DifficultyDescription, _(DifficultyDescriptions[difficulty]), sizeof(DifficultyDescription));
 }
 
 void DifficultySelect(size_t value)
@@ -95,8 +95,8 @@ bool Ed3eSelectDifficulty(uint8_t &selected)
 	const SDL_Rect labelRect = { (Sint16)(uiPosition.x + 55), (Sint16)(uiPosition.y + 230), 160, 33 };
 	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyLabel, labelRect, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
 
-	const SDL_Rect descriptionRect = { (Sint16)(uiPosition.x + 265), (Sint16)(uiPosition.y + 340), 320, 80 };
-	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyDescription, descriptionRect, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark, 1, 18));
+	const SDL_Rect descriptionRect = { (Sint16)(uiPosition.x + 270), (Sint16)(uiPosition.y + 338), 310, 90 };
+	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyDescription, descriptionRect, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignCenter, 1, 20));
 
 	// Only unlocked difficulties are listed: normal is always available, the
 	// others require Diablo to have been defeated in the previous difficulty.
