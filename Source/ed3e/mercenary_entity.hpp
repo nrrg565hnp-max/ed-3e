@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/displacement.hpp"
 #include "player.h"
 
 namespace devilution {
@@ -10,8 +11,11 @@ bool IsMercenarySpawned();
 /** @brief The mercenary entity (a standalone player, not part of Players[]). */
 Player &GetMercenaryPlayer();
 
+/** @brief Pixel offset used to interpolate the current walking step (for rendering). */
+Displacement GetMercenaryDrawOffset();
+
 /**
- * @brief Spawns or repositions the mercenary entity next to the player.
+ * @brief Spawns, follows and unblocks the mercenary entity.
  *
  * Called once per frame; does nothing when no mercenary is hired.
  */
