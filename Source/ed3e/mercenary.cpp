@@ -6,6 +6,8 @@
  */
 #include "ed3e/mercenary.hpp"
 
+#include "ed3e/mercenary_panel.hpp"
+
 #include "player.h"
 #include "engine/random.hpp"
 #include "tables/playerdat.hpp"
@@ -183,6 +185,7 @@ void MercenaryTakeDamage(int damage)
 
 	profile.hitPoints = 0;
 	MercenaryStateData.hired = false;
+	CloseMercenaryPanels();
 }
 
 int MercenaryHirePrice()
