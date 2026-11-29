@@ -7,6 +7,7 @@
 #include "ed3e/mercenary.hpp"
 
 #include "player.h"
+#include "engine/random.hpp"
 #include "tables/playerdat.hpp"
 
 namespace devilution {
@@ -28,6 +29,44 @@ bool IsMeleeWeapon(const Item &item)
 const MercenaryProfile &ActiveProfile()
 {
 	return MercenaryStateData.profiles[static_cast<int>(MercenaryStateData.activeClass)];
+}
+
+} // namespace
+
+namespace {
+
+HeroClass HeroClassFor(MercenaryClass cls)
+{
+	switch (cls) {
+	case MercenaryClass::Warrior: return HeroClass::Warrior;
+	case MercenaryClass::Rogue: return HeroClass::Rogue;
+	case MercenaryClass::Sorcerer: return HeroClass::Sorcerer;
+	}
+	return HeroClass::Warrior;
+}
+
+/** @brief Gives the class' normal starting gear to a fresh mercenary. */
+void GiveStartingEquipment(MercenaryClass cls)
+{
+	MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
+	for (const Item &item : profile.equipment) {
+		if (item.IDidx != IDI_NONE)
+			return; // already equipped, keep whatever it has
+	}
+
+	const PlayerStartingLoadoutData &loadout = GetPlayerStartingLoadoutForClass(HeroClassFor(cls));
+	for (_item_indexes idx : loadout.items) {
+		if (idx == IDI_NONE)
+			continue;
+		Item item;
+		RecreateItem(*MyPlayer, item, idx, 0, GenerateSeed(), 0, 0);
+		for (int slot = 0; slot < NUM_INVLOC; slot++) {
+			if (MercenaryCanEquip(cls, item, slot) && profile.equipment[slot].IDidx == IDI_NONE) {
+				profile.equipment[slot] = item;
+				break;
+			}
+		}
+	}
 }
 
 } // namespace
@@ -149,6 +188,9 @@ int HireMercenary(MercenaryClass cls)
 		MercenaryStateData.profiles[static_cast<int>(cls)].level = 1;
 	MercenaryStateData.hired = true;
 	MercenaryStateData.activeClass = cls;
+	GiveStartingEquipment(cls);
+	MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
+	profile.hitPoints = ComputeMercenaryStats().maxHitPoints;
 	return 0;
 }
 
