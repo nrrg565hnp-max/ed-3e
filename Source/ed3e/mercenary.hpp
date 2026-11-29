@@ -65,6 +65,15 @@ struct MercenaryStats {
 bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot);
 
 MercenaryStats ComputeMercenaryStats();
+
+/**
+ * @brief Applies damage to the hired mercenary.
+ *
+ * When the hit points reach zero the mercenary dies: it is removed from the
+ * level, no longer counts as hired (so it must be hired again) and its
+ * equipment and backpack are kept for the next hire.
+ */
+void MercenaryTakeDamage(int damage);
 void MercenaryGainExperience(int monsterLevel, uint32_t experience);
 
 /** @brief Gold price for hiring: the player's character level * 500. */

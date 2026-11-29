@@ -171,6 +171,20 @@ void MercenaryGainExperience(int monsterLevel, uint32_t experience)
 		profile.hitPoints = ComputeMercenaryStats().maxHitPoints;
 }
 
+void MercenaryTakeDamage(int damage)
+{
+	if (!MercenaryStateData.hired || damage <= 0)
+		return;
+
+	MercenaryProfile &profile = ActiveMercenaryProfile();
+	profile.hitPoints -= damage;
+	if (profile.hitPoints > 0)
+		return;
+
+	profile.hitPoints = 0;
+	MercenaryStateData.hired = false;
+}
+
 int MercenaryHirePrice()
 {
 	return static_cast<int>(MyPlayer->getCharacterLevel()) * 500;
