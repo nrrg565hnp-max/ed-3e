@@ -580,14 +580,11 @@ void CheckMainPanelButtonUp()
 			break;
 		case PanelButtonMainmenu:
 			if (MyPlayerIsDead) {
-				if (!gbIsMultiplayer) {
-					if (gbValidSaveFile)
-						gamemenu_load_game(false);
-					else
-						gamemenu_exit_game(false);
-				} else {
+				// ed-3e: dying sends you back to town in single player too.
+				if (gbIsMultiplayer)
 					NetSendCmd(true, CMD_RETOWN);
-				}
+				else
+					RestartInTown();
 				break;
 			} else if (MyPlayer->hasNoLife()) {
 				break;
@@ -818,15 +815,8 @@ void DrawDeathText(const Surface &out)
 		break;
 	}
 
-	if (!gbIsMultiplayer) {
-		if (gbValidSaveFile)
-			text = FormatRuntime(_("Press {} to load last save."), buttonText);
-		else
-			text = FormatRuntime(_("Press {} to return to Main Menu."), buttonText);
-
-	} else {
-		text = FormatRuntime(_("Press {} to restart in town."), buttonText);
-	}
+	// ed-3e: death always restarts in town.
+	text = FormatRuntime(_("Press {} to restart in town."), buttonText);
 	DrawString(out, text, linePosition, smallTextOptions);
 }
 

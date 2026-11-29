@@ -2951,6 +2951,13 @@ void RestartTownLvl(Player &player)
 	}
 }
 
+void RestartInTown()
+{
+	MyPlayerIsDead = false;
+	gamemenu_off();
+	RestartTownLvl(*MyPlayer);
+}
+
 void StartWarpLvl(Player &player, size_t pidx)
 {
 	InitLevelChange(player);

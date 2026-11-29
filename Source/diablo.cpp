@@ -147,7 +147,7 @@ uint16_t gnTickDelay = 50;
 char gszProductName[128] = "DevilutionX vUnknown";
 
 /** ed-3e's own version, independent of the upstream base version. */
-constexpr char Ed3eVersion[] = "0.1";
+constexpr char Ed3eVersion[] = "0.2";
 
 #ifdef _DEBUG
 bool DebugDisableNetworkTimeout = false;
@@ -519,14 +519,12 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 
 	if (MyPlayerIsDead) {
 		if (vkey == SDLK_ESCAPE) {
-			if (!gbIsMultiplayer) {
-				if (gbValidSaveFile)
-					gamemenu_load_game(false);
-				else
-					gamemenu_exit_game(false);
-			} else {
+			// ed-3e: dying sends you back to town in single player too.
+			// Multiplayer still has to tell the other clients.
+			if (gbIsMultiplayer)
 				NetSendCmd(true, CMD_RETOWN);
-			}
+			else
+				RestartInTown();
 			return;
 		}
 		if (sgnTimeoutCurs != CURSOR_NONE) {

@@ -50,8 +50,7 @@ TMenuItem sgSingleMenu[] = {
 	// clang-format off
 	// dwFlags,      pszStr,                  fnMenu
 	{ GMENU_ENABLED, N_("Options"),           &GamemenuOptions    },
-	{ GMENU_ENABLED, N_("Save Game"),         &gamemenu_save_game },
-	{ GMENU_ENABLED, N_("Load Game"),         &gamemenu_load_game },
+	// ed-3e: no manual save/load, progress is written automatically.
 	{ GMENU_ENABLED, N_("Exit to Main Menu"), &GamemenuNewGame    },
 	{ GMENU_ENABLED, N_("Quit Game"),         &gamemenu_quit_game },
 	{ GMENU_ENABLED, nullptr,                 nullptr             },
@@ -91,8 +90,6 @@ const char *const SoundToggleNames[] = {
 
 void GamemenuUpdateSingle()
 {
-	sgSingleMenu[2].setEnabled(gbValidSaveFile);
-
 	const bool enable = MyPlayer->_pmode != PM_DEATH && !MyPlayerIsDead;
 
 	sgSingleMenu[0].setEnabled(enable);

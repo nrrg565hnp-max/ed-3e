@@ -82,10 +82,9 @@ std::string_view GetSaveExtension()
 std::string GetSavePath(uint32_t saveNum, std::string_view savePrefix = {})
 {
 	const std::string_view ext = GetSaveExtension();
+	// ed-3e: single player and multiplayer share the same save file.
 	return StrCat(paths::PrefPath(), savePrefix,
-	    gbIsSpawn
-	        ? (gbIsMultiplayer ? "share_" : "spawn_")
-	        : (gbIsMultiplayer ? "multi_" : "single_"),
+	    gbIsSpawn ? "spawn_" : "single_",
 	    saveNum,
 #ifdef UNPACKED_SAVES
 	    "_", ext, DIRECTORY_SEPARATOR_STR
@@ -639,14 +638,14 @@ std::unique_ptr<std::byte[]> ReadArchive(SaveReader &archive, const char *pszNam
 
 const char *pfile_get_password()
 {
-	if (gbIsSpawn)
-		return gbIsMultiplayer ? PASSWORD_SPAWN_MULTI : PASSWORD_SPAWN_SINGLE;
-	return gbIsMultiplayer ? PASSWORD_MULTI : PASSWORD_SINGLE;
+	// ed-3e: one save file, one password, regardless of game mode.
+	return gbIsSpawn ? PASSWORD_SPAWN_SINGLE : PASSWORD_SINGLE;
 }
 
 void pfile_write_hero(bool writeGameData)
 {
-	SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/writeGameData);
+	// ed-3e: never drop the game data / level files that are already in the save.
+	SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
 	pfile_write_hero(saveWriter, writeGameData);
 
 #ifdef __EMSCRIPTEN__
@@ -830,15 +829,13 @@ void pfile_update(bool forceSave)
 {
 	static Uint32 prevTick;
 
-	if (!gbIsMultiplayer)
-		return;
-
 	const Uint32 tick = SDL_GetTicks();
 	if (!forceSave && tick - prevTick <= 60000)
 		return;
 
 	prevTick = tick;
-	pfile_write_hero();
+	// ed-3e: single player has no manual save any more, so persist the world state here.
+	pfile_write_hero(/*writeGameData=*/!gbIsMultiplayer);
 	sfile_write_stash();
 }
 

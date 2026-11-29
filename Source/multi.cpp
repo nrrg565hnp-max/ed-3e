@@ -611,7 +611,8 @@ void InitGameInfo()
 	sgGameInitInfo.bTheoQuest = *options.Gameplay.theoQuest ? 1 : 0;
 	sgGameInitInfo.bCowQuest = *options.Gameplay.cowQuest ? 1 : 0;
 	sgGameInitInfo.bFriendlyFire = *options.Gameplay.friendlyFire ? 1 : 0;
-	sgGameInitInfo.fullQuests = (!gbIsMultiplayer || *options.Gameplay.multiplayerFullQuests) ? 1 : 0;
+	// ed-3e: every quest is available in both single player and multiplayer.
+	sgGameInitInfo.fullQuests = 1;
 }
 
 void NetSendLoPri(uint8_t playerId, const std::byte *data, size_t size)

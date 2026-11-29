@@ -926,6 +926,9 @@ inline bool IsInspectingPlayer()
 }
 extern bool MyPlayerIsDead;
 
+/** @brief ed-3e: revive in town after death (single player now behaves like multiplayer). */
+void RestartInTown();
+
 Player *PlayerAtPosition(Point position, bool ignoreMovingPlayers = false);
 
 /**

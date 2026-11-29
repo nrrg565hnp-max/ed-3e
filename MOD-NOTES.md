@@ -30,9 +30,10 @@ not. "Diablo" is a Blizzard trademark and the game data is the player's own.
 | branding | window title `ed-3e`; menu line `ed-3e v<own>` (bottom-left, other DevilutionX credits untouched); executable `ed-3e.exe` |
 | user data | `%APPDATA%\diasurgical\ed3e\` (separate from `...\devilution\`) |
 | multiplayer id | `GetGameId()` returns `ED3E` instead of `DRTL` (cannot join vanilla games) |
-| saves | extension `.e3s` and different archive passwords — vanilla Diablo/DevilutionX cannot read ed-3e saves and vice versa |
+| saves | extension `.e3s`, ed-3e-specific passwords, and one shared file (`single_#.e3s`) for single player and multiplayer |
 | Hellfire | disabled entirely: no detection, no `hf` data mod, no way to enable it. `hellfire.mpq` / `hf*.mpq` may stay in the folder, they are ignored |
 | gameplay | Warrior *Repair* and Sorcerer *Recharge* no longer reduce max durability / max charges |
+| single player | no manual save/load (auto-save on level change, on quit and every 60 s); death revives in town; all quests enabled in both modes |
 | data | Black Death (MT_YZOMBIE) is deleted from `txtdata/monsters/monstdat.tsv`, not special-cased in code |
 | features | clock, Adria mana refill and the two floating-number features are always on; the Mods settings page and mod discovery are gone |
 | text | missing/fuzzy/untranslated zh_CN strings live in `Translations/ed3e-zh_CN-extra.po`; `python Translations/build_zh.py out.mo` merges them with the upstream catalogue and the resulting `zh_CN.gmo` is patched into `devilutionx.mpq` by hand (no gettext in the build environment) |
