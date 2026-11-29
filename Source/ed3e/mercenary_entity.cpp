@@ -32,6 +32,7 @@
 #include "player.h"
 #include "tables/playerdat.hpp"
 #include "utils/fixed_point.hpp"
+#include "utils/log.hpp"
 
 namespace devilution {
 
@@ -110,17 +111,28 @@ PLR_MODE WalkModeForDirection(Direction dir)
 	}
 }
 
+/**
+ * @brief Direction of a path step returned by FindPath().
+ *
+ * The step codes are the tags documented in engine/path.h (GetPathDirection):
+ *      dx -1 0 1
+ *      +-------
+ * dy -1| 5 1 6
+ *     0| 2 0 3
+ *     1| 8 4 7
+ * They are deliberately not the WALK_* player path values.
+ */
 Direction DirectionForWalkStep(int8_t step)
 {
 	switch (step) {
-	case WALK_N: return Direction::North;
-	case WALK_NE: return Direction::NorthEast;
-	case WALK_E: return Direction::East;
-	case WALK_SE: return Direction::SouthEast;
-	case WALK_S: return Direction::South;
-	case WALK_SW: return Direction::SouthWest;
-	case WALK_W: return Direction::West;
-	case WALK_NW: return Direction::NorthWest;
+	case 1: return Direction::North;
+	case 2: return Direction::West;
+	case 3: return Direction::East;
+	case 4: return Direction::South;
+	case 5: return Direction::NorthWest;
+	case 6: return Direction::NorthEast;
+	case 7: return Direction::SouthEast;
+	case 8: return Direction::SouthWest;
 	default: return Direction::South;
 	}
 }
@@ -198,7 +210,7 @@ bool StartStep(Direction dir)
 	// animation reaches its last frame (see UpdateMercenaryEntity).
 	// The skipped frames mirror the player's run mode, so the mercenary runs when the
 	// player runs and walks when the player walks.
-	NewPlrAnim(merc, player_graphic::Walk, dir, AnimationDistributionFlags::ProcessAnimationPending, gbRunMode ? 2 : 0);
+	NewPlrAnim(merc, player_graphic::Walk, dir);
 	return true;
 }
 
@@ -238,14 +250,44 @@ bool StartStepToward(Point destination)
 		return false;
 	}
 
+	const Direction firstDir = DirectionForWalkStep(MercenaryPath[0]);
+	if (MercenaryPlayer.position.tile + DeltaForDirection(firstDir) == MyPlayer->position.tile) {
+		// The player stands on the next tile; there is nowhere left to walk to.
+		ResetPathCache();
+		return false;
+	}
+
 	PathCache.length = steps;
 	PathCache.next = 0;
 	PathCache.goal = destination;
 	std::memcpy(PathCache.steps, MercenaryPath, static_cast<size_t>(steps));
 	if (!StartStep(DirectionForWalkStep(PathCache.steps[0]))) {
 		ResetPathCache();
-		PathCooldown = 10;
-		return false;
+		// The path finding and the walkability check disagree (the first step is not a
+		// tile the mercenary may stand on). Fall back to the neighbouring tile that gets
+		// closest to the destination instead of standing around.
+		const Point from = MercenaryPlayer.position.tile;
+		const int baseDistance = from.WalkingDistance(destination);
+		int bestDistance = baseDistance;
+		Direction bestDir = Direction::South;
+		bool found = false;
+		for (const Direction dir : { Direction::North, Direction::South, Direction::East, Direction::West,
+		         Direction::NorthEast, Direction::NorthWest, Direction::SouthEast, Direction::SouthWest }) {
+			const Point candidate = from + DeltaForDirection(dir);
+			if (!MercenaryCanStandOn(candidate))
+				continue;
+			const int distance = candidate.WalkingDistance(destination);
+			if (!found || distance < bestDistance) {
+				bestDir = dir;
+				bestDistance = distance;
+				found = true;
+			}
+		}
+		if (!found || bestDistance >= baseDistance) {
+			PathCooldown = 10;
+			return false;
+		}
+		return StartStep(bestDir);
 	}
 	PathCache.next = 1;
 	return true;
@@ -439,8 +481,9 @@ void UpdateMercenaryEntity()
 				HandleBlockedMovement(target->position.tile);
 			}
 		} else {
-			const int distance = merc.position.tile.WalkingDistance(MyPlayer->position.tile);
-			if (distance > 1) {
+			const Displacement delta = MyPlayer->position.tile - merc.position.tile;
+			const bool adjacent = std::abs(delta.deltaX) <= 1 && std::abs(delta.deltaY) <= 1;
+			if (!adjacent) {
 				if (!StartStepToward(MyPlayer->position.tile))
 					HandleBlockedMovement(MyPlayer->position.tile);
 			} else {
