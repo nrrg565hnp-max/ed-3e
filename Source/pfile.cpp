@@ -57,10 +57,12 @@
 
 namespace devilution {
 
-#define PASSWORD_SPAWN_SINGLE "adslhfb1"
-#define PASSWORD_SPAWN_MULTI "lshbkfg1"
-#define PASSWORD_SINGLE "xrgyrkj1"
-#define PASSWORD_MULTI "szqnlsk1"
+// ed-3e: save passwords are intentionally different from DevilutionX/Diablo so
+// that neither build can read the other's save files.
+#define PASSWORD_SPAWN_SINGLE "e3spwnsg"
+#define PASSWORD_SPAWN_MULTI "e3spwnml"
+#define PASSWORD_SINGLE "e3snglng"
+#define PASSWORD_MULTI "e3multpl"
 
 bool gbValidSaveFile;
 
@@ -74,7 +76,7 @@ char hero_names[MAX_CHARACTERS][PlayerNameLength];
 std::string_view GetSaveExtension()
 {
 	const std::string_view modExtension = GetActiveModSaveExtension();
-	return modExtension.empty() ? std::string_view("sv") : modExtension;
+	return modExtension.empty() ? std::string_view("e3s") : modExtension;
 }
 
 std::string GetSavePath(uint32_t saveNum, std::string_view savePrefix = {})

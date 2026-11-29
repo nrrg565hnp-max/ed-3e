@@ -74,9 +74,7 @@ void DiscoverMods()
 	// Add mods available by default:
 	std::unordered_set<std::string> modNames = { "clock", "adria_refills_mana", "Floating Numbers - Damage", "Floating Numbers - XP" };
 
-	if (HaveHellfire()) {
-		modNames.insert("hf");
-	}
+	// ed-3e: the Hellfire data mod is never offered.
 
 	// Check if the mods directory exists.
 	const std::string modsPath = StrCat(paths::PrefPath(), "mods");

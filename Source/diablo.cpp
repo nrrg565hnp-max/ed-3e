@@ -1259,17 +1259,11 @@ void DiabloInit()
 	if (forceSpawn || *GetOptions().GameMode.shareware)
 		gbIsSpawn = true;
 
-	bool wasHellfireDiscovered = false;
-	if (!forceDiablo && !forceHellfire)
-		wasHellfireDiscovered = (HaveHellfire() && *GetOptions().GameMode.gameMode == StartUpGameMode::Ask);
-	bool enableHellfire = forceHellfire || wasHellfireDiscovered;
-	if (!forceDiablo && *GetOptions().GameMode.gameMode == StartUpGameMode::Hellfire) { // Migrate legacy options
-		GetOptions().GameMode.gameMode.SetValue(StartUpGameMode::Diablo);
-		enableHellfire = true;
-	}
-	if (forceDiablo || enableHellfire) {
-		GetOptions().Mods.SetHellfireEnabled(enableHellfire);
-	}
+	// ed-3e: no Hellfire. The hf*.mpq files may still sit next to the game, but
+	// nothing loads them and the expansion cannot be enabled.
+	const bool wasHellfireDiscovered = false;
+	GetOptions().GameMode.gameMode.SetValue(StartUpGameMode::Diablo);
+	GetOptions().Mods.SetHellfireEnabled(false);
 
 	gbIsHellfireSaveGame = gbIsHellfire;
 
@@ -1834,7 +1828,7 @@ uint32_t GetGameId()
 		return declared;
 	if (hasUnrecognisedMod)
 		return GameIdGenericMod;
-	return gbIsSpawn ? GameIdDiabloSpawn : GameIdDiabloFull;
+	return gbIsSpawn ? GameIdDiabloSpawn : GameIdEd3e;
 }
 
 void InitKeymapActions()

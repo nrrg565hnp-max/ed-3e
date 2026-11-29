@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file init.cpp
  *
  * Implementation of routines for initializing the environment, disable screen saver, load MPQ.
@@ -128,7 +128,7 @@ void init_cleanup()
 
 void init_create_window()
 {
-	if (!SpawnWindow(PROJECT_NAME))
+	if (!SpawnWindow("ed-3e"))
 		app_fatal(_("Unable to create main window"));
 	dx_init();
 	gbActive = true;

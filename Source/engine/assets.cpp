@@ -1,4 +1,4 @@
-#include "engine/assets.hpp"
+﻿#include "engine/assets.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -517,7 +517,9 @@ void LoadCoreArchives()
 #endif
 #endif
 	LoadMPQ(paths, "fonts", FontMpqPriority); // Extra fonts
-	HasHellfireMpq = FindMPQ(paths, "hellfire");
+	// ed-3e: Hellfire is not part of this build. The hf*.mpq files may stay in the
+	// game folder, but nothing detects, loads or enables them.
+	HasHellfireMpq = false;
 }
 
 void LoadLanguageArchive()

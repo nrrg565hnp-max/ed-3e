@@ -1,4 +1,4 @@
-/**
+﻿/**
  * @file monster.cpp
  *
  * Implementation of monster functionality, AI, actions, spawning, loading, etc.
@@ -3158,6 +3158,10 @@ bool IsRelativeMoveOK(const Monster &monster, Point position, Direction mdir)
 bool IsMonsterAvailable(const MonsterData &monsterData)
 {
 	if (monsterData.availability == MonsterAvailability::Never)
+		return false;
+
+	// ed-3e: Black Death is removed from the spawn table.
+	if (&monsterData == &MonstersData[MT_YZOMBIE])
 		return false;
 
 	if (gbIsSpawn && monsterData.availability == MonsterAvailability::Retail)
