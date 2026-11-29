@@ -958,7 +958,7 @@ void RunGameLoop(interface_mode uMsg)
 	demo::NotifyGameLoopEnd();
 
 	if (gbIsMultiplayer) {
-		pfile_write_hero(/*writeGameData=*/false);
+		pfile_write_hero(/*writeGameData=*/true);
 		sfile_write_stash();
 	}
 

@@ -10,6 +10,7 @@
 #include "control/control.hpp"
 #include "cursor.h"
 #include "cursor_defs.hpp"
+#include "ed3e/progress.hpp"
 #include "engine/load_file.hpp"
 #include "engine/random.hpp"
 #include "engine/world_tile.hpp"
@@ -255,6 +256,9 @@ void CheckQuestKill(const Monster &monster, bool sendmsg)
 	} else if (monster.uniqueType == UniqueMonsterType::Lazarus) { //"Arch-Bishop Lazarus"
 		auto &betrayerQuest = Quests[Q_BETRAYER];
 		betrayerQuest._qactive = QUEST_DONE;
+		// ed-3e: the staff is gone for good and the altar/level 16 stay open in this difficulty.
+		Ed3eProgress[Ed3eActiveDifficulty].staffGone = 1;
+		Ed3eProgress[Ed3eActiveDifficulty].altarOpen = 1;
 		myPlayer.Say(HeroSpeech::YourMadnessEndsHereBetrayer, 30);
 		betrayerQuest._qvar1 = 7;
 		auto &diabloQuest = Quests[Q_DIABLO];
@@ -344,6 +348,14 @@ void UpdatePWaterPalette()
 		return;
 	}
 	palette_update_caves();
+}
+
+void Ed3eSyncAllQuests()
+{
+	if (!gbIsMultiplayer)
+		return;
+	for (int i = 0; i < MAXQUESTS; i++)
+		NetSendCmdQuest(true, Quests[i]);
 }
 
 void ResyncMPQuests()

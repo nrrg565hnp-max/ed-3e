@@ -2567,6 +2567,19 @@ void Ed3eApplyProgress()
 	}
 }
 
+bool Ed3eLoadProgressFromSave()
+{
+	if (!LoadEd3eProgress(OpenSaveArchive(gSaveNumber))) {
+		// Migration: a save without progress data becomes normal difficulty progress.
+		Ed3eActiveDifficulty = 0;
+		Ed3eResetProgress();
+		Ed3eCaptureProgress();
+		return false;
+	}
+	Ed3eApplyProgress();
+	return true;
+}
+
 std::expected<void, std::string> LoadGame(bool firstflag)
 {
 	FreeGameMem();

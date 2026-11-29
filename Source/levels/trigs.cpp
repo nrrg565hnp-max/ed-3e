@@ -78,7 +78,8 @@ bool IsWarpOpen(dungeon_type type)
 	if (gbIsSpawn)
 		return false;
 
-	if (gbIsMultiplayer && type != DTYPE_NEST) // Opening the nest is part of in town quest
+	// ed-3e: the four town warps are always available, single player included.
+	if (type != DTYPE_NEST && type != DTYPE_CRYPT) // the nest/crypt are part of a town quest
 		return true;
 
 	const Player &myPlayer = *MyPlayer;
@@ -889,40 +890,44 @@ void CheckTriggers()
 		case WM_DIABRTNLVL:
 			StartNewLvl(myPlayer, trigs[i]._tmsg, GetMapReturnLevel());
 			break;
-		case WM_DIABTOWNWARP:
-			if (gbIsMultiplayer) {
-				bool abort = false;
-				diablo_message abortflag;
+		case WM_DIABTOWNWARP: {
+			// ed-3e: the level requirement applies in single player as well.
+			bool abort = false;
+			diablo_message abortflag;
 
-				auto position = myPlayer.position.tile;
-				if (trigs[i]._tlvl == 5 && myPlayer.getCharacterLevel() < 8) {
-					abort = true;
-					position.y += 1;
-					abortflag = EMSG_REQUIRES_LVL_8;
-				}
+			auto position = myPlayer.position.tile;
+			if (trigs[i]._tlvl == 5 && myPlayer.getCharacterLevel() < 8) {
+				abort = true;
+				position.y += 1;
+				abortflag = EMSG_REQUIRES_LVL_8;
+			}
 
-				if (IsAnyOf(trigs[i]._tlvl, 9, 17) && myPlayer.getCharacterLevel() < 13) {
-					abort = true;
-					position.x += 1;
-					abortflag = EMSG_REQUIRES_LVL_13;
-				}
+			if (IsAnyOf(trigs[i]._tlvl, 9, 17) && myPlayer.getCharacterLevel() < 13) {
+				abort = true;
+				position.x += 1;
+				abortflag = EMSG_REQUIRES_LVL_13;
+			}
 
-				if (IsAnyOf(trigs[i]._tlvl, 13, 21) && myPlayer.getCharacterLevel() < 17) {
-					abort = true;
-					position.y += 1;
-					abortflag = EMSG_REQUIRES_LVL_17;
-				}
+			if (IsAnyOf(trigs[i]._tlvl, 13, 21) && myPlayer.getCharacterLevel() < 17) {
+				abort = true;
+				position.y += 1;
+				abortflag = EMSG_REQUIRES_LVL_17;
+			}
 
-				if (abort) {
-					myPlayer.Say(HeroSpeech::ICantGetThereFromHere);
+			if (abort) {
+				myPlayer.Say(HeroSpeech::ICantGetThereFromHere);
 
-					InitDiabloMsg(abortflag);
+				InitDiabloMsg(abortflag);
+				if (gbIsMultiplayer)
 					NetSendCmdLoc(MyPlayerId, true, CMD_WALKXY, position);
-					return;
-				}
+				else
+					myPlayer.position.future = position;
+				return;
 			}
 
 			StartNewLvl(myPlayer, trigs[i]._tmsg, trigs[i]._tlvl);
+			break;
+		}
 			break;
 		case WM_DIABTWARPUP:
 			TWarpFrom = currlevel;

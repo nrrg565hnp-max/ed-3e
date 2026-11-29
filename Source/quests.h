@@ -26,6 +26,8 @@ Point GetMapReturnPosition();
 void LoadPWaterPalette();
 void UpdatePWaterPalette();
 void ResyncMPQuests();
+/** @brief ed-3e: send the full quest state to every client (host only). */
+void Ed3eSyncAllQuests();
 void ResyncQuests();
 void SetMultiQuest(int q, quest_state s, bool log, int v1, int v2, int16_t qmsg);
 

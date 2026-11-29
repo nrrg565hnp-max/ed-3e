@@ -332,6 +332,11 @@ void DoLoad(interface_mode uMsg)
 		IncProgress();
 		loadResult = LoadGameLevel(true, ENTRY_MAIN);
 		if (loadResult.has_value()) IncProgress();
+		// ed-3e: in multiplayer the host's progress drives the game.
+		if (loadResult.has_value() && gbIsMultiplayer && MyPlayerId == 0) {
+			Ed3eLoadProgressFromSave();
+			Ed3eSyncAllQuests();
+		}
 		break;
 	case WM_DIABNEXTLVL:
 		IncProgress();

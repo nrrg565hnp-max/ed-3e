@@ -36,6 +36,8 @@ void RemoveEmptyInventory(Player &player);
  * @param firstflag Can be set to false if we are simply reloading the current game
  */
 std::expected<void, std::string> LoadGame(bool firstflag);
+/** @brief ed-3e: load the saved per-difficulty progress and apply it (hosts and single player). */
+bool Ed3eLoadProgressFromSave();
 void SaveHotkeys(SaveWriter &saveWriter, const Player &player);
 void SaveHeroItems(SaveWriter &saveWriter, Player &player);
 void SaveGameData(SaveWriter &saveWriter);
