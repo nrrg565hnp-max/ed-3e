@@ -100,6 +100,14 @@ std::optional<SaveReader> OpenStashArchive();
 const char *pfile_get_password();
 std::unique_ptr<std::byte[]> ReadArchive(SaveReader &archive, const char *pszName, size_t *pdwLen = nullptr);
 void pfile_write_hero(bool writeGameData = false);
+/**
+ * @brief Rewrites the save archive from its live entries only.
+ *
+ * The MPQ writer cannot replace a file in place, so a carried-forward archive keeps the
+ * replaced copies as dead data. Calling this after a write keeps the save file at its
+ * real size instead of growing on every save.
+ */
+void CompactSaveArchive(uint32_t saveNum);
 
 #ifndef DISABLE_DEMOMODE
 /**

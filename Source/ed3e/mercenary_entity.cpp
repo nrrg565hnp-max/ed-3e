@@ -4,6 +4,17 @@
  * ed-3e mercenary world entity. The mercenary is a standalone Player object
  * (not part of Players[]) so it can reuse the player sprites, animations and
  * item code without touching the network player slots.
+ *
+ * Movement deliberately goes through the same animation driven walk as a real
+ * player: the walk animation is started, the game ticks advance it and the
+ * position only changes when the animation reaches its last frame. The sprite
+ * is interpolated by the renderer from the walk animation, so the mercenary
+ * never slides or teleports while following.
+ *
+ * Engine helpers that depend on a real player slot (StartStand(),
+ * FixPlayerLocation(), occupyTile(), ...) must not be used: they index
+ * VisionList/light tables by Player::getId(), which is only valid for players
+ * inside Players[].
  */
 #include "ed3e/mercenary_entity.hpp"
 
@@ -11,8 +22,11 @@
 
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
+#include "engine/animationinfo.h"
+#include "engine/path.h"
 #include "engine/random.hpp"
 #include "levels/gendung.h"
+#include "levels/tile_properties.hpp"
 #include "monster.h"
 #include "player.h"
 #include "tables/playerdat.hpp"
@@ -25,21 +39,16 @@ namespace {
 Player MercenaryPlayer;
 bool MercenarySpawned = false;
 
-/** @brief One tile per this many game ticks. */
-constexpr int StepTicks = 8;
 /** @brief Range in tiles in which the mercenary looks for enemies. */
 constexpr int FindRange = 10;
+/** @brief Walking further away than this makes the mercenary give up and appear next to the player. */
+constexpr int TeleportDistance = 12;
+/** @brief Game ticks without a possible step before giving up on pathing. */
+constexpr int StuckTickLimit = 60;
 
-struct MercenaryStep {
-	bool active = false;
-	Point from {};
-	Point to {};
-	Direction dir = Direction::South;
-	int ticksLeft = 0;
-};
-
-MercenaryStep Step;
 int AttackCooldown = 0;
+int StuckTicks = 0;
+int8_t MercenaryPath[MaxPathLengthMonsters];
 
 HeroClass ClassForMercenary(MercenaryClass cls)
 {
@@ -52,12 +61,6 @@ HeroClass ClassForMercenary(MercenaryClass cls)
 		return HeroClass::Sorcerer;
 	}
 	return HeroClass::Warrior;
-}
-
-int LevelOf(MercenaryClass cls)
-{
-	const int level = MercenaryStateData.profiles[static_cast<int>(cls)].level;
-	return level > 0 ? level : 1;
 }
 
 Displacement DeltaForDirection(Direction dir)
@@ -90,6 +93,21 @@ PLR_MODE WalkModeForDirection(Direction dir)
 	}
 }
 
+Direction DirectionForWalkStep(int8_t step)
+{
+	switch (step) {
+	case WALK_N: return Direction::North;
+	case WALK_NE: return Direction::NorthEast;
+	case WALK_E: return Direction::East;
+	case WALK_SE: return Direction::SouthEast;
+	case WALK_S: return Direction::South;
+	case WALK_SW: return Direction::SouthWest;
+	case WALK_W: return Direction::West;
+	case WALK_NW: return Direction::NorthWest;
+	default: return Direction::South;
+	}
+}
+
 Direction DirectionToward(Point from, Point to)
 {
 	const Displacement delta = to - from;
@@ -98,18 +116,22 @@ Direction DirectionToward(Point from, Point to)
 	return delta.deltaY > 0 ? Direction::South : Direction::North;
 }
 
-void AdvanceMercenaryAnimation()
+bool MercenaryCanStandOn(Point position)
 {
-	AnimationInfo &anim = MercenaryPlayer.AnimInfo;
-	if (anim.numberOfFrames <= 0 || anim.ticksPerFrame <= 0)
-		return;
-	anim.tickCounterOfCurrentFrame++;
-	if (anim.tickCounterOfCurrentFrame >= anim.ticksPerFrame) {
-		anim.tickCounterOfCurrentFrame = 0;
-		anim.currentFrame++;
-		if (anim.currentFrame >= anim.numberOfFrames)
-			anim.currentFrame = 0;
-	}
+	if (position.x < 0 || position.y < 0 || position.x >= MAXDUNX || position.y >= MAXDUNY)
+		return false;
+	return PosOkPlayer(*MyPlayer, position);
+}
+
+/** @brief Puts the mercenary in the standing animation without touching player slot state. */
+void Stand(Direction dir)
+{
+	Player &merc = MercenaryPlayer;
+	merc._pdir = dir;
+	merc._pmode = PM_STAND;
+	merc.position.future = merc.position.tile;
+	merc.position.temp = merc.position.tile;
+	NewPlrAnim(merc, player_graphic::Stand, dir);
 }
 
 /** @brief Puts the mercenary on the first walkable tile next to the player. */
@@ -125,7 +147,7 @@ void PlaceNearPlayer()
 	Point target = base;
 	for (const Displacement &offset : Offsets) {
 		const Point candidate = base + offset;
-		if (PosOkPlayer(*MyPlayer, candidate)) {
+		if (MercenaryCanStandOn(candidate)) {
 			target = candidate;
 			break;
 		}
@@ -135,65 +157,85 @@ void PlaceNearPlayer()
 	merc.position.future = target;
 	merc.position.old = target;
 	merc.position.last = target;
-	Step.active = false;
-	merc._pmode = PM_STAND;
-	NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
+	merc.position.temp = target;
+	StuckTicks = 0;
+	Stand(merc._pdir);
 }
 
-void StartStep(Direction dir)
+/** @brief Starts an animation driven walk step in the given direction. */
+bool StartStep(Direction dir)
 {
 	Player &merc = MercenaryPlayer;
 	const Point from = merc.position.tile;
 	const Point to = from + DeltaForDirection(dir);
-	if (!PosOkPlayer(*MyPlayer, to))
-		return;
-
-	Step.active = true;
-	Step.from = from;
-	Step.to = to;
-	Step.dir = dir;
-	Step.ticksLeft = StepTicks;
+	if (!MercenaryCanStandOn(to))
+		return false;
 
 	merc._pdir = dir;
-	merc._pmode = WalkModeForDirection(dir);
-	// The engine interpolates the sprite from the future tile back to the old one.
 	merc.position.old = from;
-	merc.position.tile = to;
 	merc.position.future = to;
+	merc.position.temp = to;
+	merc._pmode = WalkModeForDirection(dir);
+	// The walk animation drives the sprite offset; the tile only changes when the
+	// animation reaches its last frame (see UpdateMercenaryEntity).
 	NewPlrAnim(merc, player_graphic::Walk, dir);
+	return true;
 }
 
-void FinishStep()
+/** @brief Path finds from the mercenary to the destination and starts the first step. */
+bool StartStepToward(Point destination)
 {
-	Player &merc = MercenaryPlayer;
-	Step.active = false;
-	merc.position.old = Step.to;
-	merc.position.tile = Step.to;
-	merc.position.future = Step.to;
-	merc._pmode = PM_STAND;
-	NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
+	const int steps = FindPath(
+	    CanStep,
+	    [](Point position) { return MercenaryCanStandOn(position); },
+	    MercenaryPlayer.position.tile,
+	    destination,
+	    MercenaryPath,
+	    MaxPathLengthMonsters);
+	if (steps == 0)
+		return false;
+
+	if (!StartStep(DirectionForWalkStep(MercenaryPath[0]))) {
+		// The first step of the path should always be walkable; if it is not, try the
+		// straight direction so the mercenary at least tries to move.
+		return StartStep(DirectionToward(MercenaryPlayer.position.tile, destination));
+	}
+	return true;
+}
+
+/** @brief Gives up walking after a while and reappears next to the player. */
+void HandleBlockedMovement(Point destination)
+{
+	const Point mercTile = MercenaryPlayer.position.tile;
+	if (mercTile.WalkingDistance(MyPlayer->position.tile) > TeleportDistance
+	    || mercTile.WalkingDistance(destination) > TeleportDistance) {
+		PlaceNearPlayer();
+		return;
+	}
+
+	StuckTicks++;
+	if (StuckTicks >= StuckTickLimit) {
+		StuckTicks = 0;
+		PlaceNearPlayer();
+	}
 }
 
 /** @brief Steps the mercenary off the tile it shares with the player. */
-void StepAside()
+bool StepAside()
 {
 	Player &merc = MercenaryPlayer;
 	const Point base = merc.position.tile;
-	static const Displacement Offsets[] = {
-		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }
+
+	static const Direction Directions[] = {
+		Direction::South, Direction::East, Direction::West, Direction::North,
+		Direction::SouthEast, Direction::SouthWest, Direction::NorthEast, Direction::NorthWest
 	};
-	for (const Displacement &offset : Offsets) {
-		const Point candidate = base + offset;
-		if (PosOkPlayer(*MyPlayer, candidate)) {
-			Step.active = false;
-			merc.position.tile = candidate;
-			merc.position.future = candidate;
-			merc.position.old = candidate;
-			merc._pmode = PM_STAND;
-			NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
-			return;
-		}
+	for (const Direction dir : Directions) {
+		const Point candidate = base + DeltaForDirection(dir);
+		if (MercenaryCanStandOn(candidate))
+			return StartStep(dir);
 	}
+	return false;
 }
 
 /** @brief Nearest living monster within the search range, or nullptr. */
@@ -275,8 +317,8 @@ Displacement GetMercenaryDrawOffset()
 void RemoveMercenaryEntity()
 {
 	MercenarySpawned = false;
-	Step.active = false;
 	AttackCooldown = 0;
+	StuckTicks = 0;
 }
 
 void UpdateMercenaryEntity()
@@ -299,12 +341,14 @@ void UpdateMercenaryEntity()
 		merc.position.future = merc.position.tile;
 		merc.position.old = merc.position.tile;
 		merc.position.last = merc.position.tile;
+		merc.position.temp = merc.position.tile;
 		merc.setLevel(MyPlayer->plrlevel);
 		InitPlayerGFX(merc);
 		SetPlrAnims(merc);
-		NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
+		Stand(merc._pdir);
 		PlaceNearPlayer();
 		AttackCooldown = 0;
+		StuckTicks = 0;
 		MercenarySpawned = true;
 		return;
 	}
@@ -316,48 +360,55 @@ void UpdateMercenaryEntity()
 		return;
 	}
 
-	AdvanceMercenaryAnimation();
+	// Finish the current step when the walk animation played through. The renderer
+	// interpolates the sprite from the walk animation, the tile only changes here.
+	if (merc.isWalking() && merc.AnimInfo.isLastFrame()) {
+		merc.position.tile = merc.position.temp;
+		merc.position.old = merc.position.tile;
+		merc.position.future = merc.position.tile;
+		Stand(merc._pdir);
+	}
+
 	if (AttackCooldown > 0)
 		AttackCooldown--;
 
-	if (Step.active) {
-		if (--Step.ticksLeft <= 0)
-			FinishStep();
-		return;
-	}
-
-	// Never block the player: step aside when sharing a tile.
-	if (merc.position.tile == MyPlayer->position.tile) {
-		StepAside();
-		return;
-	}
-
-	Monster *target = FindMercenaryTarget();
-	if (target != nullptr) {
-		const int distance = merc.position.tile.WalkingDistance(target->position.tile);
-		if (distance <= AttackRangeForClass(cls)) {
-			merc._pdir = DirectionToward(merc.position.tile, target->position.tile);
-			if (merc._pmode != PM_STAND) {
-				merc._pmode = PM_STAND;
-				NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
+	if (!merc.isWalking()) {
+		if (merc.position.tile == MyPlayer->position.tile) {
+			// Never block the player: step aside when sharing a tile.
+			if (!StepAside())
+				PlaceNearPlayer();
+		} else if (Monster *target = FindMercenaryTarget(); target != nullptr) {
+			const int distance = merc.position.tile.WalkingDistance(target->position.tile);
+			if (distance <= AttackRangeForClass(cls)) {
+				merc._pdir = DirectionToward(merc.position.tile, target->position.tile);
+				if (merc._pmode != PM_STAND)
+					Stand(merc._pdir);
+				if (AttackCooldown == 0) {
+					MercenaryAttack(*target, cls);
+					AttackCooldown = AttackCooldownForClass(cls);
+				}
+			} else if (!StartStepToward(target->position.tile)) {
+				HandleBlockedMovement(target->position.tile);
 			}
-			if (AttackCooldown == 0) {
-				MercenaryAttack(*target, cls);
-				AttackCooldown = AttackCooldownForClass(cls);
+		} else {
+			const int distance = merc.position.tile.WalkingDistance(MyPlayer->position.tile);
+			if (distance > 2) {
+				if (!StartStepToward(MyPlayer->position.tile))
+					HandleBlockedMovement(MyPlayer->position.tile);
+			} else {
+				StuckTicks = 0;
+				if (merc._pmode != PM_STAND)
+					Stand(merc._pdir);
 			}
-			return;
 		}
-		StartStep(DirectionToward(merc.position.tile, target->position.tile));
-		return;
 	}
 
-	// No enemies: stay near the player.
-	if (merc.position.tile.WalkingDistance(MyPlayer->position.tile) > 2) {
-		StartStep(DirectionToward(merc.position.tile, MyPlayer->position.tile));
-	} else if (merc._pmode != PM_STAND) {
-		merc._pmode = PM_STAND;
-		NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
-	}
+	// Advance the animation exactly once per game tick, like the player update does.
+	merc.AnimInfo.processAnimation();
+	// Safety net: never hand an out of range frame to the renderer.
+	if (merc.AnimInfo.numberOfFrames > 0
+	    && (merc.AnimInfo.currentFrame < 0 || merc.AnimInfo.currentFrame >= merc.AnimInfo.numberOfFrames))
+		merc.AnimInfo.currentFrame = 0;
 }
 
 } // namespace devilution

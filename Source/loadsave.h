@@ -46,6 +46,6 @@ void SaveLevel(SaveWriter &saveWriter);
 std::expected<void, std::string> LoadLevel();
 std::expected<void, std::string> ConvertLevels(SaveWriter &saveWriter);
 void LoadStash();
-void SaveStash(SaveWriter &stashWriter);
+void SaveStash(SaveWriter &stashWriter, const char *filename);
 
 } // namespace devilution

@@ -7,6 +7,16 @@
 #include <cstdint>
 #include <string_view>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 #ifdef USE_SDL3
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_init.h>
@@ -1025,6 +1035,54 @@ extern "C" void SdlLogToFile(void *userdata, int /*category*/, SDL_LogPriority p
 	std::fprintf(file, "%s: %s\n", LogPriorityPrefixes[priority], message);
 	std::fflush(file);
 }
+#endif
+
+#ifdef _WIN32
+namespace {
+
+/** @brief Writes the faulting code location next to the save files. */
+LONG WINAPI Ed3eCrashHandler(EXCEPTION_POINTERS *info)
+{
+	const auto *record = info != nullptr ? info->ExceptionRecord : nullptr;
+	const uintptr_t moduleBase = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
+	uintptr_t address = 0;
+	unsigned long code = 0;
+	if (record != nullptr) {
+		address = reinterpret_cast<uintptr_t>(record->ExceptionAddress);
+		code = static_cast<unsigned long>(record->ExceptionCode);
+	}
+
+	std::string path = StrCat(paths::PrefPath(), "ed3e-crash.txt");
+	FILE *fp = OpenFile(path.c_str(), "a");
+	if (fp == nullptr)
+		fp = OpenFile("ed3e-crash.txt", "a");
+	if (fp != nullptr) {
+		std::fprintf(fp, "code=0x%08lX address=0x%llX moduleBase=0x%llX offset=0x%llX\n",
+		    code,
+		    static_cast<unsigned long long>(address),
+		    static_cast<unsigned long long>(moduleBase),
+		    static_cast<unsigned long long>(address >= moduleBase ? address - moduleBase : address));
+		// Return addresses from the faulting stack; the build pdb symbolises them offline.
+		__try {
+			const auto *context = info != nullptr ? info->ContextRecord : nullptr;
+			if (context != nullptr) {
+				const auto *stack = reinterpret_cast<const uintptr_t *>(context->Rsp);
+				for (int i = 0; i < 48; i++) {
+					const uintptr_t value = stack[i];
+					if (value < moduleBase || value > moduleBase + 0x2000000)
+						continue;
+					std::fprintf(fp, "frame=0x%llX\n", static_cast<unsigned long long>(value - moduleBase));
+				}
+			}
+		} __except (EXCEPTION_EXECUTE_HANDLER) {
+		}
+		std::fflush(fp);
+		std::fclose(fp);
+	}
+	return EXCEPTION_EXECUTE_HANDLER;
+}
+
+} // namespace
 #endif
 
 [[noreturn]] void PrintHelpAndExit()
@@ -2819,6 +2877,20 @@ int DiabloMain(int argc, char **argv)
 	LoadLanguageArchive();
 
 	ApplicationInit();
+
+	// ed-3e: keep a log and record unhandled exceptions next to the save files, so a
+	// crash or a failed load can still be diagnosed afterwards.
+#ifdef _WIN32
+	SetUnhandledExceptionFilter(&Ed3eCrashHandler);
+#endif
+#if SDL_VERSION_ATLEAST(2, 0, 0)
+	if (SdlLogFile == nullptr) {
+		const std::string logPath = StrCat(paths::PrefPath(), "ed3e-log.txt");
+		SdlLogFile = OpenFile(logPath.c_str(), "wb");
+		if (SdlLogFile != nullptr)
+			SDL_SetLogOutputFunction(&SdlLogToFile, /*userdata=*/SdlLogFile);
+	}
+#endif
 
 	// Ensure the core archives are up to date before loading any assets from them,
 	// e.g. `lua\inspect.lua` is loaded during `LuaInitialize()` and would otherwise

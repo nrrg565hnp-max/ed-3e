@@ -47,6 +47,7 @@
 #include "utils/endian_swap.hpp"
 #include "utils/is_of.hpp"
 #include "utils/language.h"
+#include "utils/log.hpp"
 #include "utils/status_macros.hpp"
 
 namespace devilution {
@@ -2646,6 +2647,7 @@ bool Ed3eLoadProgressFromSave()
 
 std::expected<void, std::string> LoadGame(bool firstflag)
 {
+	LogInfo("ed-3e: LoadGame start (slot {})", gSaveNumber);
 	FreeGameMem();
 
 	LoadHelper file(OpenSaveArchive(gSaveNumber), "game");
@@ -2725,6 +2727,7 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	SetupLocalPositionsForLoad();
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	Ed3eApplyProgress();
+	LogInfo("ed-3e: LoadGame done");
 	(void)firstflag;
 	return {};
 }
@@ -2744,15 +2747,8 @@ void SaveHeroItems(SaveWriter &saveWriter, Player &player)
 		SaveItem(file, item);
 }
 
-void SaveStash(SaveWriter &stashWriter)
-{
-	const char *filename;
-	if (!gbIsMultiplayer)
-		filename = "spstashitems";
-	else
-		filename = "mpstashitems";
-
-	const int itemSize = (gbIsHellfire ? HellfireItemSaveSize : DiabloItemSaveSize);
+void SaveStash(SaveWriter &stashWriter, const char *filename)
+{	const int itemSize = (gbIsHellfire ? HellfireItemSaveSize : DiabloItemSaveSize);
 
 	SaveHelper file(
 	    stashWriter,
@@ -2857,117 +2853,11 @@ void SaveGameData(SaveWriter &saveWriter)
 
 	Ed3eCaptureProgress();
 	SaveEd3eProgress(saveWriter);
-	for (size_t i = 0; i < MonstersData.size(); ++i) {
-		const int monstkill = MonsterKillCounts[i];
-		file.WriteBE<int32_t>(monstkill);
-	}
-	// add padding for vanilla save compatibility (Related to bugfix where MonsterKillCounts[MaxMonsters] was changed to MonsterKillCounts[NUM_MTYPES]
-	file.Skip(4 * (MaxMonsters - MonstersData.size()));
 
-	if (leveltype != DTYPE_TOWN) {
-		for (const unsigned monsterId : ActiveMonsters)
-			file.WriteBE<uint32_t>(monsterId);
-		for (size_t i = 0; i < ActiveMonsterCount; i++)
-			SaveMonster(&file, Monsters[ActiveMonsters[i]]);
-		// Write ActiveMissiles
-		for (uint8_t activeMissile = 0; activeMissile < MaxMissilesForSaveGame; activeMissile++)
-			file.WriteLE<uint8_t>(activeMissile);
-		// Write AvailableMissiles
-		for (size_t availableMissiles = Missiles.size(); availableMissiles < MaxMissilesForSaveGame; availableMissiles++)
-			file.WriteLE(static_cast<uint8_t>(availableMissiles));
-		const size_t savedMissiles = std::min(Missiles.size(), MaxMissilesForSaveGame);
-		file.Skip<uint8_t>(savedMissiles);
-		// Write Missile Data
-		{
-			auto missilesEnd = Missiles.cbegin();
-			std::advance(missilesEnd, savedMissiles);
-			for (auto it = Missiles.cbegin(); it != missilesEnd; it++) {
-				SaveMissile(&file, *it);
-			}
-		}
-		for (const int objectId : ActiveObjects)
-			file.WriteLE(static_cast<int8_t>(objectId));
-		for (const int objectId : AvailableObjects)
-			file.WriteLE(static_cast<int8_t>(objectId));
-		for (int i = 0; i < ActiveObjectCount; i++)
-			SaveObject(file, Objects[ActiveObjects[i]]);
-
-		file.WriteBE<int32_t>(ActiveLightCount);
-
-		for (const uint8_t lightId : ActiveLights)
-			file.WriteLE<uint8_t>(lightId);
-		for (int i = 0; i < ActiveLightCount; i++)
-			SaveLighting(&file, &Lights[ActiveLights[i]]);
-
-		const auto visionCount = static_cast<int32_t>(Players.size());
-		file.WriteBE<int32_t>(visionCount + 1); // VisionId
-		file.WriteBE<int32_t>(visionCount);
-
-		for (const Player &player : Players)
-			SaveLighting(&file, &VisionList[player.getId()], true);
-	}
-
-	auto itemIndexes = SaveDroppedItems(file);
-
-	for (const bool uniqueItemFlag : UniqueItemFlags)
-		file.WriteLE<uint8_t>(uniqueItemFlag ? 1 : 0);
-
-	for (int j = 0; j < MAXDUNY; j++) {
-		for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-			file.WriteLE<uint8_t>(dLight[i][j]);
-	}
-	for (int j = 0; j < MAXDUNY; j++) {
-		for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-			file.WriteLE<uint8_t>(static_cast<uint8_t>(dFlags[i][j] & DungeonFlag::SavedFlags));
-	}
-	for (int j = 0; j < MAXDUNY; j++) {
-		for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-			file.WriteLE<int8_t>(dPlayer[i][j]);
-	}
-
-	SaveDroppedItemLocations(file, itemIndexes);
-
-	if (leveltype != DTYPE_TOWN) {
-		for (int j = 0; j < MAXDUNY; j++) {
-			for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-				file.WriteBE<int32_t>(dMonster[i][j]);
-		}
-		for (int j = 0; j < MAXDUNY; j++) {
-			for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-				file.WriteLE<int8_t>(dCorpse[i][j]);
-		}
-		for (int j = 0; j < MAXDUNY; j++) {
-			for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-				file.WriteLE<int8_t>(dObject[i][j]);
-		}
-		for (int j = 0; j < MAXDUNY; j++) {
-			for (int i = 0; i < MAXDUNX; i++)        // NOLINT(modernize-loop-convert)
-				file.WriteLE<uint8_t>(dLight[i][j]); // BUGFIX: dLight got saved already
-		}
-		for (int j = 0; j < MAXDUNY; j++) {
-			for (int i = 0; i < MAXDUNX; i++) // NOLINT(modernize-loop-convert)
-				file.WriteLE<uint8_t>(dPreLight[i][j]);
-		}
-		for (int j = 0; j < DMAXY; j++) {
-			for (int i = 0; i < DMAXX; i++) // NOLINT(modernize-loop-convert)
-				file.WriteLE<uint8_t>(AutomapView[i][j]);
-		}
-		for (int j = 0; j < MAXDUNY; j++) {
-			for (int i = 0; i < MAXDUNX; i++)                                 // NOLINT(modernize-loop-convert)
-				file.WriteLE<int8_t>(TileContainsMissile({ i, j }) ? -1 : 0); // For backwards compatibility
-		}
-	}
-
-	file.WriteBE<int32_t>(PremiumItemCount);
-	file.WriteBE<int32_t>(PremiumItemLevel);
-
-	for (int i = 0; i < giNumberOfSmithPremiumItems; i++)
-		SaveItem(file, PremiumItems[i]);
-
-	file.WriteLE<uint8_t>(AutomapActive ? 1 : 0);
-	file.WriteBE<int32_t>(AutoMapScale);
-
-	SaveAdditionalMissiles(saveWriter);
+	// ed-3e: the dungeon is never restored from the save: loading always regenerates
+	// the world and starts in town (see LoadGame). Everything below this point used to
+	// be written for the level itself (monsters, objects, missiles, grids), which made
+	// the game entry 150-230 KB and bloated the save archive on every write.
 	SaveLevelSeeds(saveWriter);
 }
 

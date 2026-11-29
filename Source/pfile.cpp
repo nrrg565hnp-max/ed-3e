@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <ankerl/unordered_dense.h>
 
@@ -186,7 +187,8 @@ SaveWriter GetSaveWriter(uint32_t saveNum, bool carryForward = true)
 
 SaveWriter GetStashWriter()
 {
-	return SaveWriter(GetStashSavePath(), /*carryForward=*/true);
+	// ed-3e: rewritten from scratch, see sfile_write_stash().
+	return SaveWriter(GetStashSavePath(), /*carryForward=*/false);
 }
 
 #ifndef DISABLE_DEMOMODE
@@ -642,11 +644,70 @@ const char *pfile_get_password()
 	return gbIsSpawn ? PASSWORD_SPAWN_SINGLE : PASSWORD_SINGLE;
 }
 
+namespace {
+
+struct SaveArchiveEntry {
+	std::string name;
+	std::unique_ptr<std::byte[]> data;
+	std::size_t size;
+};
+
+void CollectSaveEntry(SaveReader &archive, const char *name, std::vector<SaveArchiveEntry> &entries)
+{
+	if (!archive.HasFile(name))
+		return;
+	std::size_t size = 0;
+	int32_t error = 0;
+	std::unique_ptr<std::byte[]> data = archive.ReadFile(name, size, error);
+	if (error != 0 || data == nullptr)
+		return;
+	entries.push_back(SaveArchiveEntry { name, std::move(data), size });
+}
+
+} // namespace
+
+void CompactSaveArchive(uint32_t saveNum)
+{
+	// Every entry the save can hold. The MPQ writer cannot replace a file in place, so a
+	// carried-forward archive keeps the replaced copies as dead bytes; rewriting the
+	// archive from these entries keeps the save at its real size.
+	static constexpr const char *FixedNames[] = {
+		"game", "hero", "hotkeys", "heroitems", "ed3e", "additionalMissiles", "levelseeds"
+	};
+
+	std::vector<SaveArchiveEntry> entries;
+	{
+		std::optional<SaveReader> archive = OpenSaveArchive(saveNum);
+		if (!archive)
+			return;
+		for (const char *name : FixedNames)
+			CollectSaveEntry(*archive, name, entries);
+		char name[MaxMpqPathSize];
+		for (uint8_t i = 0; GetTempSaveNames(i, name); i++)
+			CollectSaveEntry(*archive, name, entries);
+		for (uint8_t i = 0; GetPermSaveNames(i, name); i++)
+			CollectSaveEntry(*archive, name, entries);
+	}
+
+	if (entries.empty())
+		return;
+
+	// The previous archive has to be closed before it can be replaced.
+	SaveWriter saveWriter = GetSaveWriter(saveNum, /*carryForward=*/false);
+	for (const SaveArchiveEntry &entry : entries)
+		saveWriter.WriteFile(entry.name.c_str(), entry.data.get(), entry.size);
+}
+
 void pfile_write_hero(bool writeGameData)
 {
-	// ed-3e: never drop the game data / level files that are already in the save.
-	SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
-	pfile_write_hero(saveWriter, writeGameData);
+	{
+		SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
+		pfile_write_hero(saveWriter, writeGameData);
+	}
+	// ed-3e: carrying the old archive forward leaves the replaced copies behind as dead
+	// data, so the file grew with every save. Rewriting it from the live entries keeps it
+	// at its real size. The writer above has to be closed before this runs.
+	CompactSaveArchive(gSaveNumber);
 
 #ifdef __EMSCRIPTEN__
 	// Persist saves to IndexedDB for browser storage
@@ -688,7 +749,10 @@ void sfile_write_stash()
 
 	SaveWriter stashWriter = GetStashWriter();
 
-	SaveStash(stashWriter);
+	// ed-3e: the stash file is rewritten from scratch, and both the single player and
+	// the multiplayer entries are written so switching game modes never loses the stash.
+	SaveStash(stashWriter, "spstashitems");
+	SaveStash(stashWriter, "mpstashitems");
 
 	Stash.dirty = false;
 }
@@ -806,8 +870,11 @@ void pfile_read_player_from_save(uint32_t saveNum, Player &player)
 
 void pfile_save_level()
 {
-	SaveWriter saveWriter = GetSaveWriter(gSaveNumber);
-	SaveLevel(saveWriter);
+	{
+		SaveWriter saveWriter = GetSaveWriter(gSaveNumber);
+		SaveLevel(saveWriter);
+	}
+	CompactSaveArchive(gSaveNumber);
 }
 
 std::expected<void, std::string> pfile_convert_levels()
@@ -821,12 +888,28 @@ void pfile_remove_temp_files()
 	if (gbIsMultiplayer)
 		return;
 
-	SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
-	saveWriter.RemoveHashEntries(GetTempSaveNames);
-	// ed-3e: the dungeon is not carried over between sessions. Levels are kept
-	// while playing (so revisiting them inside one session keeps their state),
-	// but every fresh session starts from a regenerated world.
-	saveWriter.RemoveHashEntries(GetPermSaveNames);
+	// ed-3e: level files are dropped when a session starts (the world is regenerated and
+	// always starts in town), so only touch the archive when there is something to drop.
+	{
+		std::optional<SaveReader> archive = OpenSaveArchive(gSaveNumber);
+		if (!archive)
+			return;
+		char name[MaxMpqPathSize];
+		bool hasLevelFiles = false;
+		for (uint8_t i = 0; !hasLevelFiles && GetPermSaveNames(i, name); i++)
+			hasLevelFiles = archive->HasFile(name);
+		for (uint8_t i = 0; !hasLevelFiles && GetTempSaveNames(i, name); i++)
+			hasLevelFiles = archive->HasFile(name);
+		if (!hasLevelFiles)
+			return;
+	}
+
+	{
+		SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
+		saveWriter.RemoveHashEntries(GetTempSaveNames);
+		saveWriter.RemoveHashEntries(GetPermSaveNames);
+	}
+	CompactSaveArchive(gSaveNumber);
 }
 
 void pfile_update(bool forceSave)

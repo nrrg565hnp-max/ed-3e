@@ -311,6 +311,7 @@ bool HandleProgressBarUpdate()
 
 void DoLoad(interface_mode uMsg)
 {
+	LogInfo("ed-3e: DoLoad message {}", static_cast<int>(uMsg));
 	IncProgress();
 	sound_init();
 	IncProgress();
