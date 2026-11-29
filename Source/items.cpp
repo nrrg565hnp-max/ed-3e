@@ -4881,7 +4881,7 @@ void RepairItem(Item &item, int lvl)
 	int rep = 0;
 	do {
 		rep += lvl + GenerateRnd(lvl);
-		item._iMaxDur -= std::max(item._iMaxDur / (lvl + 9), 1);
+		// Diablo Cook: repairing no longer lowers the item's max durability.
 		if (item._iMaxDur == 0) {
 			item.clear();
 			return;
@@ -4899,10 +4899,11 @@ void RechargeItem(Item &item, Player &player)
 	if (item._iCharges == item._iMaxCharges)
 		return;
 
-	const int rechargeStrength = RandomIntBetween(1, player.getCharacterLevel() / GetSpellStaffLevel(item._iSpell));
+	// Diablo Cook: recharging no longer lowers the staff's max charges; force progress
+	// so the loop below always terminates even when the staff level outruns the hero.
+	const int rechargeStrength = std::max(1, RandomIntBetween(1, player.getCharacterLevel() / GetSpellStaffLevel(item._iSpell)));
 
 	do {
-		item._iMaxCharges--;
 		if (item._iMaxCharges == 0) {
 			return;
 		}
