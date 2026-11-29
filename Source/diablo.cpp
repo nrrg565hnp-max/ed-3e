@@ -2801,6 +2801,7 @@ int DiabloMain(int argc, char **argv)
 	if (!demo::IsRunning()) SaveOptions();
 
 	DiabloSplash();
+
 	mainmenu_loop();
 	DiabloDeinit();
 

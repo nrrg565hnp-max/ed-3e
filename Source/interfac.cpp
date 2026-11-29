@@ -336,7 +336,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABNEXTLVL:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -352,7 +352,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABPREVLVL:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -372,7 +372,7 @@ void DoLoad(interface_mode uMsg)
 		ReturnLvlPosition = GetMapReturnPosition();
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -388,7 +388,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABRTNLVL:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -404,7 +404,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABWARPLVL:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -418,7 +418,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABTOWNWARP:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -434,7 +434,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABTWARPUP:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}
@@ -449,7 +449,7 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABRETOWN:
 		IncProgress();
 		if (!gbIsMultiplayer) {
-			pfile_save_level();
+			// ed-3e: levels are not saved any more.
 		} else {
 			DeltaSaveLevel();
 		}

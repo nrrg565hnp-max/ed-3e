@@ -1,0 +1,56 @@
+#pragma once
+
+#include <cstdint>
+
+namespace devilution {
+
+/** @brief Number of difficulties ed-3e tracks (normal, nightmare, hell). */
+constexpr int Ed3eDifficultyCount = 3;
+/** @brief Number of Diablo quests tracked per difficulty. */
+constexpr int Ed3eQuestCount = 16;
+
+enum class Ed3eDifficulty : uint8_t {
+	Normal = 0,
+	Nightmare = 1,
+	Hell = 2,
+};
+
+/** @brief Snapshot of one quest in one difficulty. */
+struct Ed3eQuestProgress {
+	uint8_t active;
+	uint8_t level;
+	uint8_t var1;
+	uint8_t var2;
+	uint8_t log;
+	int16_t msg;
+};
+
+/** @brief Everything ed-3e persists for a single difficulty. */
+struct Ed3eDifficultyProgress {
+	/** 1 once Diablo has been killed in this difficulty. */
+	uint8_t completed;
+	/** 1 once the unholy altar / level 16 is permanently open in this difficulty. */
+	uint8_t altarOpen;
+	/** 1 once the archbishop's staff may no longer spawn on level 15. */
+	uint8_t staffGone;
+	/** Bit mask of unlocked waypoints. */
+	uint8_t waypoints;
+	Ed3eQuestProgress quests[Ed3eQuestCount];
+};
+
+extern Ed3eDifficultyProgress Ed3eProgress[Ed3eDifficultyCount];
+extern uint8_t Ed3eActiveDifficulty;
+
+/** @brief Copy the live quest state into the active difficulty's progress slot. */
+void Ed3eCaptureProgress();
+/** @brief Copy the active difficulty's progress slot into the live quest state. */
+void Ed3eApplyProgress();
+/** @brief Reset every difficulty to a new-game state. */
+void Ed3eResetProgress();
+
+[[nodiscard]] inline Ed3eDifficultyProgress &Ed3eCurrentProgress()
+{
+	return Ed3eProgress[Ed3eActiveDifficulty];
+}
+
+} // namespace devilution
