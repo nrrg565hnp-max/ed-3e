@@ -1,0 +1,407 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: DevilutionX\n"
+"POT-Creation-Date: 2025-10-02 15:21+0200\n"
+"PO-Revision-Date: \n"
+"Last-Translator: Tytannial <Tytannial@outlook.com>\n"
+"Language-Team: Emiliano Augusto Gonzalez\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Poedit 3.6\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-KeywordsList: _;N_;P_:1c,2\n"
+"X-Poedit-SearchPath-0: Source\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+
+msgid "You have died"
+msgstr "你已死亡"
+
+msgid "Menu Button"
+msgstr "菜单按钮"
+
+msgid "Press {} to load last save."
+msgstr "按 {} 读取上次存档。"
+
+msgid "Press {} to return to Main Menu."
+msgstr "按 {} 返回主菜单。"
+
+msgid "Press {} to restart in town."
+msgstr "按 {} 在城镇复活。"
+
+msgid "Log to a file instead of stderr"
+msgstr "把日志写入文件而不是 stderr"
+
+msgid "Party"
+msgstr "队伍"
+
+msgid "Open side Party panel."
+msgstr "打开侧边队伍面板。"
+
+msgid "Moves the automap up when active."
+msgstr "激活时向上移动自动地图。"
+
+msgid "Moves the automap down when active."
+msgstr "激活时向下移动自动地图。"
+
+msgid "Moves the automap right when active."
+msgstr "激活时向右移动自动地图。"
+
+msgid ""
+"Failed to open file:\n"
+"{:s}\n"
+"\n"
+"{:s}\n"
+"\n"
+"The MPQ file(s) might be damaged. Please check the file integrity."
+msgstr ""
+"无法打开文件：\n"
+"{:s}\n"
+"\n"
+"{:s}\n"
+"\n"
+"MPQ 文件可能已损坏，请检查文件完整性。"
+
+msgid ""
+"Stash version invalid. If you attempt to access your stash, data will be "
+"overwritten!!"
+msgstr "储物箱版本无效。如果尝试访问储物箱，数据将被覆盖！！"
+
+msgid ""
+"Stash size invalid. If you attempt to access your stash, data will be "
+"overwritten!!"
+msgstr "储物箱大小无效。如果尝试访问储物箱，数据将被覆盖！！"
+
+msgid "Loading Monster Data Failed"
+msgstr "怪物数据加载失败"
+
+msgid ""
+"Could not add a monster, since the maximum monster type number of {} has "
+"already been reached."
+msgstr "无法添加怪物：怪物类型数量已达到上限 {}。"
+
+msgid "A monster type already exists for ID \"{}\"."
+msgstr "怪物类型 ID “{}” 已存在。"
+
+msgid "Frame Rate Control"
+msgstr "帧率控制"
+
+msgid ""
+"Manages frame rate to balance performance, reduce tearing, or save power."
+msgstr "调节帧率，用于平衡性能、减少画面撕裂或省电。"
+
+msgid "Limit FPS"
+msgstr "限制帧率"
+
+msgid "Subtile lighting for smoother light gradients."
+msgstr "使用子格光照，让光影过渡更平滑。"
+
+msgid ""
+"Displays the health and mana of all connected multiplayer party members."
+msgstr "显示所有已连接队友的生命和法力。"
+
+msgid "Floating Item Info Box"
+msgstr "浮动物品信息框"
+
+msgid "Displays item info in a floating box when hovering over an item."
+msgstr "鼠标悬停在物品上时，用浮动框显示物品信息。"
+
+msgid "Mods"
+msgstr "模组"
+
+msgid "Loading Class Data Failed"
+msgstr "职业数据加载失败"
+
+msgid ""
+"Could not add a class, since the maximum class number of {} has already been"
+" reached."
+msgstr "无法添加职业：职业数量已达到上限 {}。"
+
+msgid "Loading Text Data Failed"
+msgstr "文本数据加载失败"
+
+msgid "A text data entry already exists for ID \"{}\"."
+msgstr "文本数据项 ID “{}” 已存在。"
+
+msgid "Ear"
+msgstr "耳朵"
+
+msgid "Basic"
+msgstr "基础"
+
+msgid "Basic items"
+msgstr "基础物品"
+
+msgid "Buy / Sell"
+msgstr "买 / 卖"
+
+msgid "By {:s}"
+msgstr "作者：{:s}"
+
+msgid "Cannot play Multiplayer with overridden *.lua, *.tsv, or *.sol assets."
+msgstr "覆盖了 *.lua、*.tsv 或 *.sol 资源时无法进行多人游戏。"
+
+msgid "Disabled"
+msgstr "关闭"
+
+msgid "Echo latency: {:d} ms"
+msgstr "回声延迟：{:d} 毫秒"
+
+msgid "Fully Repaired"
+msgstr "已完全修复"
+
+msgid "Gold: "
+msgstr "金币："
+
+msgid "Hotkey: '{:s}'"
+msgstr "快捷键：'{:s}'"
+
+msgid "Latency statistics for {:s}:"
+msgstr "{:s} 的延迟统计："
+
+msgid "List with item graphics"
+msgstr "带物品图标的列表"
+
+msgid ""
+"Make sure devilutionx.mpq is in the game folder and that it is up to date."
+msgstr "请确认 devilutionx.mpq 位于游戏目录且为最新版本。"
+
+msgid "Make sure that it is in the game folder."
+msgstr "请确认它在游戏目录中。"
+
+msgid "Misc"
+msgstr "杂项"
+
+msgid "Miscellaneous items"
+msgstr "杂项物品"
+
+msgid "Nothing to repair"
+msgstr "没有可修理的物品"
+
+msgid "Ping: {:d} ms"
+msgstr "延迟：{:d} 毫秒"
+
+msgid "Ping: {:d} ms (RELAYED)"
+msgstr "延迟：{:d} 毫秒（中继）"
+
+msgid "Player {:s} is timing out!"
+msgstr "玩家 {:s} 即将超时！"
+
+msgid "Players"
+msgstr "玩家"
+
+msgid "Players and summons"
+msgstr "玩家与召唤物"
+
+msgid "Premium"
+msgstr "高级"
+
+msgid "Premium items"
+msgstr "高级物品"
+
+msgid "Provider latency: {:d} ms"
+msgstr "服务商延迟：{:d} 毫秒"
+
+msgid "Provider latency: {:d} ms (Relayed)"
+msgstr "服务商延迟：{:d} 毫秒（中继）"
+
+msgid "Repair"
+msgstr "修理"
+
+msgid "Repair All"
+msgstr "全部修理"
+
+msgid "Repair a single item"
+msgstr "修理单件物品"
+
+msgid ""
+"Server failed to decrypt your packet. Check if you typed the password "
+"correctly."
+msgstr "服务器无法解密你的数据包，请检查密码是否输入正确。"
+
+msgid "Show latency statistics for another player."
+msgstr "显示其他玩家的延迟统计。"
+
+msgid "Store UI"
+msgstr "商店界面"
+
+msgid "Summons"
+msgstr "召唤物"
+
+msgid "Text-only list"
+msgstr "纯文本列表"
+
+msgid "The host is running the shareware edition."
+msgstr "主机运行的是试玩版。"
+
+msgid "Trade / Repair"
+msgstr "交易 / 修理"
+
+msgid "User interface for stores"
+msgstr "商店的界面样式"
+
+msgid "Version {:s}"
+msgstr "版本 {:s}"
+
+msgid "Version {:s} by {:s}"
+msgstr "版本 {:s}，作者 {:s}"
+
+msgid "Visual grid"
+msgstr "图形网格"
+
+msgid "You need to full version of the game to join this game."
+msgstr "需要完整版游戏才能加入此游戏。"
+
+msgid "Decrease Gamma"
+msgstr "减少​伽马"
+
+msgid "Increase Gamma"
+msgstr "增加​伽马"
+
+msgid "Restart In Town"
+msgstr "在​城里​重新​开始"
+
+msgid "Trying to drop a floor item?"
+msgstr "尝试​扔​掉​一些​物品​?"
+
+msgid ""
+"Forces waiting for Vertical Sync. Prevents tearing effect when drawing a "
+"frame. Disabling it can help with mouse lag on some systems."
+msgstr "强制​等待​垂直​同步。防止​因​绘制帧​时​导致​的​撕裂​效果。关闭​该​项​有助于​在​某些​系统​上​减少​鼠标​延迟。"
+
+msgid "FPS Limiter"
+msgstr "FPS​限制"
+
+msgid "FPS is limited to avoid high CPU load. Limit considers refresh rate."
+msgstr "限制​帧数​以​防止​CPU​的​过​多​占用。推荐​使用​屏幕刷新率。"
+
+msgid "To hit"
+msgstr "命​中"
+
+msgid "Heart"
+msgstr "心脏"
+
+msgid "Options:"
+msgstr "选​项:"
+
+msgid "version {:s}"
+msgstr "版本​{:s}"
+
+msgid "No automap available in town"
+msgstr "城镇​中​没有​自动​地图"
+
+msgid "recover life"
+msgstr "恢复​生命​值"
+
+msgid "deadly heal"
+msgstr "治疗​致命​伤"
+
+msgid "decrease strength"
+msgstr "降低​力量"
+
+msgid "decrease dexterity"
+msgstr "降低​敏捷"
+
+msgid "decrease vitality"
+msgstr "降低​活力"
+
+msgid "you can't heal"
+msgstr "你​无法治​愈"
+
+msgid "hit monster doesn't heal"
+msgstr "命​中​怪物​无法​自愈"
+
+msgid "Faster attack swing"
+msgstr "更​快​的​挥动"
+
+msgid "see with infravision"
+msgstr "夜视​能力"
+
+msgid "Failed to open player archive for writing."
+msgstr "无法​加载​玩​家​数据​进行​写入。"
+
+msgid "Unable to read to save file archive"
+msgstr "因​无法​读取，无法​保存​存档"
+
+msgid "Unable to write to save file archive"
+msgstr "因​无法​写入，无法​保存​存档"
+
+msgid "Indestructible,  "
+msgstr "坚​不​可摧​,  "
+
+msgid "No required attributes"
+msgstr "无​需​属性"
+
+msgid ""
+"Beyond the Hall of Heroes lies the Chamber of Bone.  Eternal death awaits "
+"any who would seek to steal the treasures secured within this room.  So "
+"speaks the Lord of Terror, and so it is written."
+msgstr ""
+"在​英雄​走廊​的​另​一​端​藏匿​着​白骨密室。任何​胆​敢​盗取​此​地​财宝​的​人，都​将​遭受​永恒​的​死亡。恐惧​之​王​如是​说，本​书​也​如实​写。"
+
+msgid ""
+"The armories of Hell are home to the Warlord of Blood.  In his wake lay the "
+"mutilated bodies of thousands.  Angels and man alike have been cut down to "
+"fulfill his endless sacrifices to the Dark ones who scream for one thing - "
+"blood."
+msgstr ""
+"地狱​的​军械库​如同​鲜血​战神​的​私宅。其​所​到​之​处，无​不​留下​成千上万​的​残肢断臂。无论​是​天使​还是​人类​都​将​遭到​残杀，只​为了​能够​呈上​邪魔们​最​渴望​的​东西​——​鲜血。"
+
+msgid ""
+"Cloudy and cooler today.  Casting the nets of necromancy across the void "
+"landed two new subspecies of flying horror; a good day's work.  Must "
+"remember to order some more bat guano and black candles from Adria; I'm "
+"running a bit low."
+msgstr ""
+"今天​多云​凉爽。将​亡灵​之​网​撒向​虚空，降落​了​两​个​新​的​飞行​恐惧​亚种​；​一​天​的​好​工作。一定​要​记得​从​艾德莉亚​订购​更​多​的​蝙蝠​粪​和​黑​蜡烛​；​我​的​血压​有点​低。"
+
+msgid "Right click to inspect"
+msgstr "右键查看"
+
+msgid "Decrease Brightness"
+msgstr "降低亮度"
+
+msgid "Increase Brightness"
+msgstr "提高亮度"
+
+msgid "Automap Move Up"
+msgstr "自动地图上移"
+
+msgid "Automap Move Down"
+msgstr "自动地图下移"
+
+msgid "Automap Move Left"
+msgstr "自动地图左移"
+
+msgid "Automap Move Right"
+msgstr "自动地图右移"
+
+msgid "Moves the automap left when active."
+msgstr "激活时向左移动自动地图。"
+
+msgid "Exit to Main Menu"
+msgstr "返回主菜单"
+
+msgid "Game Mode Settings"
+msgstr "游戏模式设置"
+
+msgid "Quality of the resampler, from 0 (lowest) to 5 (highest)."
+msgstr "重采样质量，从 0（最低）到 5（最高）。"
+
+msgid "Per-pixel Lighting"
+msgstr "逐像素光照"
+
+msgid "Show Party Information"
+msgstr "队伍信息"
+
+msgid "Mod Settings"
+msgstr "模组设置"
+
+msgid "Chance To Hit"
+msgstr "命中率"
+
+msgid "Lightforge"
+msgstr "光之锻炉"

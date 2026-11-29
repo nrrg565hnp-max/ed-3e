@@ -35,6 +35,7 @@ not. "Diablo" is a Blizzard trademark and the game data is the player's own.
 | gameplay | Warrior *Repair* and Sorcerer *Recharge* no longer reduce max durability / max charges |
 | data | Black Death (MT_YZOMBIE) is deleted from `txtdata/monsters/monstdat.tsv`, not special-cased in code |
 | features | clock, Adria mana refill and the two floating-number features are always on; the Mods settings page and mod discovery are gone |
+| text | missing/fuzzy/untranslated zh_CN strings live in `Translations/ed3e-zh_CN-extra.po`; `python Translations/build_zh.py out.mo` merges them with the upstream catalogue and the resulting `zh_CN.gmo` is patched into `devilutionx.mpq` by hand (no gettext in the build environment) |
 
 ## Building (Windows, MSVC 2022 BuildTools)
 
