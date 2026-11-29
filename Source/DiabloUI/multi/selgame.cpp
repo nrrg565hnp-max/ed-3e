@@ -314,6 +314,13 @@ void selgame_GameSelection_Select(size_t value)
 		return;
 	}
 
+	// ed-3e: creating a game does not ask for a difficulty any more. The host
+	// picks it after the hero, exactly like in single player.
+	if (value == 0 || value == 1) {
+		selgame_Password_Init(0);
+		return;
+	}
+
 	UiAddBackground(&vecSelGameDialog);
 	UiAddLogo(&vecSelGameDialog);
 

@@ -12,6 +12,7 @@ set(libdevilutionx_SRCS
   diablo.cpp
   diablo_msg.cpp
   doom.cpp
+  ed3e/difficulty_ui.cpp
   gamemenu.cpp
   gmenu.cpp
   help.cpp

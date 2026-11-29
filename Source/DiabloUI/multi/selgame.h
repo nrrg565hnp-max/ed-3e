@@ -5,6 +5,8 @@
 namespace devilution {
 
 extern _difficulty nDifficulty;
+/** @brief 0/1 = hosting, 2 = joining an existing game. */
+extern size_t selgame_selectedGame;
 
 void selgame_GameSelection_Init();
 void selgame_GameSelection_Focus(size_t value);

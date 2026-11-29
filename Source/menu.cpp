@@ -15,7 +15,10 @@
 
 #include "DiabloUI/diabloui.h"
 #include "DiabloUI/selok.h"
+#include "DiabloUI/multi/selgame.h"
 #include "DiabloUI/settingsmenu.h"
+#include "ed3e/difficulty_ui.hpp"
+#include "ed3e/progress.hpp"
 #include "engine/assets.hpp"
 #include "engine/demomode.h"
 #include "game_mode.hpp"
@@ -141,6 +144,17 @@ bool mainmenu_select_hero_dialog(GameData *gameData)
 	}
 	if (dlgresult == SELHERO_PREVIOUS) {
 		return false;
+	}
+
+	// ed-3e: the difficulty is picked after the hero, like Diablo II. Guests
+	// follow the host, so only single player and hosts get the dialog.
+	if (!gbIsMultiplayer || selgame_selectedGame != 2) {
+		uint8_t difficulty = 0;
+		if (!Ed3eSelectDifficulty(difficulty))
+			return false;
+		Ed3eActiveDifficulty = difficulty;
+		Ed3eDifficultyLocked = true;
+		nDifficulty = static_cast<_difficulty>(difficulty);
 	}
 
 	if (pSaveNumberFromOptions != nullptr)

@@ -40,6 +40,8 @@ struct Ed3eDifficultyProgress {
 
 extern Ed3eDifficultyProgress Ed3eProgress[Ed3eDifficultyCount];
 extern uint8_t Ed3eActiveDifficulty;
+/** @brief Set when the player picked a difficulty this session; the saved value must not override it. */
+extern bool Ed3eDifficultyLocked;
 
 /** @brief Copy the live quest state into the active difficulty's progress slot. */
 void Ed3eCaptureProgress();
