@@ -3160,10 +3160,6 @@ bool IsMonsterAvailable(const MonsterData &monsterData)
 	if (monsterData.availability == MonsterAvailability::Never)
 		return false;
 
-	// ed-3e: Black Death is removed from the spawn table.
-	if (&monsterData == &MonstersData[MT_YZOMBIE])
-		return false;
-
 	if (gbIsSpawn && monsterData.availability == MonsterAvailability::Retail)
 		return false;
 

@@ -2,7 +2,6 @@ _monster_id	name	assetsSuffix	soundSuffix	trnFile	availability	width	image	hasSp
 MT_NZOMBIE	Zombie	zombie\zombie			Always	128	799	false	false	11,24,12,6,16,0	4,1,1,1,1,1	1	2	1	4	7	Zombie		0	10	8	2	5	0	0	0	0	0	0	0	0	0	0	5	Undead	IMMUNE_MAGIC	IMMUNE_MAGIC	Bottom,Middle		54
 MT_BZOMBIE	Ghoul	zombie\zombie		zombie\bluered	Always	128	799	false	false	11,24,12,6,16,0	4,1,1,1,1,1	2	3	2	7	11	Zombie		1	10	8	3	10	0	0	0	0	0	0	0	0	0	0	10	Undead	IMMUNE_MAGIC	IMMUNE_MAGIC	Bottom,Middle		58
 MT_GZOMBIE	Rotting Carcass	zombie\zombie		zombie\grey	Always	128	799	false	false	11,24,12,6,16,0	4,1,1,1,1,1	2	4	4	15	25	Zombie		2	25	8	5	15	0	0	0	0	0	0	0	0	0	0	15	Undead	IMMUNE_MAGIC	IMMUNE_MAGIC,RESIST_FIRE	Bottom,Middle		136
-MT_YZOMBIE	Black Death	zombie\zombie		zombie\yellow	Always	128	799	false	false	11,24,12,6,16,0	4,1,1,1,1,1	3	5	6	25	40	Zombie		3	30	8	6	22	0	0	0	0	0	0	0	0	1	0	20	Undead	IMMUNE_MAGIC	IMMUNE_MAGIC,RESIST_LIGHTNING	Bottom,Middle		240
 MT_RFALLSP	Fallen One	falspear\phall		falspear\fallent	Always	128	543	true	true	11,11,13,11,18,13	3,1,1,1,1,1	1	2	1	1	4	Fallen		0	15	7	1	3	0	5	0	0	0	0	0	0	0	0	0	Animal			Bottom,Middle		46
 MT_DFALLSP	Carver	falspear\phall		falspear\dark	Always	128	543	true	true	11,11,13,11,18,13	3,1,1,1,1,1	2	3	3	4	8	Fallen		2	20	7	2	5	0	5	0	0	0	0	0	0	0	0	5	Animal			Bottom,Middle		80
 MT_YFALLSP	Devil Kin	falspear\phall			Always	128	543	true	true	11,11,13,11,18,13	3,1,1,1,1,1	2	4	5	12	24	Fallen		2	25	7	3	7	0	5	0	0	0	0	0	0	0	0	10	Animal		RESIST_FIRE	Bottom,Middle		155
