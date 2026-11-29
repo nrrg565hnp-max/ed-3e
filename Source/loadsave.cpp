@@ -2485,10 +2485,15 @@ namespace {
 void SaveMercenaryItems(SaveHelper &file, const Item *items, int count)
 {
 	for (int i = 0; i < count; i++) {
-		const bool present = items[i].IDidx != IDI_NONE;
+		const Item &item = items[i];
+		const bool present = item.IDidx != IDI_NONE;
 		file.WriteLE<uint8_t>(present ? 1 : 0);
-		if (present)
-			SaveItem(file, items[i]);
+		if (!present)
+			continue;
+		file.WriteLE<int16_t>(static_cast<int16_t>(item.IDidx));
+		file.WriteLE<uint16_t>(item._iCreateInfo);
+		file.WriteLE<uint32_t>(item._iSeed);
+		file.WriteLE<uint8_t>(item._iIdentified ? 1 : 0);
 	}
 }
 
@@ -2496,17 +2501,23 @@ void LoadMercenaryItems(LoadHelper &file, Item *items, int count)
 {
 	for (int i = 0; i < count; i++) {
 		const bool present = file.NextLE<uint8_t>() != 0;
-		if (present)
-			LoadAndValidateItemData(file, items[i]);
-		else
+		if (!present) {
 			items[i].clear();
+			continue;
+		}
+		const auto idx = static_cast<_item_indexes>(file.NextLE<int16_t>());
+		const uint16_t createInfo = file.NextLE<uint16_t>();
+		const uint32_t seed = file.NextLE<uint32_t>();
+		const bool identified = file.NextLE<uint8_t>() != 0;
+		RecreateItem(*MyPlayer, items[i], idx, createInfo, seed, 0, 0);
+		items[i]._iIdentified = identified;
 	}
 }
 
 void SaveEd3eProgress(SaveWriter &saveWriter)
 {
 	SaveHelper file(saveWriter, "ed3e", 256 * 1024);
-	file.WriteLE<uint8_t>(2); // format version
+	file.WriteLE<uint8_t>(3); // format version
 	file.WriteLE<uint8_t>(Ed3eActiveDifficulty);
 	file.WriteLE<uint8_t>(MercenaryStateData.hired ? 1 : 0);
 	file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryStateData.activeClass));
@@ -2539,16 +2550,19 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	if (!file.IsValid())
 		return false;
 	const uint8_t formatVersion = file.NextLE<uint8_t>();
-	if (formatVersion != 1 && formatVersion != 2)
+	if (formatVersion != 1 && formatVersion != 2 && formatVersion != 3)
 		return false;
-	if (formatVersion == 1)
+	if (formatVersion != 3) {
+		// Version 1/2 used the old (broken) mercenary item layout; drop it.
 		ResetMercenaryState();
+		return true;
+	}
 
 	const uint8_t savedDifficulty = file.NextLE<uint8_t>();
 	if (!Ed3eDifficultyLocked)
 		Ed3eActiveDifficulty = savedDifficulty >= Ed3eDifficultyCount ? 0 : savedDifficulty;
 
-	if (formatVersion >= 2) {
+	if (formatVersion >= 3) {
 		MercenaryStateData.hired = file.NextLE<uint8_t>() != 0;
 		const uint8_t cls = file.NextLE<uint8_t>();
 		MercenaryStateData.activeClass = cls < NumMercenaryClasses ? static_cast<MercenaryClass>(cls) : MercenaryClass::Warrior;
