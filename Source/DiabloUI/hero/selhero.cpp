@@ -468,8 +468,9 @@ void selhero_Init()
 
 	const UiFlags labelFlags = UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignRight;
 	const UiFlags valueFlags = UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignCenter;
-	const int labelX = uiPosition.x + 39;
-	const int valueX = uiPosition.x + 159;
+	// ed-3e: the stats block is centred inside the panel.
+	const int labelX = uiPosition.x + 9;
+	const int valueX = uiPosition.x + 129;
 	const int labelWidth = 110;
 	const int valueWidth = 40;
 	const int statHeight = 21;
