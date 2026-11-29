@@ -11,6 +11,7 @@
 
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
+#include "engine/random.hpp"
 #include "levels/gendung.h"
 #include "monster.h"
 #include "player.h"
@@ -241,16 +242,11 @@ int AttackRangeForClass(MercenaryClass cls)
 
 int AttackDamageForClass(MercenaryClass cls)
 {
-	const int level = LevelOf(cls);
-	switch (cls) {
-	case MercenaryClass::Warrior:
-		return 3 + level;
-	case MercenaryClass::Rogue:
-		return 2 + level;
-	case MercenaryClass::Sorcerer:
-		return 4 + level * 2;
-	}
-	return 1;
+	(void)cls;
+	const MercenaryStats stats = ComputeMercenaryStats();
+	if (stats.maxDamage <= stats.minDamage)
+		return std::max(1, stats.minDamage);
+	return stats.minDamage + GenerateRnd(stats.maxDamage - stats.minDamage + 1);
 }
 
 void MercenaryAttack(Monster &target, MercenaryClass cls)

@@ -18,6 +18,44 @@ void ResetMercenaryState()
 	MercenaryStateData = MercenaryState {};
 }
 
+namespace {
+
+bool IsMeleeWeapon(const Item &item)
+{
+	return item._itype == ItemType::Sword || item._itype == ItemType::Axe || item._itype == ItemType::Mace;
+}
+
+const MercenaryProfile &ActiveProfile()
+{
+	return MercenaryStateData.profiles[static_cast<int>(MercenaryStateData.activeClass)];
+}
+
+} // namespace
+
+bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot)
+{
+	switch (slot) {
+	case INVLOC_HEAD: return item._iLoc == ILOC_HELM;
+	case INVLOC_CHEST: return item._iLoc == ILOC_ARMOR;
+	case INVLOC_AMULET: return item._iLoc == ILOC_AMULET;
+	case INVLOC_RING_LEFT:
+	case INVLOC_RING_RIGHT: return item._iLoc == ILOC_RING;
+	case INVLOC_HAND_LEFT:
+	case INVLOC_HAND_RIGHT:
+		switch (cls) {
+		case MercenaryClass::Warrior:
+			return IsMeleeWeapon(item) || item._itype == ItemType::Shield;
+		case MercenaryClass::Rogue:
+			return item._itype == ItemType::Bow;
+		case MercenaryClass::Sorcerer:
+			return item._itype == ItemType::Staff;
+		}
+		return false;
+	default:
+		return false;
+	}
+}
+
 MercenaryStats ComputeMercenaryStats()
 {
 	const MercenaryClass cls = MercenaryStateData.activeClass;
@@ -37,6 +75,39 @@ MercenaryStats ComputeMercenaryStats()
 	stats.lightningResistance = 0;
 	stats.magicResistance = 0;
 	(void)attributes;
+
+	// Equipment bonuses.
+	for (const Item &item : ActiveProfile().equipment) {
+		if (item.IDidx == IDI_NONE)
+			continue;
+		stats.armor += item._iAC + item._iPLAC;
+		stats.toHit += item._iPLToHit;
+		stats.fireResistance += item._iPLFR;
+		stats.lightningResistance += item._iPLLR;
+		stats.magicResistance += item._iPLMR;
+		stats.maxHitPoints += static_cast<int>(item._iPLHP.raw()) >> Fixed10_6::FractionalBitsV;
+		stats.minDamage += item._iMinDam;
+		stats.maxDamage += item._iMaxDam;
+	}
+
+	if (stats.minDamage == 0 && stats.maxDamage == 0) {
+		// Unarmed: classes still fight, sorcerer with magic.
+		switch (cls) {
+		case MercenaryClass::Warrior:
+			stats.minDamage = 1;
+			stats.maxDamage = 2 + level / 2;
+			break;
+		case MercenaryClass::Rogue:
+			stats.minDamage = 1;
+			stats.maxDamage = 1 + level / 3;
+			break;
+		case MercenaryClass::Sorcerer:
+			stats.minDamage = 2;
+			stats.maxDamage = 4 + level;
+			break;
+		}
+	}
+
 	return stats;
 }
 

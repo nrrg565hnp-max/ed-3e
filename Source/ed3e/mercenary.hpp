@@ -57,7 +57,12 @@ struct MercenaryStats {
 	int fireResistance = 0;
 	int lightningResistance = 0;
 	int magicResistance = 0;
+	int minDamage = 0;
+	int maxDamage = 0;
 };
+
+/** @brief Whether the given class may wear the item in the given equipment slot. */
+bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot);
 
 MercenaryStats ComputeMercenaryStats();
 void MercenaryGainExperience(int monsterLevel, uint32_t experience);
