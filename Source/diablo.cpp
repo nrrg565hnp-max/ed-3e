@@ -2166,6 +2166,14 @@ void InitPadmapActions()
 	Options &options = GetOptions();
 	for (int i = 0; i < 8; ++i) {
 		options.Padmapper.AddAction(
+		    "ToggleRun",
+		    N_("Toggle run"),
+		    N_("Toggle between walking and running."),
+		    ControllerButton_NONE,
+		    [] { gbRunMode = !gbRunMode; },
+		    nullptr,
+		    CanPlayerTakeAction);
+		options.Padmapper.AddAction(
 		    "BeltItem{}",
 		    N_("Belt item {}"),
 		    N_("Use Belt item."),
