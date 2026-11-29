@@ -86,3 +86,29 @@
 5. **M5 成长与平衡**：经验分配、升级、属性成长、装备限制校验、存档完整回归。
 
 每阶段独立可编译、可验证。
+
+
+## 10. 实现进度（截至最近一次提交）
+
+### 已完成
+- 数据与存档：`Source/ed3e/mercenary.*`（三职业各自等级/经验/生命/装备/背包，`ed3e` 存档条目版本 2）
+- 招募：奥格登酒馆菜单「招募雇佣兵」，价格 = 玩家等级 × 500，列表含职业/等级/价格；金币不足/已有雇佣兵提示
+- 起始装备：按玩家职业初始套装发放，经职业装备规则过滤
+- 世界实体：独立 Player 对象（不在 `Players[]`），渲染、跟随、跨层、让路
+- 战斗 AI：10 格索敌；战士近战、罗格远程、法师 5 秒施法；伤害按武器最小/最大随机
+- 经验与升级：击杀经验与玩家平分，使用玩家经验表，上限 50 级，升级重算生命/命中
+- 装备规则与属性：头/胸/项链/双戒通用，战士近战（不含杖）/盾、罗格弓、法师杖；装备加成护甲/命中/三抗/生命/伤害
+- 界面：雇佣兵属性面板（O）、背包面板（U，只读列表），与玩家面板互斥
+- 死亡：`MercenaryTakeDamage` 扣血，归零后移除实体、`hired=false`，装备与背包保留
+
+### 未完成（下一步）
+1. 怪物攻击雇佣兵（索敌/伤害/死亡表现），接入 `MercenaryTakeDamage`
+2. 背包内拖放穿戴、拖药水到雇佣兵头像治疗
+3. 联机：房主雇佣兵同步、房客表现
+4. 界面美术与数值平衡
+
+### 关键接口
+- `MercenaryStateData` / `ActiveMercenaryProfile()`（`ed3e/mercenary.hpp`）
+- `HireMercenary` / `MercenaryGainExperience` / `MercenaryCanEquip` / `ComputeMercenaryStats` / `MercenaryTakeDamage`
+- `IsMercenarySpawned()` / `GetMercenaryPlayer()` / `UpdateMercenaryEntity()`（`ed3e/mercenary_entity.hpp`）
+- `ToggleMercenaryStatsPanel()` / `ToggleMercenaryInventoryPanel()`（`ed3e/mercenary_panel.hpp`）
