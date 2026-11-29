@@ -34,6 +34,7 @@ not. "Diablo" is a Blizzard trademark and the game data is the player's own.
 | Hellfire | disabled entirely: no detection, no `hf` data mod, no way to enable it. `hellfire.mpq` / `hf*.mpq` may stay in the folder, they are ignored |
 | gameplay | Warrior *Repair* and Sorcerer *Recharge* no longer reduce max durability / max charges |
 | data | Black Death (MT_YZOMBIE) is deleted from `txtdata/monsters/monstdat.tsv`, not special-cased in code |
+| features | clock, Adria mana refill and the two floating-number features are always on; the Mods settings page and mod discovery are gone |
 
 ## Building (Windows, MSVC 2022 BuildTools)
 
