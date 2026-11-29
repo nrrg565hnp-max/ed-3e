@@ -492,3 +492,30 @@ msgstr "雇佣兵属性"
 
 msgid "Show or hide the mercenary stats panel."
 msgstr "显示或隐藏雇佣兵属性面板。"
+
+msgid "Mercenary inventory"
+msgstr "雇佣兵背包"
+
+msgid "Show or hide the mercenary inventory panel."
+msgstr "显示或隐藏雇佣兵背包面板。"
+
+msgid "Helm:"
+msgstr "头盔:"
+
+msgid "Amulet:"
+msgstr "项链:"
+
+msgid "Ring:"
+msgstr "戒指:"
+
+msgid "Weapon:"
+msgstr "武器:"
+
+msgid "Shield:"
+msgstr "盾牌:"
+
+msgid "Belt:"
+msgstr "背包:"
+
+msgid "-"
+msgstr "-"

@@ -899,6 +899,7 @@ void RunGameLoop(interface_mode uMsg)
 
 
 
+
 #ifdef GPERF_HEAP_FIRST_GAME_ITERATION
 	unsigned run_game_iteration = 0;
 #endif
@@ -1900,6 +1901,14 @@ void InitKeymapActions()
 	    N_("Selects the next quick spell (cycles)."),
 	    MouseScrollDownButton,
 	    [] { CycleSpellHotkeys(true); },
+	    nullptr,
+	    CanPlayerTakeAction);
+	options.Keymapper.AddAction(
+	    "MercenaryInventory",
+	    N_("Mercenary inventory"),
+	    N_("Show or hide the mercenary inventory panel."),
+	    'U',
+	    [] { ToggleMercenaryInventoryPanel(); },
 	    nullptr,
 	    CanPlayerTakeAction);
 	options.Keymapper.AddAction(

@@ -120,6 +120,7 @@ bool mainmenu_select_hero_dialog(GameData *gameData)
 
 
 
+
 	OptionEntryInt<uint32_t> *pSaveNumberFromOptions = nullptr;
 	_selhero_selections dlgresult = SELHERO_NEW_DUNGEON;
 	if (demo::IsRunning()) {

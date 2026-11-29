@@ -1407,6 +1407,8 @@ void DrawView(const Surface &out, Point startPosition)
 		DrawInv(out);
 	} else if (SpellbookFlag) {
 		DrawSpellBook(out);
+	} else if (MercenaryInventoryOpen) {
+		DrawMercenaryInventoryPanel(out);
 	} else if (MercenaryStatsOpen) {
 		DrawMercenaryStatsPanel(out);
 	}
