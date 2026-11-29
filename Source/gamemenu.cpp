@@ -43,7 +43,7 @@ void GamemenuOptions(bool bActivate);
 void GamemenuMusicVolume(bool bActivate);
 void GamemenuSoundVolume(bool bActivate);
 void GamemenuBrightness(bool bActivate);
-void GamemenuSpeed(bool bActivate);
+void GamemenuSpeedRemoved(bool bActivate);
 
 /** Contains the game menu items of the single player menu. */
 TMenuItem sgSingleMenu[] = {
@@ -72,7 +72,6 @@ TMenuItem sgOptionsMenu[] = {
 	{ GMENU_ENABLED | GMENU_SLIDER, nullptr,             &GamemenuMusicVolume  },
 	{ GMENU_ENABLED | GMENU_SLIDER, nullptr,             &GamemenuSoundVolume  },
 	{ GMENU_ENABLED | GMENU_SLIDER, N_("Gamma"),         &GamemenuBrightness   },
-	{ GMENU_ENABLED | GMENU_SLIDER, N_("Speed"),         &GamemenuSpeed        },
 	{ GMENU_ENABLED               , N_("Previous Menu"), &GamemenuPrevious     },
 	{ GMENU_ENABLED               , nullptr,             nullptr               },
 	// clang-format on
@@ -152,28 +151,6 @@ void GamemenuGetBrightness()
 	gmenu_slider_set(&sgOptionsMenu[2], 0, 100, UpdateBrightness(-1));
 }
 
-void GamemenuGetSpeed()
-{
-	if (gbIsMultiplayer) {
-		sgOptionsMenu[3].removeFlags(GMENU_ENABLED | GMENU_SLIDER);
-		if (sgGameInitInfo.nTickRate >= 50)
-			sgOptionsMenu[3].pszStr = _("Speed: Fastest").data();
-		else if (sgGameInitInfo.nTickRate >= 40)
-			sgOptionsMenu[3].pszStr = _("Speed: Faster").data();
-		else if (sgGameInitInfo.nTickRate >= 30)
-			sgOptionsMenu[3].pszStr = _("Speed: Fast").data();
-		else if (sgGameInitInfo.nTickRate == 20)
-			sgOptionsMenu[3].pszStr = _("Speed: Normal").data();
-		return;
-	}
-
-	sgOptionsMenu[3].addFlags(GMENU_ENABLED | GMENU_SLIDER);
-
-	sgOptionsMenu[3].pszStr = _("Speed").data();
-	gmenu_slider_steps(&sgOptionsMenu[3], 46);
-	gmenu_slider_set(&sgOptionsMenu[3], 20, 50, sgGameInitInfo.nTickRate);
-}
-
 int GamemenuSliderBrightness()
 {
 	return gmenu_slider_get(&sgOptionsMenu[2], 0, 100);
@@ -184,7 +161,6 @@ void GamemenuOptions(bool /*bActivate*/)
 	GamemenuGetMusic();
 	GamemenuGetSound();
 	GamemenuGetBrightness();
-	GamemenuGetSpeed();
 	gmenu_set_items(sgOptionsMenu, nullptr);
 }
 
@@ -258,18 +234,11 @@ void GamemenuBrightness(bool bActivate)
 	GamemenuGetBrightness();
 }
 
-void GamemenuSpeed(bool bActivate)
+void GamemenuSpeedRemoved(bool bActivate)
 {
-	if (bActivate) {
-		if (sgGameInitInfo.nTickRate != 20)
-			sgGameInitInfo.nTickRate = 20;
-		else
-			sgGameInitInfo.nTickRate = 50;
-		gmenu_slider_set(&sgOptionsMenu[3], 20, 50, sgGameInitInfo.nTickRate);
-	} else {
-		sgGameInitInfo.nTickRate = gmenu_slider_get(&sgOptionsMenu[3], 20, 50);
-	}
-
+	// ed-3e: the game speed is fixed to normal.
+	(void)bActivate;
+	sgGameInitInfo.nTickRate = 20;
 	GetOptions().Gameplay.tickRate.SetValue(sgGameInitInfo.nTickRate);
 	gnTickDelay = 1000 / sgGameInitInfo.nTickRate;
 }

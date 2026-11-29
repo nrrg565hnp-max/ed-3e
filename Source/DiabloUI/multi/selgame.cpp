@@ -482,6 +482,17 @@ void selgame_Diff_Esc()
 
 void selgame_GameSpeedSelection()
 {
+	// ed-3e: the game speed is fixed to normal, the selection dialog is gone.
+	nTickRate = 20;
+	if (provider == SELCONN_LOOPBACK || selgame_selectedGame == 1) {
+		selgame_Password_Select(0);
+		return;
+	}
+	selgame_Password_Init(0);
+}
+
+void selgame_GameSpeedSelectionUnused()
+{
 	gfnHeroInfo(UpdateHeroLevel);
 
 	selgame_FreeVectors();
