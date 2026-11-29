@@ -435,3 +435,36 @@ msgstr "切换奔跑"
 
 msgid "Toggle between walking and running."
 msgstr "在走路和奔跑之间切换。"
+
+msgid "Hire a mercenary"
+msgstr "招募雇佣兵"
+
+msgid "Mercenaries"
+msgstr "雇佣兵"
+
+msgid "Would you like to hire a mercenary?"
+msgstr "要招募雇佣兵吗？"
+
+msgid "{} (level {}) - {} gold"
+msgstr "{}（{} 级）- {} 金币"
+
+msgid "You hired a {}."
+msgstr "你招募了{}。"
+
+msgid "You don't have enough gold."
+msgstr "金币不足。"
+
+msgid "You already have a mercenary."
+msgstr "你已经有一名雇佣兵了。"
+
+msgid "Leave"
+msgstr "离开"
+
+msgid "Warrior"
+msgstr "战士"
+
+msgid "Rogue"
+msgstr "罗格"
+
+msgid "Sorcerer"
+msgstr "法师"

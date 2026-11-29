@@ -2554,6 +2554,8 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 		MercenaryStateData.activeClass = cls < NumMercenaryClasses ? static_cast<MercenaryClass>(cls) : MercenaryClass::Warrior;
 		for (MercenaryProfile &profile : MercenaryStateData.profiles) {
 			profile.level = file.NextLE<uint8_t>();
+			if (profile.level == 0)
+				profile.level = 1;
 			profile.experience = file.NextLE<uint32_t>();
 			profile.hitPoints = file.NextLE<int32_t>();
 			LoadMercenaryItems(file, profile.equipment, MercenaryEquipSlots);

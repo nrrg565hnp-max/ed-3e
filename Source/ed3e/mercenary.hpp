@@ -46,4 +46,12 @@ inline MercenaryProfile &ActiveMercenaryProfile()
 /** @brief Reset everything to "no mercenary hired" (used for new games and old saves). */
 void ResetMercenaryState();
 
+/** @brief Gold price for hiring: the player's character level * 500. */
+int MercenaryHirePrice();
+/**
+ * @brief Hire the given class if no mercenary is hired and the player can pay.
+ * @return 0 on success, 1 when a mercenary is already hired, 2 when gold is missing.
+ */
+int HireMercenary(MercenaryClass cls);
+
 } // namespace devilution

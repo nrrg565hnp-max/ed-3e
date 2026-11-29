@@ -66,6 +66,10 @@ enum class TalkID : uint8_t {
 	Tavern,
 	Drunk,
 	Barmaid,
+	Mercenary,
+	MercenaryDone,
+	MercenaryNoGold,
+	MercenaryAlreadyHired,
 };
 
 /** Currently active store */

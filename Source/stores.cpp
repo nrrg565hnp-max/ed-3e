@@ -5,6 +5,8 @@
  */
 #include "stores.h"
 
+#include "ed3e/mercenary.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <optional>
@@ -1252,6 +1254,7 @@ void StartTavern()
 	AddSText(0, 3, _("Rising Sun"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 9, _("Would you like to:"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 12, _("Talk to Ogden"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
+	AddSText(0, 14, _("Hire a mercenary"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSText(0, 18, _("Leave the tavern"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSLine(5);
 	CurrentItemIndex = 20;
@@ -2012,6 +2015,9 @@ void TavernEnter()
 		OldActiveStore = TalkID::Tavern;
 		StartStore(TalkID::Gossip);
 		break;
+	case 14:
+		StartStore(TalkID::Mercenary);
+		break;
 	case 18:
 		ActiveStore = TalkID::None;
 		break;
@@ -2284,6 +2290,73 @@ void ClearSText(int s, int e)
 	}
 }
 
+namespace {
+
+std::string_view MercenaryClassName(MercenaryClass cls)
+{
+	switch (cls) {
+	case MercenaryClass::Warrior: return _("Warrior");
+	case MercenaryClass::Rogue: return _("Rogue");
+	case MercenaryClass::Sorcerer: return _("Sorcerer");
+	}
+	return _("Warrior");
+}
+
+void AddMercenaryEntry(size_t line, MercenaryClass cls)
+{
+	const MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
+	AddSText(0, line, FormatRuntime(_("{} (level {}) - {} gold"), MercenaryClassName(cls), profile.level, MercenaryHirePrice()), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+}
+
+} // namespace
+
+void StartMercenary()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Mercenaries"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("Would you like to hire a mercenary?"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddMercenaryEntry(12, MercenaryClass::Warrior);
+	AddMercenaryEntry(14, MercenaryClass::Rogue);
+	AddMercenaryEntry(16, MercenaryClass::Sorcerer);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(5);
+	CurrentItemIndex = 22;
+}
+
+void StartMercenaryDone(MercenaryClass cls)
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Mercenaries"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, FormatRuntime(_("You hired a {}."), MercenaryClassName(cls)), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(5);
+	CurrentItemIndex = 22;
+}
+
+void StartMercenaryNoGold()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Mercenaries"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("You don't have enough gold."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(5);
+	CurrentItemIndex = 22;
+}
+
+void StartMercenaryAlreadyHired()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Mercenaries"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("You already have a mercenary."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(5);
+	CurrentItemIndex = 22;
+}
+
 void StartStore(TalkID s)
 {
 	if (*GetOptions().Gameplay.storeUi == StoreUi::ListWithItemGraphics) {
@@ -2382,6 +2455,18 @@ void StartStore(TalkID s)
 		break;
 	case TalkID::Barmaid:
 		StartBarmaid();
+		break;
+	case TalkID::Mercenary:
+		StartMercenary();
+		break;
+	case TalkID::MercenaryDone:
+		StartMercenaryDone(MercenaryStateData.activeClass);
+		break;
+	case TalkID::MercenaryNoGold:
+		StartMercenaryNoGold();
+		break;
+	case TalkID::MercenaryAlreadyHired:
+		StartMercenaryAlreadyHired();
 		break;
 	case TalkID::None:
 		break;
@@ -2497,6 +2582,10 @@ void StoreESC()
 	case TalkID::Tavern:
 	case TalkID::Drunk:
 	case TalkID::Barmaid:
+	case TalkID::Mercenary:
+	case TalkID::MercenaryDone:
+	case TalkID::MercenaryNoGold:
+	case TalkID::MercenaryAlreadyHired:
 		ActiveStore = TalkID::None;
 		break;
 	case TalkID::Gossip:
@@ -2763,6 +2852,36 @@ void StoreEnter()
 		break;
 	case TalkID::Tavern:
 		TavernEnter();
+		break;
+	case TalkID::Mercenary: {
+		const int price = MercenaryHirePrice();
+		MercenaryClass cls;
+		if (CurrentTextLine == 12)
+			cls = MercenaryClass::Warrior;
+		else if (CurrentTextLine == 14)
+			cls = MercenaryClass::Rogue;
+		else if (CurrentTextLine == 16)
+			cls = MercenaryClass::Sorcerer;
+		else {
+			ActiveStore = TalkID::None;
+			break;
+		}
+		const int result = HireMercenary(cls);
+		if (result == 1) {
+			StartStore(TalkID::MercenaryAlreadyHired);
+			break;
+		}
+		if (result == 2) {
+			StartStore(TalkID::MercenaryNoGold);
+			break;
+		}
+		StartStore(TalkID::MercenaryDone);
+		break;
+	}
+	case TalkID::MercenaryDone:
+	case TalkID::MercenaryNoGold:
+	case TalkID::MercenaryAlreadyHired:
+		ActiveStore = TalkID::None;
 		break;
 	case TalkID::Barmaid:
 		BarmaidEnter();
