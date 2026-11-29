@@ -19,6 +19,7 @@
 #include "ed3e/mercenary_entity.hpp"
 
 #include <cstdlib>
+#include <cstring>
 
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
@@ -48,7 +49,23 @@ constexpr int StuckTickLimit = 60;
 
 int AttackCooldown = 0;
 int StuckTicks = 0;
+int PathCooldown = 0;
 int8_t MercenaryPath[MaxPathLengthMonsters];
+
+/** @brief Path to the current destination, consumed one tile at a time. */
+struct MercenaryPathCache {
+	int8_t steps[MaxPathLengthMonsters] = {};
+	int length = 0;
+	int next = 0;
+	Point goal {};
+};
+MercenaryPathCache PathCache;
+
+void ResetPathCache()
+{
+	PathCache.length = 0;
+	PathCache.next = 0;
+}
 
 HeroClass ClassForMercenary(MercenaryClass cls)
 {
@@ -159,6 +176,7 @@ void PlaceNearPlayer()
 	merc.position.last = target;
 	merc.position.temp = target;
 	StuckTicks = 0;
+	ResetPathCache();
 	Stand(merc._pdir);
 }
 
@@ -178,13 +196,34 @@ bool StartStep(Direction dir)
 	merc._pmode = WalkModeForDirection(dir);
 	// The walk animation drives the sprite offset; the tile only changes when the
 	// animation reaches its last frame (see UpdateMercenaryEntity).
-	NewPlrAnim(merc, player_graphic::Walk, dir);
+	// Skip the first frames like a running player, so the mercenary keeps up with the
+	// player instead of slowly falling behind.
+	NewPlrAnim(merc, player_graphic::Walk, dir, AnimationDistributionFlags::ProcessAnimationPending, 2);
 	return true;
 }
 
-/** @brief Path finds from the mercenary to the destination and starts the first step. */
+/**
+ * @brief Starts the next walk step toward the destination.
+ *
+ * The path is cached and consumed one tile at a time; path finding only runs when the
+ * cache is empty or the destination moved away. Running A* on every game tick made the
+ * whole game logic hitch, which showed up as stuttering movement.
+ */
 bool StartStepToward(Point destination)
 {
+	if (PathCache.next < PathCache.length && PathCache.goal.WalkingDistance(destination) <= 3) {
+		if (StartStep(DirectionForWalkStep(PathCache.steps[PathCache.next]))) {
+			PathCache.next++;
+			return true;
+		}
+		ResetPathCache();
+	}
+
+	if (PathCooldown > 0) {
+		PathCooldown--;
+		return false;
+	}
+
 	const int steps = FindPath(
 	    CanStep,
 	    [](Point position) { return MercenaryCanStandOn(position); },
@@ -192,14 +231,23 @@ bool StartStepToward(Point destination)
 	    destination,
 	    MercenaryPath,
 	    MaxPathLengthMonsters);
-	if (steps == 0)
+	if (steps == 0) {
+		// Do not retry path finding on every game tick while the way is blocked.
+		PathCooldown = 10;
+		ResetPathCache();
 		return false;
-
-	if (!StartStep(DirectionForWalkStep(MercenaryPath[0]))) {
-		// The first step of the path should always be walkable; if it is not, try the
-		// straight direction so the mercenary at least tries to move.
-		return StartStep(DirectionToward(MercenaryPlayer.position.tile, destination));
 	}
+
+	PathCache.length = steps;
+	PathCache.next = 0;
+	PathCache.goal = destination;
+	std::memcpy(PathCache.steps, MercenaryPath, static_cast<size_t>(steps));
+	if (!StartStep(DirectionForWalkStep(PathCache.steps[0]))) {
+		ResetPathCache();
+		PathCooldown = 10;
+		return false;
+	}
+	PathCache.next = 1;
 	return true;
 }
 
@@ -392,7 +440,7 @@ void UpdateMercenaryEntity()
 			}
 		} else {
 			const int distance = merc.position.tile.WalkingDistance(MyPlayer->position.tile);
-			if (distance > 2) {
+			if (distance > 1) {
 				if (!StartStepToward(MyPlayer->position.tile))
 					HandleBlockedMovement(MyPlayer->position.tile);
 			} else {

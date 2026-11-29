@@ -965,7 +965,6 @@ void RunGameLoop(interface_mode uMsg)
 		}
 
 		ProcessGameMessagePackets();
-		UpdateMercenaryEntity();
 		Ed3eEndingCountdownTick();
 		this_sdl_thread::yield();
 		if (game_loop(gbGameLoopStartup))
@@ -1597,6 +1596,9 @@ void GameLogic()
 		gGameLogicStep = GameLogicStep::ProcessPlayers;
 		ProcessPlayers();
 	}
+	// ed-3e: the mercenary is driven by the game logic step, like the players, so its
+	// walk animation and movement speed stay in sync with everything else.
+	UpdateMercenaryEntity();
 	if (leveltype != DTYPE_TOWN) {
 		gGameLogicStep = GameLogicStep::ProcessMonsters;
 #ifdef _DEBUG
