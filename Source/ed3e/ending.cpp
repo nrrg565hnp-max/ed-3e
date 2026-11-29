@@ -76,7 +76,7 @@ void Ed3eDrawEndingCountdown(const Surface &out)
 	const std::string text = StrCat(remaining / 1000 + 1);
 
 	const TextRenderOptions options {
-		.flags = UiFlags::FontSize42 | UiFlags::ColorDialogRed | UiFlags::AlignCenter,
+		.flags = UiFlags::FontSize42 | UiFlags::ColorRed | UiFlags::AlignCenter,
 		.spacing = 2,
 	};
 	DrawString(out, text, { 0, 10 }, options);
