@@ -1,5 +1,4 @@
 build/
 deps/
 *.log
-*.tar.gz
-run*.log
+version*.txt
