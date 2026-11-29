@@ -95,8 +95,8 @@ bool Ed3eSelectDifficulty(uint8_t &selected)
 	const SDL_Rect labelRect = { (Sint16)(uiPosition.x + 55), (Sint16)(uiPosition.y + 230), 160, 33 };
 	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyLabel, labelRect, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
 
-	const SDL_Rect descriptionRect = { (Sint16)(uiPosition.x + 270), (Sint16)(uiPosition.y + 338), 310, 90 };
-	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyDescription, descriptionRect, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignCenter, 1, 20));
+	const SDL_Rect descriptionRect = { (Sint16)(uiPosition.x + 42), (Sint16)(uiPosition.y + 270), 195, 160 };
+	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyDescription, descriptionRect, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignCenter | UiFlags::VerticalCenter, 1, 20));
 
 	// Only unlocked difficulties are listed: normal is always available, the
 	// others require Diablo to have been defeated in the previous difficulty.
