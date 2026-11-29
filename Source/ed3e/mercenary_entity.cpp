@@ -7,11 +7,15 @@
  */
 #include "ed3e/mercenary_entity.hpp"
 
+#include <cstdlib>
+
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
 #include "levels/gendung.h"
+#include "monster.h"
 #include "player.h"
 #include "tables/playerdat.hpp"
+#include "utils/fixed_point.hpp"
 
 namespace devilution {
 
@@ -22,6 +26,8 @@ bool MercenarySpawned = false;
 
 /** @brief One tile per this many game ticks. */
 constexpr int StepTicks = 8;
+/** @brief Range in tiles in which the mercenary looks for enemies. */
+constexpr int FindRange = 10;
 
 struct MercenaryStep {
 	bool active = false;
@@ -32,6 +38,7 @@ struct MercenaryStep {
 };
 
 MercenaryStep Step;
+int AttackCooldown = 0;
 
 HeroClass ClassForMercenary(MercenaryClass cls)
 {
@@ -44,6 +51,12 @@ HeroClass ClassForMercenary(MercenaryClass cls)
 		return HeroClass::Sorcerer;
 	}
 	return HeroClass::Warrior;
+}
+
+int LevelOf(MercenaryClass cls)
+{
+	const int level = MercenaryStateData.profiles[static_cast<int>(cls)].level;
+	return level > 0 ? level : 1;
 }
 
 Displacement DeltaForDirection(Direction dir)
@@ -74,6 +87,14 @@ PLR_MODE WalkModeForDirection(Direction dir)
 	default:
 		return PM_WALK_SOUTHWARDS;
 	}
+}
+
+Direction DirectionToward(Point from, Point to)
+{
+	const Displacement delta = to - from;
+	if (std::abs(delta.deltaX) >= std::abs(delta.deltaY))
+		return delta.deltaX > 0 ? Direction::East : Direction::West;
+	return delta.deltaY > 0 ? Direction::South : Direction::North;
 }
 
 void AdvanceMercenaryAnimation()
@@ -116,15 +137,6 @@ void PlaceNearPlayer()
 	Step.active = false;
 	merc._pmode = PM_STAND;
 	NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
-}
-
-/** @brief Direction that reduces the distance to the player most (axis based). */
-Direction DirectionTowardPlayer()
-{
-	const Displacement delta = MyPlayer->position.tile - MercenaryPlayer.position.tile;
-	if (std::abs(delta.deltaX) >= std::abs(delta.deltaY))
-		return delta.deltaX > 0 ? Direction::East : Direction::West;
-	return delta.deltaY > 0 ? Direction::South : Direction::North;
 }
 
 void StartStep(Direction dir)
@@ -183,6 +195,70 @@ void StepAside()
 	}
 }
 
+/** @brief Nearest living monster within the search range, or nullptr. */
+Monster *FindMercenaryTarget()
+{
+	const Point mercTile = MercenaryPlayer.position.tile;
+	Monster *best = nullptr;
+	int bestDistance = FindRange + 1;
+
+	for (unsigned i = 0; i < ActiveMonsterCount; i++) {
+		Monster &monster = Monsters[ActiveMonsters[i]];
+		if (monster.isInvalid || monster.hitPoints <= 0)
+			continue;
+		const int distance = mercTile.WalkingDistance(monster.position.tile);
+		if (distance < bestDistance) {
+			bestDistance = distance;
+			best = &monster;
+		}
+	}
+
+	return best;
+}
+
+int AttackCooldownForClass(MercenaryClass cls)
+{
+	switch (cls) {
+	case MercenaryClass::Sorcerer:
+		return 100; // five seconds
+	default:
+		return 20; // one second
+	}
+}
+
+int AttackRangeForClass(MercenaryClass cls)
+{
+	switch (cls) {
+	case MercenaryClass::Warrior:
+		return 1;
+	case MercenaryClass::Rogue:
+		return 7;
+	case MercenaryClass::Sorcerer:
+		return 7;
+	}
+	return 1;
+}
+
+int AttackDamageForClass(MercenaryClass cls)
+{
+	const int level = LevelOf(cls);
+	switch (cls) {
+	case MercenaryClass::Warrior:
+		return 3 + level;
+	case MercenaryClass::Rogue:
+		return 2 + level;
+	case MercenaryClass::Sorcerer:
+		return 4 + level * 2;
+	}
+	return 1;
+}
+
+void MercenaryAttack(Monster &target, MercenaryClass cls)
+{
+	MercenaryPlayer._pdir = DirectionToward(MercenaryPlayer.position.tile, target.position.tile);
+	ApplyMonsterDamage(DamageType::Physical, target, Fixed26_6::fromInt(AttackDamageForClass(cls)));
+}
+
 } // namespace
 
 bool IsMercenarySpawned()
@@ -204,6 +280,7 @@ void RemoveMercenaryEntity()
 {
 	MercenarySpawned = false;
 	Step.active = false;
+	AttackCooldown = 0;
 }
 
 void UpdateMercenaryEntity()
@@ -214,10 +291,11 @@ void UpdateMercenaryEntity()
 	}
 
 	Player &merc = MercenaryPlayer;
+	const MercenaryClass cls = MercenaryStateData.activeClass;
 
 	if (!MercenarySpawned) {
 		merc = Player {};
-		merc._pClass = ClassForMercenary(MercenaryStateData.activeClass);
+		merc._pClass = ClassForMercenary(cls);
 		merc.plractive = true;
 		merc._pdir = Direction::South;
 		merc._pmode = PM_STAND;
@@ -230,6 +308,7 @@ void UpdateMercenaryEntity()
 		SetPlrAnims(merc);
 		NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
 		PlaceNearPlayer();
+		AttackCooldown = 0;
 		MercenarySpawned = true;
 		return;
 	}
@@ -242,6 +321,8 @@ void UpdateMercenaryEntity()
 	}
 
 	AdvanceMercenaryAnimation();
+	if (AttackCooldown > 0)
+		AttackCooldown--;
 
 	if (Step.active) {
 		if (--Step.ticksLeft <= 0)
@@ -255,9 +336,28 @@ void UpdateMercenaryEntity()
 		return;
 	}
 
-	const int distance = merc.position.tile.WalkingDistance(MyPlayer->position.tile);
-	if (distance > 2) {
-		StartStep(DirectionTowardPlayer());
+	Monster *target = FindMercenaryTarget();
+	if (target != nullptr) {
+		const int distance = merc.position.tile.WalkingDistance(target->position.tile);
+		if (distance <= AttackRangeForClass(cls)) {
+			merc._pdir = DirectionToward(merc.position.tile, target->position.tile);
+			if (merc._pmode != PM_STAND) {
+				merc._pmode = PM_STAND;
+				NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
+			}
+			if (AttackCooldown == 0) {
+				MercenaryAttack(*target, cls);
+				AttackCooldown = AttackCooldownForClass(cls);
+			}
+			return;
+		}
+		StartStep(DirectionToward(merc.position.tile, target->position.tile));
+		return;
+	}
+
+	// No enemies: stay near the player.
+	if (merc.position.tile.WalkingDistance(MyPlayer->position.tile) > 2) {
+		StartStep(DirectionToward(merc.position.tile, MyPlayer->position.tile));
 	} else if (merc._pmode != PM_STAND) {
 		merc._pmode = PM_STAND;
 		NewPlrAnim(merc, player_graphic::Stand, merc._pdir);
