@@ -69,51 +69,6 @@ namespace devilution {
 
 namespace {
 
-void DiscoverMods()
-{
-	// Add mods available by default:
-	std::unordered_set<std::string> modNames = { "clock", "adria_refills_mana", "Floating Numbers - Damage", "Floating Numbers - XP" };
-
-	// ed-3e: the Hellfire data mod is never offered.
-
-	// Check if the mods directory exists.
-	const std::string modsPath = StrCat(paths::PrefPath(), "mods");
-	if (DirectoryExists(modsPath.c_str())) {
-		// Find unpacked mods
-		for (const std::string &modFolder : ListDirectories(modsPath.c_str())) {
-			// Only consider this folder if the init.lua file exists.
-			const std::string modScriptPath = modsPath + DIRECTORY_SEPARATOR_STR + modFolder + DIRECTORY_SEPARATOR_STR + "lua" + DIRECTORY_SEPARATOR_STR + "mods" + DIRECTORY_SEPARATOR_STR + modFolder + DIRECTORY_SEPARATOR_STR + "init.lua";
-			if (!FileExists(modScriptPath.c_str()))
-				continue;
-
-			modNames.insert(modFolder);
-		}
-
-		// Find packed mods
-		for (const std::string &modMpq : ListFiles(modsPath.c_str())) {
-			if (!modMpq.ends_with(".mpq"))
-				continue;
-
-			modNames.insert(modMpq.substr(0, modMpq.size() - 4));
-		}
-	}
-
-	// Get the list of mods currently stored in the INI.
-	std::vector<std::string_view> existingMods = GetOptions().Mods.GetModList();
-
-	// Add new mods.
-	for (const std::string &modName : modNames) {
-		if (std::find(existingMods.begin(), existingMods.end(), modName) == existingMods.end())
-			GetOptions().Mods.AddModEntry(modName);
-	}
-
-	// Remove mods that are no longer installed.
-	for (const std::string_view &modName : existingMods) {
-		if (modNames.find(std::string(modName)) == modNames.end())
-			GetOptions().Mods.RemoveModEntry(std::string(modName));
-	}
-}
-
 std::optional<Ini> ini;
 
 #if (defined(__ANDROID__) && !defined(TERMUX)) || (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE == 1)
@@ -219,7 +174,6 @@ bool HardwareCursorSupported()
 void LoadOptions()
 {
 	LoadIni();
-	DiscoverMods();
 	Options &options = GetOptions();
 	for (OptionCategoryBase *pCategory : options.GetCategories()) {
 		for (OptionEntryBase *pEntry : pCategory->GetEntries()) {

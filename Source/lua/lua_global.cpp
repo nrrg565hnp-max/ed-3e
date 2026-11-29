@@ -248,7 +248,13 @@ void LuaReloadActiveMods()
 	gbIsHellfire = false;
 	UnloadModArchives();
 
-	std::vector<std::string_view> modnames = GetOptions().Mods.GetActiveModList();
+	// ed-3e: the built-in Lua features are always on and are not user-facing mods.
+	const std::vector<std::string_view> modnames = {
+		"clock",
+		"adria_refills_mana",
+		"Floating Numbers - Damage",
+		"Floating Numbers - XP",
+	};
 	LoadModArchives(modnames);
 
 	for (const std::string_view modname : modnames) {
