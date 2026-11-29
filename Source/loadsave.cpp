@@ -2736,13 +2736,6 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	for (uint8_t i = 0; i < giNumberOfLevels; i++)
 		DungeonSeeds[i] = GenerateSeed();
 	gbIsHellfireSaveGame = gbIsHellfire;
-	// The player was saved on whatever level the session ended on; a new session always
-	// starts in town, otherwise the game tries to walk back into the old level.
-	myPlayer.plrlevel = 0;
-	myPlayer.plrIsOnSetLevel = false;
-	setlevel = false;
-	currlevel = 0;
-	leveltype = DTYPE_TOWN;
 	SetupLocalPositionsForLoad();
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	Ed3eApplyProgress();
