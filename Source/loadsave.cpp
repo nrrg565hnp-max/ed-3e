@@ -5,6 +5,7 @@
  */
 #include "loadsave.h"
 
+#include "ed3e/mercenary.hpp"
 #include "ed3e/progress.hpp"
 
 #include <climits>
@@ -2481,11 +2482,41 @@ bool Ed3eDifficultyLocked;
 
 namespace {
 
+void SaveMercenaryItems(SaveHelper &file, const Item *items, int count)
+{
+	for (int i = 0; i < count; i++) {
+		const bool present = items[i].IDidx != IDI_NONE;
+		file.WriteLE<uint8_t>(present ? 1 : 0);
+		if (present)
+			SaveItem(file, items[i]);
+	}
+}
+
+void LoadMercenaryItems(LoadHelper &file, Item *items, int count)
+{
+	for (int i = 0; i < count; i++) {
+		const bool present = file.NextLE<uint8_t>() != 0;
+		if (present)
+			LoadAndValidateItemData(file, items[i]);
+		else
+			items[i].clear();
+	}
+}
+
 void SaveEd3eProgress(SaveWriter &saveWriter)
 {
-	SaveHelper file(saveWriter, "ed3e", 1024);
-	file.WriteLE<uint8_t>(1); // format version
+	SaveHelper file(saveWriter, "ed3e", 256 * 1024);
+	file.WriteLE<uint8_t>(2); // format version
 	file.WriteLE<uint8_t>(Ed3eActiveDifficulty);
+	file.WriteLE<uint8_t>(MercenaryStateData.hired ? 1 : 0);
+	file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryStateData.activeClass));
+	for (const MercenaryProfile &profile : MercenaryStateData.profiles) {
+		file.WriteLE<uint8_t>(profile.level);
+		file.WriteLE<uint32_t>(profile.experience);
+		file.WriteLE<int32_t>(profile.hitPoints);
+		SaveMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
+		SaveMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+	}
 	for (const Ed3eDifficultyProgress &diff : Ed3eProgress) {
 		file.WriteLE<uint8_t>(diff.completed);
 		file.WriteLE<uint8_t>(diff.altarOpen);
@@ -2507,12 +2538,29 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	LoadHelper file(std::move(archive), "ed3e");
 	if (!file.IsValid())
 		return false;
-	if (file.NextLE<uint8_t>() != 1)
+	const uint8_t formatVersion = file.NextLE<uint8_t>();
+	if (formatVersion != 1 && formatVersion != 2)
 		return false;
+	if (formatVersion == 1)
+		ResetMercenaryState();
 
 	const uint8_t savedDifficulty = file.NextLE<uint8_t>();
 	if (!Ed3eDifficultyLocked)
 		Ed3eActiveDifficulty = savedDifficulty >= Ed3eDifficultyCount ? 0 : savedDifficulty;
+
+	if (formatVersion >= 2) {
+		MercenaryStateData.hired = file.NextLE<uint8_t>() != 0;
+		const uint8_t cls = file.NextLE<uint8_t>();
+		MercenaryStateData.activeClass = cls < NumMercenaryClasses ? static_cast<MercenaryClass>(cls) : MercenaryClass::Warrior;
+		for (MercenaryProfile &profile : MercenaryStateData.profiles) {
+			profile.level = file.NextLE<uint8_t>();
+			profile.experience = file.NextLE<uint32_t>();
+			profile.hitPoints = file.NextLE<int32_t>();
+			LoadMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
+			LoadMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+		}
+	}
+
 
 	for (Ed3eDifficultyProgress &diff : Ed3eProgress) {
 		diff.completed = file.NextLE<uint8_t>();
