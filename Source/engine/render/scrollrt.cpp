@@ -6,6 +6,7 @@
 #include "engine/render/scrollrt.h"
 
 #include "ed3e/ending.hpp"
+#include "ed3e/mercenary_entity.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -861,6 +862,10 @@ void DrawDungeon(const Surface &out, const Lightmap &lightmap, Point tilePositio
 			}
 			DrawPlayer(out, *player, tempTilePosition, tempTargetBufferPosition, lightTableIndex);
 		}
+	}
+
+	if (IsMercenarySpawned() && GetMercenaryPlayer().position.tile == tilePosition) {
+		DrawPlayer(out, GetMercenaryPlayer(), tilePosition, targetBufferPosition, lightTableIndex);
 	}
 
 	Monster *monster = FindMonsterAtPosition(tilePosition);

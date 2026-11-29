@@ -38,6 +38,7 @@
 #include "controls/remap_keyboard.h"
 #include "diablo.h"
 #include "ed3e/ending.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "diablo_msg.hpp"
 #include "discord/discord.h"
 #include "doom.h"
@@ -891,6 +892,7 @@ void RunGameLoop(interface_mode uMsg)
 	lua::GameStart();
 
 
+
 #ifdef GPERF_HEAP_FIRST_GAME_ITERATION
 	unsigned run_game_iteration = 0;
 #endif
@@ -944,6 +946,7 @@ void RunGameLoop(interface_mode uMsg)
 		}
 
 		ProcessGameMessagePackets();
+		UpdateMercenaryEntity();
 		Ed3eEndingCountdownTick();
 		this_sdl_thread::yield();
 		if (game_loop(gbGameLoopStartup))

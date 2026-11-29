@@ -15,6 +15,7 @@ set(libdevilutionx_SRCS
   ed3e/difficulty_ui.cpp
   ed3e/ending.cpp
   ed3e/mercenary.cpp
+  ed3e/mercenary_entity.cpp
   gamemenu.cpp
   gmenu.cpp
   help.cpp
