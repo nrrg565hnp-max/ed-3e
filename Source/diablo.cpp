@@ -1221,7 +1221,7 @@ void DiabloInitScreen()
 
 void SetApplicationVersions()
 {
-	*BufCopy(gszProductName, "DevilutionX v", PROJECT_VERSION, " - ed-3e v", Ed3eVersion) = '\0';
+	*BufCopy(gszProductName, "ed-3e v", Ed3eVersion) = '\0';
 	*BufCopy(gszVersionNumber, "version ", PROJECT_VERSION) = '\0';
 }
 

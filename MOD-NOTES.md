@@ -1,4 +1,4 @@
-# ed-3e — build notes
+﻿# ed-3e — build notes
 
 **ed-3e** (*Everyday Eat Eat Eat*) is a standalone derivative build of
 DevilutionX, not a mod pack.
@@ -27,7 +27,7 @@ not. "Diablo" is a Blizzard trademark and the game data is the player's own.
 
 | area | change |
 |---|---|
-| branding | window title `ed-3e`; menu line `DevilutionX v<base> - ed-3e v<own>`; executable `ed-3e.exe` |
+| branding | window title `ed-3e`; menu line `ed-3e v<own>` (bottom-left, other DevilutionX credits untouched); executable `ed-3e.exe` |
 | user data | `%APPDATA%\diasurgical\ed3e\` (separate from `...\devilution\`) |
 | multiplayer id | `GetGameId()` returns `ED3E` instead of `DRTL` (cannot join vanilla games) |
 | saves | extension `.e3s` and different archive passwords — vanilla Diablo/DevilutionX cannot read ed-3e saves and vice versa |
