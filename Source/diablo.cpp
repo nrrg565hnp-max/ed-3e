@@ -39,6 +39,8 @@
 #include "diablo.h"
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_panel.hpp"
 #include "diablo_msg.hpp"
 #include "discord/discord.h"
 #include "doom.h"
@@ -895,6 +897,7 @@ void RunGameLoop(interface_mode uMsg)
 
 
 
+
 #ifdef GPERF_HEAP_FIRST_GAME_ITERATION
 	unsigned run_game_iteration = 0;
 #endif
@@ -1648,6 +1651,7 @@ void InventoryKeyPressed()
 {
 	if (IsPlayerInStore())
 		return;
+	CloseMercenaryPanels();
 	invflag = !invflag;
 	if (!IsLeftPanelOpen() && CanPanelsCoverView()) {
 		if (!invflag) { // We closed the inventory
@@ -1670,6 +1674,7 @@ void CharacterSheetKeyPressed()
 {
 	if (IsPlayerInStore())
 		return;
+	CloseMercenaryPanels();
 	if (!IsRightPanelOpen() && CanPanelsCoverView()) {
 		if (CharFlag) { // We are closing the character sheet
 			if (MousePosition.x > 160 && MousePosition.y < GetMainPanel().position.y) {
@@ -1693,6 +1698,7 @@ void QuestLogKeyPressed()
 {
 	if (IsPlayerInStore())
 		return;
+	CloseMercenaryPanels();
 	if (!QuestLogIsOpen) {
 		StartQuestlog();
 	} else {
@@ -1893,6 +1899,14 @@ void InitKeymapActions()
 	    N_("Selects the next quick spell (cycles)."),
 	    MouseScrollDownButton,
 	    [] { CycleSpellHotkeys(true); },
+	    nullptr,
+	    CanPlayerTakeAction);
+	options.Keymapper.AddAction(
+	    "MercenaryStats",
+	    N_("Mercenary stats"),
+	    N_("Show or hide the mercenary stats panel."),
+	    'O',
+	    [] { ToggleMercenaryStatsPanel(); },
 	    nullptr,
 	    CanPlayerTakeAction);
 	options.Keymapper.AddAction(

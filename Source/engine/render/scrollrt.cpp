@@ -7,6 +7,7 @@
 
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_panel.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -1406,6 +1407,8 @@ void DrawView(const Surface &out, Point startPosition)
 		DrawInv(out);
 	} else if (SpellbookFlag) {
 		DrawSpellBook(out);
+	} else if (MercenaryStatsOpen) {
+		DrawMercenaryStatsPanel(out);
 	}
 
 	DrawDurIcon(out);

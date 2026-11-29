@@ -468,3 +468,27 @@ msgstr "罗格"
 
 msgid "Sorcerer"
 msgstr "法师"
+
+msgid "Life:"
+msgstr "生命:"
+
+msgid "To Hit:"
+msgstr "命中:"
+
+msgid "Armor:"
+msgstr "护甲:"
+
+msgid "Fire:"
+msgstr "火抗:"
+
+msgid "Lightning:"
+msgstr "电抗:"
+
+msgid "Magic:"
+msgstr "魔抗:"
+
+msgid "Mercenary stats"
+msgstr "雇佣兵属性"
+
+msgid "Show or hide the mercenary stats panel."
+msgstr "显示或隐藏雇佣兵属性面板。"
