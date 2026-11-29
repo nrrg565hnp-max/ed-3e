@@ -2393,11 +2393,9 @@ bool IsItemAvailable(int i)
 	           && i != 92                           // Scroll of Search
 	           && (i < 161 || i > 165)              // Runes
 	           && i != IDI_SORCERER                 // Short Staff of Mana
-	           )
-	    || (
-	        // Bard items are technically Hellfire-exclusive
-	        // but are just normal items with adjusted stats.
-	        *GetOptions().Gameplay.testBard && IsAnyOf(i, IDI_BARDSWORD, IDI_BARDDAGGER));
+	           && i != IDI_BARDSWORD                // ed-3e: Bard items are not part of this build
+	           && i != IDI_BARDDAGGER
+	           );
 }
 
 uint8_t GetOutlineColor(const Item &item, bool checkReq)

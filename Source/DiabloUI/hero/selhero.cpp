@@ -180,11 +180,8 @@ void SelheroListSelect(size_t value)
 				continue;
 			}
 
-			if (heroClass == HeroClass::Bard && !HaveBardAssets() && !(*GetOptions().Gameplay.testBard)) {
-				continue;
-			}
-
-			if (heroClass == HeroClass::Barbarian && !HaveBarbarianAssets() && !(*GetOptions().Gameplay.testBarbarian)) {
+			// ed-3e: the Bard and Barbarian classes are not part of this build.
+			if (heroClass == HeroClass::Bard || heroClass == HeroClass::Barbarian) {
 				continue;
 			}
 
