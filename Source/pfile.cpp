@@ -823,6 +823,10 @@ void pfile_remove_temp_files()
 
 	SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
 	saveWriter.RemoveHashEntries(GetTempSaveNames);
+	// ed-3e: the dungeon is not carried over between sessions. Levels are kept
+	// while playing (so revisiting them inside one session keeps their state),
+	// but every fresh session starts from a regenerated world.
+	saveWriter.RemoveHashEntries(GetPermSaveNames);
 }
 
 void pfile_update(bool forceSave)
