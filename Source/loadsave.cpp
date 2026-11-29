@@ -2647,6 +2647,9 @@ bool Ed3eLoadProgressFromSave()
 
 std::expected<void, std::string> LoadGame(bool firstflag)
 {
+	// ed-3e: if the archive was damaged by an interrupted write, fall back to the
+	// copy written after the last successful save.
+	pfile_repair_save_if_needed(gSaveNumber);
 	LogInfo("ed-3e: LoadGame start (slot {})", gSaveNumber);
 	FreeGameMem();
 

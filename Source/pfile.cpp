@@ -67,6 +67,9 @@ namespace devilution {
 
 bool gbValidSaveFile;
 
+/** @brief Drop the level files carried over from the previous session on the next save. */
+bool Ed3eDropStaleLevelFiles = false;
+
 namespace {
 
 /** List of character names for the character selection screen. */
@@ -702,12 +705,18 @@ void pfile_write_hero(bool writeGameData)
 {
 	{
 		SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
+		if (Ed3eDropStaleLevelFiles) {
+			saveWriter.RemoveHashEntries(GetTempSaveNames);
+			saveWriter.RemoveHashEntries(GetPermSaveNames);
+			Ed3eDropStaleLevelFiles = false;
+		}
 		pfile_write_hero(saveWriter, writeGameData);
 	}
 	// ed-3e: carrying the old archive forward leaves the replaced copies behind as dead
 	// data, so the file grew with every save. Rewriting it from the live entries keeps it
 	// at its real size. The writer above has to be closed before this runs.
 	CompactSaveArchive(gSaveNumber);
+	pfile_backup_save(gSaveNumber);
 
 #ifdef __EMSCRIPTEN__
 	// Persist saves to IndexedDB for browser storage
@@ -875,6 +884,7 @@ void pfile_save_level()
 		SaveLevel(saveWriter);
 	}
 	CompactSaveArchive(gSaveNumber);
+	pfile_backup_save(gSaveNumber);
 }
 
 std::expected<void, std::string> pfile_convert_levels()
@@ -888,28 +898,10 @@ void pfile_remove_temp_files()
 	if (gbIsMultiplayer)
 		return;
 
-	// ed-3e: level files are dropped when a session starts (the world is regenerated and
-	// always starts in town), so only touch the archive when there is something to drop.
-	{
-		std::optional<SaveReader> archive = OpenSaveArchive(gSaveNumber);
-		if (!archive)
-			return;
-		char name[MaxMpqPathSize];
-		bool hasLevelFiles = false;
-		for (uint8_t i = 0; !hasLevelFiles && GetPermSaveNames(i, name); i++)
-			hasLevelFiles = archive->HasFile(name);
-		for (uint8_t i = 0; !hasLevelFiles && GetTempSaveNames(i, name); i++)
-			hasLevelFiles = archive->HasFile(name);
-		if (!hasLevelFiles)
-			return;
-	}
-
-	{
-		SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
-		saveWriter.RemoveHashEntries(GetTempSaveNames);
-		saveWriter.RemoveHashEntries(GetPermSaveNames);
-	}
-	CompactSaveArchive(gSaveNumber);
+	// ed-3e: a new session always regenerates the world and starts in town, so the level
+	// files of the previous session are stale. They are dropped on the next save instead
+	// of rewriting the whole archive while the game is still loading.
+	Ed3eDropStaleLevelFiles = true;
 }
 
 void pfile_update(bool forceSave)
@@ -926,5 +918,43 @@ void pfile_update(bool forceSave)
 	pfile_write_hero(/*writeGameData=*/true);
 	sfile_write_stash();
 }
+
+namespace {
+
+std::string GetSaveBackupPath(uint32_t saveNum)
+{
+	return StrCat(GetSavePath(saveNum), ".prev");
+}
+
+} // namespace
+
+bool pfile_repair_save_if_needed(uint32_t saveNum)
+{
+	// Fast path: the save archive still holds a decodable game entry.
+	if (auto archive = OpenSaveArchive(saveNum)) {
+		if (ReadArchive(*archive, "game") != nullptr)
+			return true;
+	}
+
+	// The archive is unreadable (interrupted write, crash during the save, ...). Fall
+	// back to the copy written after the last successful save instead of losing the hero.
+	const std::string path = GetSavePath(saveNum);
+	const std::string backup = GetSaveBackupPath(saveNum);
+	if (!FileExists(backup.c_str()))
+		return false;
+	LogError("ed-3e: save {} is unreadable, restoring {}", path, backup);
+	CopyFileOverwrite(backup.c_str(), path.c_str());
+	return true;
+}
+
+void pfile_backup_save(uint32_t saveNum)
+{
+	const std::string path = GetSavePath(saveNum);
+	const std::string backup = GetSaveBackupPath(saveNum);
+	if (!FileExists(path.c_str()))
+		return;
+	CopyFileOverwrite(path.c_str(), backup.c_str());
+}
+
 
 } // namespace devilution

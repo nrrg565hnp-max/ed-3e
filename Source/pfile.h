@@ -124,6 +124,14 @@ void pfile_write_hero_demo(int demo);
 HeroCompareResult pfile_compare_hero_demo(int demo, bool logDetails);
 #endif
 
+/**
+ * @brief Restores the previous good save if the current archive is unreadable.
+ * @return true when a readable save exists after the call.
+ */
+bool pfile_repair_save_if_needed(uint32_t saveNum);
+/** @brief Keeps a copy of the current save as the restore point for the next run. */
+void pfile_backup_save(uint32_t saveNum);
+
 void sfile_write_stash();
 bool pfile_ui_set_hero_infos(bool (*uiAddHeroInfo)(_uiheroinfo *));
 void pfile_ui_set_class_stats(HeroClass playerClass, _uidefaultstats *classStats);
