@@ -835,6 +835,7 @@ void pfile_update(bool forceSave)
 
 	prevTick = tick;
 	// ed-3e: single player has no manual save any more, so persist the world state here.
+	// ed-3e: only single player writes the world state for now (multiplayer keeps the existing save data).
 	pfile_write_hero(/*writeGameData=*/!gbIsMultiplayer);
 	sfile_write_stash();
 }

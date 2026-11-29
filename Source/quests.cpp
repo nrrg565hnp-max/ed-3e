@@ -88,7 +88,7 @@ void InitQuests()
 		}
 	}
 
-	if (!UseMultiplayerQuests() && *GetOptions().Gameplay.randomizeQuests) {
+	if (false /* ed-3e: all quests are always available, never randomize */) {
 		// Quests are set from the seed used to generate level 15.
 		InitialiseQuestPools(DungeonSeeds[15], Quests);
 	}

@@ -610,7 +610,8 @@ void InitGameInfo()
 	sgGameInitInfo.bRunInTown = *options.Gameplay.runInTown ? 1 : 0;
 	sgGameInitInfo.bTheoQuest = *options.Gameplay.theoQuest ? 1 : 0;
 	sgGameInitInfo.bCowQuest = *options.Gameplay.cowQuest ? 1 : 0;
-	sgGameInitInfo.bFriendlyFire = *options.Gameplay.friendlyFire ? 1 : 0;
+	// ed-3e: friendly fire is always off.
+	sgGameInitInfo.bFriendlyFire = 0;
 	// ed-3e: every quest is available in both single player and multiplayer.
 	sgGameInitInfo.fullQuests = 1;
 }
