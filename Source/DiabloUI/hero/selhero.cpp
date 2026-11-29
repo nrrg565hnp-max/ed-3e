@@ -212,24 +212,8 @@ void SelheroListSelect(size_t value)
 	}
 
 	if (selhero_heroInfo.hassaved) {
-		vecSelDlgItems.clear();
-
-		const SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
-		vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Save File Exists").data(), rect1, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
-
-		vecSelHeroDlgItems.clear();
-		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("Load Game"), 0));
-		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(_("New Game"), 1));
-		vecSelDlgItems.push_back(std::make_unique<UiList>(vecSelHeroDlgItems, vecSelHeroDlgItems.size(), uiPosition.x + 265, (uiPosition.y + 285), 320, 33, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
-
-		const SDL_Rect rect2 = { (Sint16)(uiPosition.x + 279), (Sint16)(uiPosition.y + 427), 140, 35 };
-		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("OK"), &UiFocusNavigationSelect, rect2, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
-
-		const SDL_Rect rect3 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 427), 144, 35 };
-		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("Cancel"), &UiFocusNavigationEsc, rect3, UiFlags::AlignCenter | UiFlags::VerticalCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
-
-		UiInitList(SelheroLoadFocus, SelheroLoadSelect, selhero_List_Init, vecSelDlgItems, true);
-		title = _("Single Player Characters").data();
+		// ed-3e: an existing save is always continued, there is no new game prompt.
+		SelheroLoadSelect(0);
 		return;
 	}
 
@@ -366,24 +350,7 @@ void SelheroLoadSelect(size_t value)
 		return;
 	}
 
-	if (!selhero_isMultiPlayer) {
-		// This is part of a dangerous hack to enable difficulty selection in single-player.
-		// FIXME: Dialogs should not refer to each other's variables.
-
-		// We disable `selhero_endMenu` and replace the background and art
-		// and the item list with the difficulty selection ones.
-		//
-		// This means selhero's render loop will render selgame's items,
-		// which happens to work because the render loops are similar.
-		selhero_endMenu = false;
-
-		// Set this to false so that we do not attempt to render difficulty indicators.
-		selhero_isSavegame = false;
-
-		SelheroFree();
-		LoadBackgroundArt("ui_art\\selgame");
-		selgame_GameSelection_Select(0);
-	}
+	// ed-3e: the difficulty is chosen by the ed-3e dialog after the hero selection.
 
 	selhero_result = SELHERO_NEW_DUNGEON;
 }
