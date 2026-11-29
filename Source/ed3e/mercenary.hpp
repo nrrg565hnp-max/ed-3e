@@ -46,6 +46,22 @@ inline MercenaryProfile &ActiveMercenaryProfile()
 /** @brief Reset everything to "no mercenary hired" (used for new games and old saves). */
 void ResetMercenaryState();
 
+/** @brief Maximum mercenary level, same as the player cap. */
+constexpr int MaxMercenaryLevel = 50;
+
+/** @brief Derived combat stats of the hired mercenary (items will add to these later). */
+struct MercenaryStats {
+	int maxHitPoints = 0;
+	int toHit = 0;
+	int armor = 0;
+	int fireResistance = 0;
+	int lightningResistance = 0;
+	int magicResistance = 0;
+};
+
+MercenaryStats ComputeMercenaryStats();
+void MercenaryGainExperience(int monsterLevel, uint32_t experience);
+
 /** @brief Gold price for hiring: the player's character level * 500. */
 int MercenaryHirePrice();
 /**

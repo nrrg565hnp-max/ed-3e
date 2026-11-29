@@ -894,6 +894,7 @@ void RunGameLoop(interface_mode uMsg)
 
 
 
+
 #ifdef GPERF_HEAP_FIRST_GAME_ITERATION
 	unsigned run_game_iteration = 0;
 #endif

@@ -19,6 +19,7 @@
 #include "controls/plrctrls.h"
 #include "cursor.h"
 #include "dead.h"
+#include "ed3e/mercenary.hpp"
 #ifdef _DEBUG
 #include "debug.h"
 #endif
@@ -2470,9 +2471,14 @@ void AddPlrMonstExper(int lvl, unsigned exp, char pmask)
 	}
 
 	if (totplrs != 0) {
-		const unsigned e = exp / totplrs;
+		// ed-3e: the mercenary takes a share of the experience.
+		const bool mercShare = MercenaryStateData.hired;
+		const unsigned shares = totplrs + (mercShare ? 1 : 0);
+		const unsigned e = exp / shares;
 		if ((pmask & (1 << MyPlayerId)) != 0)
 			MyPlayer->addExperience(e, lvl);
+		if (mercShare)
+			MercenaryGainExperience(lvl, e);
 	}
 }
 
