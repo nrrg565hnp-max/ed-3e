@@ -37,6 +37,7 @@
 #include "cursor.h"
 #include "dead.h"
 #include "diablo.h"
+#include "ed3e/ending.hpp"
 #include "dvlnet/leaveinfo.hpp"
 #include "effects.h"
 #include "engine/animationinfo.h"
@@ -1513,8 +1514,10 @@ void MonsterDeath(Monster &monster)
 			ViewPosition.y++;
 		}
 
-		if (monster.var1 == 140)
-			PrepDoEnding();
+		if (monster.var1 == 140) {
+			// ed-3e: Diablo II style, sixty seconds of freedom before the ending.
+			Ed3eStartEndingCountdown();
+		}
 	} else if (monster.animInfo.isLastFrame()) {
 		if (monster.isUnique())
 			AddCorpse(monster.position.tile, monster.corpseId, monster.direction);

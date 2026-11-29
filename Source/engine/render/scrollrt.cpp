@@ -5,6 +5,8 @@
  */
 #include "engine/render/scrollrt.h"
 
+#include "ed3e/ending.hpp"
+
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1434,6 +1436,7 @@ void DrawView(const Surface &out, Point startPosition)
 	if (ChatLogFlag) {
 		DrawChatLog(out);
 	}
+	Ed3eDrawEndingCountdown(out);
 	if (MyPlayerIsDead) {
 		RedBack(out);
 		DrawDeathText(out);
