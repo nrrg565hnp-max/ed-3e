@@ -357,6 +357,8 @@ Monster *FindMercenaryTarget()
 			continue;
 		if ((monster.flags & MFLAG_HIDDEN) != 0)
 			continue; // faded out, the player can not target it either
+		if (!monster.isPossibleToHit())
+			continue; // statues, monsters in a cutscene, ... can not be damaged
 		if (!IsTileLit(monster.position.tile))
 			continue; // out of sight, e.g. behind a wall
 		if (playerTile.WalkingDistance(monster.position.tile) > range)
@@ -405,8 +407,26 @@ int AttackDamageForClass(MercenaryClass cls)
 
 void MercenaryAttack(Monster &target, MercenaryClass cls)
 {
+	if (!target.isPossibleToHit())
+		return;
+	if (target.tryLiftGargoyle())
+		return;
 	MercenaryPlayer._pdir = DirectionToward(MercenaryPlayer.position.tile, target.position.tile);
-	ApplyMonsterDamage(DamageType::Physical, target, Fixed26_6::fromInt(AttackDamageForClass(cls)));
+	const Fixed26_6 damage = Fixed26_6::fromInt(AttackDamageForClass(cls));
+	// The mercenary has no player slot, so its kills belong to the player: M_StartKill()
+	// tags the killer and MonsterDeath() splits the experience with Monster::whoHit,
+	// which is a bitmask indexed by Player::getId(). Never pass MercenaryPlayer here.
+	Player &owner = *MyPlayer;
+	ApplyMonsterDamage(DamageType::Physical, target, damage);
+	// ApplyMonsterDamage() only lowers the hit points. The caller has to run the hit
+	// reaction or the death sequence itself, exactly like PlrHitMonst() does. Skipping
+	// this left the monster with no life but still in its normal mode: the engine then
+	// refuses to target it (hasNoLife()), while its AI keeps chasing and hitting the
+	// player - the unkillable zombie monster.
+	if (target.hasNoLife())
+		M_StartKill(target, owner);
+	else
+		M_StartHit(target, owner, damage.raw());
 }
 
 } // namespace
