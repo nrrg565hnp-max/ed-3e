@@ -898,10 +898,31 @@ void pfile_remove_temp_files()
 	if (gbIsMultiplayer)
 		return;
 
-	// ed-3e: a new session always regenerates the world and starts in town, so the level
-	// files of the previous session are stale. They are dropped on the next save instead
-	// of rewriting the whole archive while the game is still loading.
-	Ed3eDropStaleLevelFiles = true;
+	// ed-3e: a new session always regenerates the world, so the level files of the
+	// previous session are stale: they belong to another session and they still carry
+	// the old lighting state. Drop them right away and keep the archive compact.
+	Ed3eDropStaleLevelFiles = false;
+	{
+		std::optional<SaveReader> archive = OpenSaveArchive(gSaveNumber);
+		if (!archive)
+			return;
+		char name[MaxMpqPathSize];
+		bool hasLevelFiles = false;
+		for (uint8_t i = 0; !hasLevelFiles && GetPermSaveNames(i, name); i++)
+			hasLevelFiles = archive->HasFile(name);
+		for (uint8_t i = 0; !hasLevelFiles && GetTempSaveNames(i, name); i++)
+			hasLevelFiles = archive->HasFile(name);
+		if (!hasLevelFiles)
+			return;
+	}
+
+	{
+		SaveWriter saveWriter = GetSaveWriter(gSaveNumber, /*carryForward=*/true);
+		saveWriter.RemoveHashEntries(GetTempSaveNames);
+		saveWriter.RemoveHashEntries(GetPermSaveNames);
+	}
+	CompactSaveArchive(gSaveNumber);
+	pfile_backup_save(gSaveNumber);
 }
 
 void pfile_update(bool forceSave)
