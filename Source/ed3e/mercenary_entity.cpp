@@ -27,6 +27,7 @@
 #include "engine/animationinfo.h"
 #include "engine/path.h"
 #include "engine/random.hpp"
+#include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
 #include "monster.h"
@@ -335,6 +336,12 @@ bool StepAside()
  * ed-3e: the mercenary only engages what the player can actually see, i.e. monsters
  * inside the player's light radius. Picking targets from a fixed 10 tile radius made it
  * run off at things the player never saw.
+ *
+ * Being inside the radius is not enough on its own: the radius is a plain grid distance
+ * and knows nothing about walls, so it also covers the room behind a wall or the area
+ * around a corner. The vision flags (IsTileLit) are what the engine itself uses to decide
+ * whether the player can see a tile - they are built from the player's light and stop at
+ * walls - so the mercenary uses the same test as the cursor and monster tracking.
  */
 Monster *FindMercenaryTarget()
 {
@@ -348,6 +355,10 @@ Monster *FindMercenaryTarget()
 		Monster &monster = Monsters[ActiveMonsters[i]];
 		if (monster.isInvalid || monster.hitPoints <= 0)
 			continue;
+		if ((monster.flags & MFLAG_HIDDEN) != 0)
+			continue; // faded out, the player can not target it either
+		if (!IsTileLit(monster.position.tile))
+			continue; // out of sight, e.g. behind a wall
 		if (playerTile.WalkingDistance(monster.position.tile) > range)
 			continue;
 		const int distance = mercTile.WalkingDistance(monster.position.tile);
