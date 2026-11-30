@@ -865,12 +865,39 @@ void DrawDungeon(const Surface &out, const Lightmap &lightmap, Point tilePositio
 		}
 	}
 
-	if (IsMercenarySpawned() && GetMercenaryPlayer().position.tile == tilePosition) {
-		// ed-3e: drawn like the player, without the tile-light check: the mercenary has no
-		// light of its own, so shading it by the tile light made it flicker in dark rooms.
+	if (IsMercenarySpawned()) {
+		// ed-3e: drawn exactly like the player. When moving southwards or east the sprite
+		// belongs in front of the tiles it walks past, so it is drawn from the tile it is
+		// walking into and shifted back onto the tile it comes from - the same trick the
+		// player uses above. Drawing it in the tile it leaves made the sprite disappear
+		// behind walls and objects on every step, which looked like network stutter.
+		// The light check is skipped on purpose: the mercenary has no light of its own.
 		const Player &merc = GetMercenaryPlayer();
-		const ClxSprite sprite = merc.currentSprite();
-		ClxDraw(out, targetBufferPosition + merc.getRenderingOffset(sprite), sprite);
+		const bool drawnFromDestination = merc._pmode == PM_WALK_SOUTHWARDS
+		    || (merc._pmode == PM_WALK_SIDEWAYS && merc._pdir == Direction::East);
+		const Point mercTile = drawnFromDestination ? merc.position.temp : merc.position.tile;
+		if (mercTile == tilePosition) {
+			auto tempTargetBufferPosition = targetBufferPosition;
+			if (merc._pmode == PM_WALK_SOUTHWARDS) {
+				switch (merc._pdir) {
+				case Direction::SouthWest:
+					tempTargetBufferPosition += { TILE_WIDTH / 2, -TILE_HEIGHT / 2 };
+					break;
+				case Direction::South:
+					tempTargetBufferPosition += { 0, -TILE_HEIGHT };
+					break;
+				case Direction::SouthEast:
+					tempTargetBufferPosition += { -TILE_WIDTH / 2, -TILE_HEIGHT / 2 };
+					break;
+				default:
+					break;
+				}
+			} else if (merc._pmode == PM_WALK_SIDEWAYS && merc._pdir == Direction::East) {
+				tempTargetBufferPosition += { -TILE_WIDTH, 0 };
+			}
+			const ClxSprite sprite = merc.currentSprite();
+			ClxDraw(out, tempTargetBufferPosition + merc.getRenderingOffset(sprite), sprite);
+		}
 	}
 
 	Monster *monster = FindMonsterAtPosition(tilePosition);

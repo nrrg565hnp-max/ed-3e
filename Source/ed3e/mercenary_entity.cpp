@@ -216,9 +216,10 @@ bool StartStep(Direction dir)
 	merc._pmode = WalkModeForDirection(dir);
 	// The walk animation drives the sprite offset; the tile only changes when the
 	// animation reaches its last frame (see UpdateMercenaryEntity).
-	// The skipped frames mirror the player's run mode, so the mercenary runs when the
-	// player runs and walks when the player walks.
-	NewPlrAnim(merc, player_graphic::Walk, dir);
+	// The skipped frames mirror the player's run mode (see StartWalkAnimation()), so the
+	// mercenary runs when the player runs and walks when the player walks.
+	const int8_t skippedFrames = gbRunMode ? 2 : -2;
+	NewPlrAnim(merc, player_graphic::Walk, dir, AnimationDistributionFlags::ProcessAnimationPending, skippedFrames);
 	return true;
 }
 
@@ -587,6 +588,10 @@ void UpdateMercenaryEntity()
 	// Follow the player across levels.
 	if (merc.plrlevel != MyPlayer->plrlevel) {
 		merc.setLevel(MyPlayer->plrlevel);
+		// The walk/idle frame counts differ between town and dungeon (SetPlrAnims picks
+		// them by level type), so they have to be refreshed - otherwise the mercenary
+		// keeps the town walk animation and moves at a different speed than the player.
+		SetPlrAnims(merc);
 		PlaceNearPlayer();
 		return;
 	}
