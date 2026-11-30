@@ -23,8 +23,6 @@
 #if !defined(UNPACKED_MPQS) || !defined(UNPACKED_SAVES) || !defined(NONET)
 #define USE_PKWARE
 #include "encrypt.h"
-#include "ed3e/mercenary.hpp"
-#include "ed3e/mercenary_entity.hpp"
 #endif
 
 #include "DiabloUI/diabloui.h"
@@ -197,7 +195,6 @@ std::string_view CmdIdString(_cmd_id cmd)
 	case CMD_OPENHIVE: return "CMD_OPENHIVE";
 	case CMD_OPENGRAVE: return "CMD_OPENGRAVE";
 	case CMD_SPAWNMONSTER: return "CMD_SPAWNMONSTER";
-	case CMD_ED3E_MERC: return "CMD_ED3E_MERC";
 	case FAKE_CMD_SETID: return "FAKE_CMD_SETID";
 	case FAKE_CMD_DROPID: return "FAKE_CMD_DROPID";
 	case CMD_INVALID: return "CMD_INVALID";
@@ -2015,24 +2012,6 @@ size_t OnWarp(const TCmdParam1 &message, Player &player)
 	return sizeof(message);
 }
 
-/**
- * @brief ed-3e: the host's mercenary state, so the guests can render it.
- *
- * Only the host owns the mercenary of a game, so a message from anybody else is ignored.
- */
-size_t OnEd3eMerc(const TCmdEd3eMerc &message, Player &player)
-{
-	if (gbBufferMsgs == 1) {
-		BufferMessage(player, &message, sizeof(message));
-		return sizeof(message);
-	}
-
-	if (&player == &Players[0]) {
-		SetRemoteMercenaryState(message.hired != 0, static_cast<MercenaryClass>(message.mercClass), Swap16LE(message.wHitPoints));
-	}
-
-	return sizeof(message);
-}
 
 size_t OnMonstDeath(const TCmdLocParam1 &message, Player &player)
 {
@@ -3520,8 +3499,6 @@ size_t ParseCmd(uint8_t pnum, const TCmd *pCmd, size_t maxCmdSize)
 		return OnOpenGrave(*pCmd);
 	case CMD_SPAWNMONSTER:
 		return HandleCmd(OnSpawnMonster, player, pCmd, maxCmdSize);
-	case CMD_ED3E_MERC:
-		return HandleCmd(OnEd3eMerc, player, pCmd, maxCmdSize);
 	default:
 		break;
 	}

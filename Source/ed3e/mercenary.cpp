@@ -244,13 +244,15 @@ void MercenaryTakeDamage(int damage)
 
 int MercenaryHirePrice()
 {
-	return static_cast<int>(MyPlayer->getCharacterLevel()) * 500;
+	return std::max(1, MercenaryLevel()) * 500;
 }
 
 int HireMercenary(MercenaryClass cls)
 {
-	// ed-3e: in multiplayer the mercenary belongs to the host, guests can not hire one.
-	if (gbIsMultiplayer && MyPlayerId != 0)
+	// ed-3e: multiplayer games have no mercenary at all, so nobody can hire one.
+	// Ogden answers with the "already hired" line, which is the closest existing
+	// answer to "you can not take one right now".
+	if (gbIsMultiplayer)
 		return 1;
 	if (MercenaryStateData.hired)
 		return 1;

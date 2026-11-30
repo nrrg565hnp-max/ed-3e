@@ -6,6 +6,7 @@
 #include "stores.h"
 
 #include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -1254,7 +1255,9 @@ void StartTavern()
 	AddSText(0, 3, _("Rising Sun"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 9, _("Would you like to:"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 12, _("Talk to Ogden"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
-	AddSText(0, 14, _("Hire a mercenary"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	// ed-3e: multiplayer games have no mercenary, so the entry is not offered at all.
+	if (IsMercenaryAllowed())
+		AddSText(0, 14, _("Hire a mercenary"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSText(0, 18, _("Leave the tavern"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSLine(5);
 	CurrentItemIndex = 20;
@@ -2016,6 +2019,8 @@ void TavernEnter()
 		StartStore(TalkID::Gossip);
 		break;
 	case 14:
+		if (!IsMercenaryAllowed())
+			break;
 		StartStore(TalkID::Mercenary);
 		break;
 	case 18:
@@ -2304,8 +2309,9 @@ std::string_view MercenaryClassName(MercenaryClass cls)
 
 void AddMercenaryEntry(size_t line, MercenaryClass cls)
 {
-	const MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
-	AddSText(0, line, FormatRuntime(_("{} (level {}) - {} gold"), MercenaryClassName(cls), profile.level, MercenaryHirePrice()), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	// ed-3e: a freshly hired mercenary is always as experienced as the player, so show
+	// that level instead of the cached one (which is 0 for a class never hired before).
+	AddSText(0, line, FormatRuntime(_("{} (level {:d}) - {:d} gold"), MercenaryClassName(cls), MercenaryLevel(), MercenaryHirePrice()), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 }
 
 } // namespace

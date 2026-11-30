@@ -12,6 +12,7 @@
 #include "control/control.hpp"
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/surface.hpp"
@@ -50,7 +51,7 @@ void CloseMercenaryPanels()
 
 void ToggleMercenaryStatsPanel()
 {
-	if (!MercenaryStateData.hired)
+	if (!IsMercenaryAllowed() || !MercenaryStateData.hired)
 		return;
 
 	if (!MercenaryStatsOpen) {
@@ -63,7 +64,7 @@ void ToggleMercenaryStatsPanel()
 
 void ToggleMercenaryInventoryPanel()
 {
-	if (!MercenaryStateData.hired)
+	if (!IsMercenaryAllowed() || !MercenaryStateData.hired)
 		return;
 
 	if (!MercenaryInventoryOpen) {

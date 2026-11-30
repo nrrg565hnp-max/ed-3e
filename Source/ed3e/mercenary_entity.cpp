@@ -25,7 +25,6 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "effects.h"
-#include "encrypt.h"
 #include "engine/animationinfo.h"
 #include "engine/path.h"
 #include "engine/random.hpp"
@@ -34,11 +33,9 @@
 #include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
 #include "monster.h"
-#include "msg.h"
 #include "multi.h"
 #include "player.h"
 #include "tables/playerdat.hpp"
-#include "utils/endian_swap.hpp"
 #include "utils/fixed_point.hpp"
 #include "utils/log.hpp"
 
@@ -62,22 +59,6 @@ int PathCooldown = 0;
 int HitRecoveryTicks = 0;
 /** @brief Monster the running attack animation is aimed at (-1 when none). */
 int AttackTargetIndex = -1;
-/**
- * @brief The player the entity follows.
- *
- * The local player in single player and on the host, the host's character for the copy
- * a guest renders (guests do not own a mercenary of their own during a multiplayer game).
- */
-const Player *FollowingPlayer = nullptr;
-/** @brief The host's mercenary as reported over the network, used by guests. */
-struct RemoteMercenaryState {
-	bool valid = false;
-	MercenaryClass cls = MercenaryClass::Warrior;
-	int hitPoints = 0;
-};
-RemoteMercenaryState RemoteMercenary;
-/** @brief Ticks until the host sends the mercenary state again. */
-int MercenarySyncCooldown = 0;
 int8_t MercenaryPath[MaxPathLengthMonsters];
 
 /** @brief Path to the current destination, consumed one tile at a time. */
@@ -176,7 +157,7 @@ bool MercenaryCanStandOn(Point position)
 {
 	if (position.x < 0 || position.y < 0 || position.x >= MAXDUNX || position.y >= MAXDUNY)
 		return false;
-	return PosOkPlayer(*FollowingPlayer, position);
+	return PosOkPlayer(*MyPlayer, position);
 }
 
 /** @brief Puts the mercenary in the standing animation without touching player slot state. */
@@ -194,7 +175,7 @@ void Stand(Direction dir)
 void PlaceNearPlayer()
 {
 	Player &merc = MercenaryPlayer;
-	const Point base = FollowingPlayer->position.tile;
+	const Point base = MyPlayer->position.tile;
 
 	static const Displacement Offsets[] = {
 		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }
@@ -278,7 +259,7 @@ bool StartStepToward(Point destination)
 	}
 
 	const Direction firstDir = DirectionForWalkStep(MercenaryPath[0]);
-	if (MercenaryPlayer.position.tile + DeltaForDirection(firstDir) == FollowingPlayer->position.tile) {
+	if (MercenaryPlayer.position.tile + DeltaForDirection(firstDir) == MyPlayer->position.tile) {
 		// The player stands on the next tile; there is nowhere left to walk to.
 		ResetPathCache();
 		return false;
@@ -324,7 +305,7 @@ bool StartStepToward(Point destination)
 void HandleBlockedMovement(Point destination)
 {
 	const Point mercTile = MercenaryPlayer.position.tile;
-	if (mercTile.WalkingDistance(FollowingPlayer->position.tile) > TeleportDistance
+	if (mercTile.WalkingDistance(MyPlayer->position.tile) > TeleportDistance
 	    || mercTile.WalkingDistance(destination) > TeleportDistance) {
 		PlaceNearPlayer();
 		return;
@@ -500,43 +481,17 @@ bool IsMercenarySpawned()
 	return MercenarySpawned;
 }
 
+bool IsMercenaryAllowed()
+{
+	// ed-3e: multiplayer games have no mercenary at all (like Diablo III).
+	return !gbIsMultiplayer;
+}
+
 bool IsMercenaryFighting()
 {
-	if (!MercenaryStateData.hired || !MercenarySpawned)
-		return false;
-	// In multiplayer the mercenary belongs to the host; guests only mirror it.
-	if (gbIsMultiplayer && MyPlayerId != 0)
+	if (!IsMercenaryAllowed() || !MercenaryStateData.hired || !MercenarySpawned)
 		return false;
 	return true;
-}
-
-void SetRemoteMercenaryState(bool hired, MercenaryClass cls, int hitPoints)
-{
-	if (gbIsMultiplayer && MyPlayerId == 0)
-		return; // the host owns the mercenary, it never takes orders from a guest
-
-	RemoteMercenary.valid = hired;
-	RemoteMercenary.cls = cls;
-	RemoteMercenary.hitPoints = hitPoints;
-	if (!hired)
-		MercenarySpawned = false;
-}
-
-void SendMercenaryStateToGuests()
-{
-	// Repeated every couple of seconds so players that join late get the state as well.
-	if (MercenarySyncCooldown > 0) {
-		MercenarySyncCooldown--;
-		return;
-	}
-	MercenarySyncCooldown = 40;
-
-	TCmdEd3eMerc cmd;
-	cmd.bCmd = CMD_ED3E_MERC;
-	cmd.hired = MercenaryStateData.hired ? 1 : 0;
-	cmd.mercClass = static_cast<uint8_t>(MercenaryStateData.activeClass);
-	cmd.wHitPoints = Swap16LE(static_cast<uint16_t>(std::clamp(MercenaryHitPoints(), 0, 0xFFFF)));
-	NetSendHiPri(MyPlayerId, reinterpret_cast<std::byte *>(&cmd), sizeof(cmd));
 }
 
 Player &GetMercenaryPlayer()
@@ -578,10 +533,10 @@ void ResetMercenarySession()
 {
 	CloseMercenaryPanels();
 	RemoveMercenaryEntity();
-	RemoteMercenary = {};
-	// A guest only mirrored the host's mercenary; their own mercenary must survive the
-	// multiplayer game so it is still there in single player.
-	if (!gbIsMultiplayer || MyPlayerId == 0)
+	// ed-3e: a multiplayer game has no mercenary, but the mercenary of the single
+	// player save must survive it - never dismiss it just because the player joined
+	// a game online.
+	if (IsMercenaryAllowed())
 		ResetMercenaryState();
 }
 
@@ -595,34 +550,18 @@ void RemoveMercenaryEntity()
 
 void UpdateMercenaryEntity()
 {
-	// ed-3e: only the owner of the game runs the mercenary. Guests mirror the host's
-	// mercenary from the network state so they can see it next to the host's character.
-	const bool isOwner = !gbIsMultiplayer || MyPlayerId == 0;
-	MercenaryClass cls = MercenaryStateData.activeClass;
-
-	if (isOwner) {
-		if (!MercenaryStateData.hired || MyPlayerIsDead) {
-			MercenarySpawned = false;
-			return;
-		}
-		// ed-3e: the mercenary levels with the player, so keep its level and hit points
-		// up to date before it acts this tick.
-		SyncMercenaryLevel();
-		FollowingPlayer = MyPlayer;
-		if (gbIsMultiplayer && MyPlayerId == 0)
-			SendMercenaryStateToGuests();
-	} else {
-		const Player &host = Players[0];
-		if (!RemoteMercenary.valid || !host.plractive || host.hasNoLife()) {
-			MercenarySpawned = false;
-			return;
-		}
-		FollowingPlayer = &host;
-		cls = RemoteMercenary.cls;
+	// ed-3e: multiplayer games have no mercenary at all (like Diablo III).
+	if (!IsMercenaryAllowed() || !MercenaryStateData.hired || MyPlayerIsDead) {
+		MercenarySpawned = false;
+		return;
 	}
 
-	Player &merc = MercenaryPlayer;
+	// ed-3e: the mercenary levels with the player, so keep its level and hit points
+	// up to date before it acts this tick.
+	SyncMercenaryLevel();
 
+	Player &merc = MercenaryPlayer;
+	const MercenaryClass cls = MercenaryStateData.activeClass;
 
 	if (!MercenarySpawned || merc._pClass != ClassForMercenary(cls)) {
 		merc = Player {};
@@ -630,12 +569,12 @@ void UpdateMercenaryEntity()
 		merc.plractive = true;
 		merc._pdir = Direction::South;
 		merc._pmode = PM_STAND;
-		merc.position.tile = FollowingPlayer->position.tile;
+		merc.position.tile = MyPlayer->position.tile;
 		merc.position.future = merc.position.tile;
 		merc.position.old = merc.position.tile;
 		merc.position.last = merc.position.tile;
 		merc.position.temp = merc.position.tile;
-		merc.setLevel(FollowingPlayer->plrlevel);
+		merc.setLevel(MyPlayer->plrlevel);
 		InitPlayerGFX(merc);
 		SetPlrAnims(merc);
 		Stand(merc._pdir);
@@ -646,8 +585,8 @@ void UpdateMercenaryEntity()
 	}
 
 	// Follow the player across levels.
-	if (merc.plrlevel != FollowingPlayer->plrlevel) {
-		merc.setLevel(FollowingPlayer->plrlevel);
+	if (merc.plrlevel != MyPlayer->plrlevel) {
+		merc.setLevel(MyPlayer->plrlevel);
 		PlaceNearPlayer();
 		return;
 	}
@@ -668,16 +607,15 @@ void UpdateMercenaryEntity()
 		HitRecoveryTicks--;
 		if (HitRecoveryTicks == 0)
 			Stand(merc._pdir);
-	} else if (isOwner && IsAttacking()) {
+	} else if (IsAttacking()) {
 		TickAttack(cls);
 	} else if (!merc.isWalking()) {
-		if (merc.position.tile == FollowingPlayer->position.tile) {
+		if (merc.position.tile == MyPlayer->position.tile) {
 			// Never block the player: step aside when sharing a tile.
 			if (!StepAside())
 				PlaceNearPlayer();
 		} else {
-			// Only the owner fights; a guest's copy of the mercenary just follows the host.
-			Monster *target = isOwner ? FindMercenaryTarget() : nullptr;
+			Monster *target = FindMercenaryTarget();
 			if (target != nullptr) {
 				const int distance = merc.position.tile.WalkingDistance(target->position.tile);
 				if (distance <= AttackRangeForClass(cls)) {
@@ -686,11 +624,11 @@ void UpdateMercenaryEntity()
 					HandleBlockedMovement(target->position.tile);
 				}
 			} else {
-				const Displacement delta = FollowingPlayer->position.tile - merc.position.tile;
+				const Displacement delta = MyPlayer->position.tile - merc.position.tile;
 				const bool adjacent = std::abs(delta.deltaX) <= 1 && std::abs(delta.deltaY) <= 1;
 				if (!adjacent) {
-					if (!StartStepToward(FollowingPlayer->position.tile))
-						HandleBlockedMovement(FollowingPlayer->position.tile);
+					if (!StartStepToward(MyPlayer->position.tile))
+						HandleBlockedMovement(MyPlayer->position.tile);
 				} else {
 					StuckTicks = 0;
 					if (merc._pmode != PM_STAND)
