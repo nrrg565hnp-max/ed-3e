@@ -6,6 +6,7 @@
 #include "loadsave.h"
 
 #include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "ed3e/progress.hpp"
 
 #include <climits>
@@ -2659,6 +2660,10 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	// ed-3e: if the archive was damaged by an interrupted write, fall back to the
 	// copy written after the last successful save.
 	pfile_repair_save_if_needed(gSaveNumber);
+
+	// ed-3e: nothing from the previous game (mercenary entity, panels, hired state) may
+	// survive into the save that is about to be loaded.
+	ResetMercenarySession();
 	LogInfo("ed-3e: LoadGame start (slot {})", gSaveNumber);
 	FreeGameMem();
 

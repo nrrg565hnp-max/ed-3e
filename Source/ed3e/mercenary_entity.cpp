@@ -23,6 +23,7 @@
 
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_panel.hpp"
 #include "engine/animationinfo.h"
 #include "engine/path.h"
 #include "engine/random.hpp"
@@ -402,6 +403,13 @@ Player &GetMercenaryPlayer()
 Displacement GetMercenaryDrawOffset()
 {
 	return {};
+}
+
+void ResetMercenarySession()
+{
+	CloseMercenaryPanels();
+	RemoveMercenaryEntity();
+	ResetMercenaryState();
 }
 
 void RemoveMercenaryEntity()

@@ -22,6 +22,7 @@
 #endif
 
 #include "control/control.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "controls/input.h"
 #include "engine/clx_sprite.hpp"
 #include "engine/dx.h"
@@ -325,6 +326,8 @@ void DoLoad(interface_mode uMsg)
 		if (loadResult.has_value()) IncProgress(2);
 		break;
 	case WM_DIABNEWGAME:
+		// ed-3e: a new game starts without the mercenary of the previous one.
+		ResetMercenarySession();
 		myPlayer.pOriginalCathedral = !gbIsHellfire;
 		IncProgress();
 		FreeGameMem();

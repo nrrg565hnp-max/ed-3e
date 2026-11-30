@@ -21,6 +21,14 @@ Displacement GetMercenaryDrawOffset();
  */
 void UpdateMercenaryEntity();
 
+/**
+ * @brief Forgets everything about the mercenary of the current game session.
+ *
+ * Called when the game is left and before another save is loaded: the entity, the
+ * open panels and the hired state must never leak into the next save.
+ */
+void ResetMercenarySession();
+
 /** @brief Removes the entity from the current level (death, new game, ...). */
 void RemoveMercenaryEntity();
 

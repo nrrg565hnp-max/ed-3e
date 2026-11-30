@@ -983,6 +983,9 @@ void RunGameLoop(interface_mode uMsg)
 	// ed-3e: always persist the character and the quest progress when leaving.
 	pfile_write_hero(/*writeGameData=*/true);
 	sfile_write_stash();
+	// ed-3e: the mercenary panels and entity belong to this game, not to the menu.
+	CloseMercenaryPanels();
+	RemoveMercenaryEntity();
 
 	PaletteFadeOut(8);
 	NewCursor(CURSOR_NONE);
