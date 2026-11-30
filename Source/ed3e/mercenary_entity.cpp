@@ -329,16 +329,26 @@ bool StepAside()
 	return false;
 }
 
-/** @brief Nearest living monster within the search range, or nullptr. */
+/**
+ * @brief Nearest monster the mercenary should engage, or nullptr.
+ *
+ * ed-3e: the mercenary only engages what the player can actually see, i.e. monsters
+ * inside the player's light radius. Picking targets from a fixed 10 tile radius made it
+ * run off at things the player never saw.
+ */
 Monster *FindMercenaryTarget()
 {
 	const Point mercTile = MercenaryPlayer.position.tile;
+	const Point playerTile = MyPlayer->position.tile;
+	const int range = std::clamp<int>(MyPlayer->_pLightRad, 4, FindRange);
 	Monster *best = nullptr;
-	int bestDistance = FindRange + 1;
+	int bestDistance = range + 1;
 
 	for (unsigned i = 0; i < ActiveMonsterCount; i++) {
 		Monster &monster = Monsters[ActiveMonsters[i]];
 		if (monster.isInvalid || monster.hitPoints <= 0)
+			continue;
+		if (playerTile.WalkingDistance(monster.position.tile) > range)
 			continue;
 		const int distance = mercTile.WalkingDistance(monster.position.tile);
 		if (distance < bestDistance) {
