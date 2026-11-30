@@ -100,22 +100,28 @@ bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot)
 MercenaryStats ComputeMercenaryStats()
 {
 	const MercenaryClass cls = MercenaryStateData.activeClass;
-	const int level = std::max<int>(1, ActiveMercenaryProfile().level);
-	const auto &attributes = GetClassAttributes(
-	    cls == MercenaryClass::Warrior ? HeroClass::Warrior : cls == MercenaryClass::Rogue ? HeroClass::Rogue : HeroClass::Sorcerer);
-	const auto &combat = GetPlayerCombatDataForClass(
-	    cls == MercenaryClass::Warrior ? HeroClass::Warrior : cls == MercenaryClass::Rogue ? HeroClass::Rogue : HeroClass::Sorcerer);
+	const HeroClass heroClass = HeroClassFor(cls);
+	const ClassAttributes &attributes = GetClassAttributes(heroClass);
+	const PlayerCombatData &combat = GetPlayerCombatDataForClass(heroClass);
+	const MercenaryAttributes base = GetMercenaryAttributes(cls);
+	const int level = MercenaryLevel();
 
 	MercenaryStats stats;
-	const int baseHitPoints = cls == MercenaryClass::Warrior ? 35 : cls == MercenaryClass::Rogue ? 30 : 25;
-	const int hitPointsPerLevel = cls == MercenaryClass::Warrior ? 9 : cls == MercenaryClass::Rogue ? 8 : 7;
-	stats.maxHitPoints = baseHitPoints + hitPointsPerLevel * (level - 1);
-	stats.toHit = (cls == MercenaryClass::Rogue ? combat.baseRangedToHit : combat.baseMeleeToHit) + 5 * (level - 1);
+	// ed-3e: the mercenary is exactly as strong as a player of its class and level who
+	// never spent an attribute point. The base attributes are therefore the class'
+	// starting attributes, and the life follows the engine's own formula
+	// (Player::calculateBaseLife()), which already scales with the level.
+	const auto baseLife = attributes.adjLife + attributes.lvlLife * level + attributes.chrLife * base.vitality;
+	stats.maxHitPoints = static_cast<int>(baseLife.raw()) >> Fixed10_6::FractionalBitsV;
+	// Chance to hit, the same formula a player of that class has (Player::GetMeleeToHit() /
+	// GetRangedToHit()), item bonuses are added below.
+	stats.toHit = cls == MercenaryClass::Rogue
+	    ? combat.baseRangedToHit + level + base.dexterity
+	    : combat.baseMeleeToHit + level + base.dexterity / 2;
 	stats.armor = 0;
 	stats.fireResistance = 0;
 	stats.lightningResistance = 0;
 	stats.magicResistance = 0;
-	(void)attributes;
 
 	// Equipment bonuses.
 	for (const Item &item : ActiveProfile().equipment) {
@@ -149,28 +155,59 @@ MercenaryStats ComputeMercenaryStats()
 		}
 	}
 
+	// Strength/dexterity damage bonus, the same formula a player of that class uses
+	// (Player::CalcPlrDamageMod()).
+	const int damageMod = cls == MercenaryClass::Rogue
+	    ? level * (base.strength + base.dexterity) / 200
+	    : level * base.strength / 100;
+	stats.minDamage += damageMod;
+	stats.maxDamage += damageMod;
+
 	return stats;
 }
 
-void MercenaryGainExperience(int monsterLevel, uint32_t experience)
+int MercenaryLevel()
+{
+	if (MyPlayer == nullptr)
+		return 1;
+	return std::max<int>(1, MyPlayer->getCharacterLevel());
+}
+
+MercenaryAttributes GetMercenaryAttributes(MercenaryClass cls)
+{
+	const ClassAttributes &attributes = GetClassAttributes(HeroClassFor(cls));
+	return {
+		.strength = attributes.baseStr,
+		.magic = attributes.baseMag,
+		.dexterity = attributes.baseDex,
+		.vitality = attributes.baseVit,
+	};
+}
+
+MercenaryAttributes GetActiveMercenaryAttributes()
+{
+	return GetMercenaryAttributes(MercenaryStateData.activeClass);
+}
+
+void SyncMercenaryLevel()
 {
 	if (!MercenaryStateData.hired)
 		return;
 
 	MercenaryProfile &profile = ActiveMercenaryProfile();
-	if (profile.level >= MaxMercenaryLevel)
+	const int level = MercenaryLevel();
+	const int maxHitPoints = ComputeMercenaryStats().maxHitPoints;
+
+	if (profile.level != level) {
+		// The player leveled up, so the mercenary did too: the higher maximum also
+		// restores the mercenary to full health.
+		profile.level = static_cast<uint8_t>(level);
+		profile.hitPoints = maxHitPoints;
 		return;
-
-	const uint32_t gained = static_cast<uint32_t>(std::clamp<double>(static_cast<double>(experience) * (1.0 + static_cast<double>(monsterLevel) / 10.0), 0, static_cast<double>(std::numeric_limits<uint32_t>::max())));
-	profile.experience += gained;
-
-	while (profile.level < MaxMercenaryLevel && profile.experience >= GetNextExperienceThresholdForLevel(static_cast<unsigned>(profile.level + 1))) {
-		profile.level++;
-		profile.hitPoints = ComputeMercenaryStats().maxHitPoints;
 	}
 
-	if (profile.hitPoints <= 0)
-		profile.hitPoints = ComputeMercenaryStats().maxHitPoints;
+	if (profile.hitPoints <= 0 || profile.hitPoints > maxHitPoints)
+		profile.hitPoints = maxHitPoints;
 }
 
 void MercenaryTakeDamage(int damage)
@@ -201,12 +238,12 @@ int HireMercenary(MercenaryClass cls)
 	if (MyPlayer->_pGold < price)
 		return 2;
 	MyPlayer->_pGold -= price;
-	if (MercenaryStateData.profiles[static_cast<int>(cls)].level == 0)
-		MercenaryStateData.profiles[static_cast<int>(cls)].level = 1;
 	MercenaryStateData.hired = true;
 	MercenaryStateData.activeClass = cls;
 	GiveStartingEquipment(cls);
 	MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
+	// ed-3e: the mercenary is always as experienced as the player.
+	profile.level = static_cast<uint8_t>(MercenaryLevel());
 	profile.hitPoints = ComputeMercenaryStats().maxHitPoints;
 	return 0;
 }

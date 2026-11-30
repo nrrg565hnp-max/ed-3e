@@ -2528,13 +2528,15 @@ void LoadMercenaryItems(LoadHelper &file, Item *items, int count)
 void SaveEd3eProgress(SaveWriter &saveWriter)
 {
 	SaveHelper file(saveWriter, "ed3e", 256 * 1024);
-	file.WriteLE<uint8_t>(3); // format version
+	file.WriteLE<uint8_t>(4); // format version
 	file.WriteLE<uint8_t>(Ed3eActiveDifficulty);
 	file.WriteLE<uint8_t>(MercenaryStateData.hired ? 1 : 0);
 	file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryStateData.activeClass));
 	for (const MercenaryProfile &profile : MercenaryStateData.profiles) {
-		file.WriteLE<uint8_t>(profile.level);
-		file.WriteLE<uint32_t>(profile.experience);
+		// ed-3e: the level is the player's level and there is no separate experience, but
+		// the two fields stay in the format so the layout never changes.
+		file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryLevel()));
+		file.WriteLE<uint32_t>(0);
 		file.WriteLE<int32_t>(profile.hitPoints);
 		SaveMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
 		SaveMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
@@ -2561,9 +2563,9 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	if (!file.IsValid())
 		return false;
 	const uint8_t formatVersion = file.NextLE<uint8_t>();
-	if (formatVersion != 1 && formatVersion != 2 && formatVersion != 3)
+	if (formatVersion != 1 && formatVersion != 2 && formatVersion != 3 && formatVersion != 4)
 		return false;
-	if (formatVersion != 3) {
+	if (formatVersion < 3) {
 		// Version 1/2 used the old (broken) mercenary item layout; drop it.
 		ResetMercenaryState();
 		return true;
@@ -2573,19 +2575,25 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	if (!Ed3eDifficultyLocked)
 		Ed3eActiveDifficulty = savedDifficulty >= Ed3eDifficultyCount ? 0 : savedDifficulty;
 
-	if (formatVersion >= 3) {
-		MercenaryStateData.hired = file.NextLE<uint8_t>() != 0;
-		const uint8_t cls = file.NextLE<uint8_t>();
-		MercenaryStateData.activeClass = cls < NumMercenaryClasses ? static_cast<MercenaryClass>(cls) : MercenaryClass::Warrior;
-		for (MercenaryProfile &profile : MercenaryStateData.profiles) {
-			profile.level = file.NextLE<uint8_t>();
-			if (profile.level == 0)
-				profile.level = 1;
-			profile.experience = file.NextLE<uint32_t>();
-			profile.hitPoints = file.NextLE<int32_t>();
-			LoadMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
-			LoadMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
-		}
+	MercenaryStateData.hired = file.NextLE<uint8_t>() != 0;
+	const uint8_t cls = file.NextLE<uint8_t>();
+	MercenaryStateData.activeClass = cls < NumMercenaryClasses ? static_cast<MercenaryClass>(cls) : MercenaryClass::Warrior;
+	for (MercenaryProfile &profile : MercenaryStateData.profiles) {
+		// The stored level and experience are ignored: the mercenary's level is the
+		// player's level and SyncMercenaryLevel() keeps the cached value up to date.
+		profile.level = static_cast<uint8_t>(MercenaryLevel());
+		(void)file.NextLE<uint8_t>(); // level
+		(void)file.NextLE<uint32_t>(); // experience
+		profile.hitPoints = file.NextLE<int32_t>();
+		LoadMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
+		LoadMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+	}
+
+	if (formatVersion < 4) {
+		// ed-3e v3 computed the mercenary hit points with its own formula. They now follow
+		// the player's level and class, so the stored value is meaningless: start at full.
+		for (MercenaryProfile &profile : MercenaryStateData.profiles)
+			profile.hitPoints = 0;
 	}
 
 

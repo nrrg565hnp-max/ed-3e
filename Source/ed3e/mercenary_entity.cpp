@@ -467,6 +467,10 @@ void UpdateMercenaryEntity()
 		return;
 	}
 
+	// ed-3e: the mercenary levels with the player, so keep its level and hit points up
+	// to date before it acts this tick.
+	SyncMercenaryLevel();
+
 	Player &merc = MercenaryPlayer;
 	const MercenaryClass cls = MercenaryStateData.activeClass;
 

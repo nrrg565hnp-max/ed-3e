@@ -2471,14 +2471,11 @@ void AddPlrMonstExper(int lvl, unsigned exp, char pmask)
 	}
 
 	if (totplrs != 0) {
-		// ed-3e: the mercenary takes a share of the experience.
-		const bool mercShare = MercenaryStateData.hired;
-		const unsigned shares = totplrs + (mercShare ? 1 : 0);
-		const unsigned e = exp / shares;
+		// ed-3e: the mercenary levels with the player and is not tracked separately, so
+		// it does not take a share of the experience any more.
+		const unsigned e = exp / totplrs;
 		if ((pmask & (1 << MyPlayerId)) != 0)
 			MyPlayer->addExperience(e, lvl);
-		if (mercShare)
-			MercenaryGainExperience(lvl, e);
 	}
 }
 

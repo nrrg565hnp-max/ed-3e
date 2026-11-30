@@ -140,11 +140,12 @@ void DrawMercenaryStatsPanel(const Surface &out)
 
 	const MercenaryProfile &profile = ActiveMercenaryProfile();
 	const MercenaryStats stats = ComputeMercenaryStats();
+	const MercenaryAttributes base = GetActiveMercenaryAttributes();
 
 	const int x = 8;
 	const int y = 20;
 	const int width = 290;
-	const int height = 232;
+	const int height = 352;
 	FillRect(out, x, y, width, height, 0);
 
 	const TextRenderOptions labelOptions {
@@ -163,8 +164,15 @@ void DrawMercenaryStatsPanel(const Surface &out)
 	};
 
 	printLine(_("Mercenaries"), MercenaryClassName(MercenaryStateData.activeClass));
-	printLine(_("Level:"), StrCat(profile.level));
+	printLine(_("Level:"), StrCat(MercenaryLevel()));
 	printLine(_("Life:"), StrCat(profile.hitPoints, " / ", stats.maxHitPoints));
+	// ed-3e: the mercenary uses the starting attributes of its class; the level ups
+	// increase the derived values (life, damage, to hit) instead.
+	printLine(_("Strength"), StrCat(base.strength));
+	printLine(_("Magic"), StrCat(base.magic));
+	printLine(_("Dexterity"), StrCat(base.dexterity));
+	printLine(_("Vitality"), StrCat(base.vitality));
+	printLine(_("Damage"), StrCat(stats.minDamage, " - ", stats.maxDamage));
 	printLine(_("To Hit:"), StrCat(stats.toHit));
 	printLine(_("Armor:"), StrCat(stats.armor));
 	printLine(_("Fire:"), StrCat(stats.fireResistance));

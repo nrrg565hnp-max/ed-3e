@@ -21,8 +21,8 @@ constexpr int MercenaryInventoryCells = 40;
 
 /** @brief Persistent state of one mercenary class (equipment is never shared between classes). */
 struct MercenaryProfile {
+	/** @brief Cached level, always the player's level (see MercenaryLevel()). */
 	uint8_t level = 1;
-	uint32_t experience = 0;
 	/** @brief Current hit points (the maximum is derived from level, class and gear). */
 	int32_t hitPoints = 0;
 	Item equipment[MercenaryEquipSlots] = {};
@@ -46,8 +46,34 @@ inline MercenaryProfile &ActiveMercenaryProfile()
 /** @brief Reset everything to "no mercenary hired" (used for new games and old saves). */
 void ResetMercenaryState();
 
-/** @brief Maximum mercenary level, same as the player cap. */
-constexpr int MaxMercenaryLevel = 50;
+/**
+ * @brief The mercenary's level.
+ *
+ * ed-3e: a hired mercenary is exactly as experienced as the player, so its level is
+ * always the player's character level. Experience is not tracked separately.
+ */
+int MercenaryLevel();
+
+/** @brief The class' starting attributes, which the mercenary uses unchanged. */
+struct MercenaryAttributes {
+	int strength = 0;
+	int magic = 0;
+	int dexterity = 0;
+	int vitality = 0;
+};
+
+/** @brief Starting attributes of the given class, i.e. what a level 1 player of it has. */
+MercenaryAttributes GetMercenaryAttributes(MercenaryClass cls);
+/** @brief Starting attributes of the hired mercenary's class. */
+MercenaryAttributes GetActiveMercenaryAttributes();
+
+/**
+ * @brief Keeps the cached level and the hit points in sync with the player's level.
+ *
+ * Called from the game logic every tick; level ups raise the maximum hit points and
+ * restore the mercenary to full health.
+ */
+void SyncMercenaryLevel();
 
 /** @brief Derived combat stats of the hired mercenary (items will add to these later). */
 struct MercenaryStats {
@@ -74,7 +100,6 @@ MercenaryStats ComputeMercenaryStats();
  * equipment and backpack are kept for the next hire.
  */
 void MercenaryTakeDamage(int damage);
-void MercenaryGainExperience(int monsterLevel, uint32_t experience);
 
 /** @brief Gold price for hiring: the player's character level * 500. */
 int MercenaryHirePrice();
