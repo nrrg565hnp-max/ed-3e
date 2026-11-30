@@ -612,7 +612,14 @@ void InitGameInfo()
 	sgGameInitInfo.versionMinor = PROJECT_VERSION_MINOR;
 	sgGameInitInfo.versionPatch = PROJECT_VERSION_PATCH;
 	const Options &options = GetOptions();
-	sgGameInitInfo.nTickRate = *options.Gameplay.tickRate;
+	// ed-3e: the game speed is a fixed standard of 20 ticks per second (walking speed).
+	// Running is a separate feature of the walk animation, so it never depends on this.
+	sgGameInitInfo.nTickRate = 20;
+	if (*GetOptions().Gameplay.tickRate != 20) {
+		// Normalize the (invisible) speed option so an old value from the removed
+		// multiplayer speed dialog can not leak into the options file any more.
+		GetOptions().Gameplay.tickRate.SetValue(20);
+	}
 	// ed-3e: running is always available (the player toggles it with Alt).
 	sgGameInitInfo.bRunInTown = 1;
 	sgGameInitInfo.bTheoQuest = *options.Gameplay.theoQuest ? 1 : 0;
