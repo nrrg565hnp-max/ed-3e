@@ -684,7 +684,12 @@ void selgame_Password_Select(size_t /*value*/)
 	}
 
 	m_game_data->nDifficulty = nDifficulty;
-	m_game_data->nTickRate = nTickRate;
+	// ed-3e: the game speed dialog is gone, so `nTickRate` is never filled in by the old
+	// selection code any more. Using it made the host create a game with a tick rate of
+	// 0, which crashed with a division by zero in NetInit() (1000 / nTickRate).
+	m_game_data->nTickRate = *GetOptions().Gameplay.tickRate;
+	if (m_game_data->nTickRate == 0)
+		m_game_data->nTickRate = 20;
 	m_game_data->bRunInTown = *GetOptions().Gameplay.runInTown ? 1 : 0;
 	m_game_data->bTheoQuest = *GetOptions().Gameplay.theoQuest ? 1 : 0;
 	m_game_data->bCowQuest = *GetOptions().Gameplay.cowQuest ? 1 : 0;

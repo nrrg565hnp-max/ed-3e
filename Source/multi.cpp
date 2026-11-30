@@ -885,6 +885,10 @@ bool NetInit(bool bSinglePlayer)
 		gbSelectProvider = false;
 	}
 	xoshiro128plusplus gameGenerator(sgGameInitInfo.gameSeed);
+	// Never divide by zero: a game template from a broken host (or from the old speed
+	// dialog, which could leave the value at 0) must not crash the client.
+	if (sgGameInitInfo.nTickRate == 0)
+		sgGameInitInfo.nTickRate = 20;
 	gnTickDelay = 1000 / sgGameInitInfo.nTickRate;
 
 	for (int i = 0; i < NUMLEVELS; i++) {
