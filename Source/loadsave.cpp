@@ -2738,8 +2738,14 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 
 	// ed-3e: the dungeon is not part of the save any more. Generate a fresh world
 	// and always start in town. Quest progress is restored afterwards.
-	for (uint8_t i = 0; i < giNumberOfLevels; i++)
+	// LevelSeeds hold the per-level RNG state the dungeon generator restores to
+	// rebuild a layout it already built once (see GenerateLevel). Keeping the values
+	// of the previous session would therefore rebuild the very same dungeon on every
+	// session, no matter how fresh DungeonSeeds is, so they have to go as well.
+	for (uint8_t i = 0; i < giNumberOfLevels; i++) {
 		DungeonSeeds[i] = GenerateSeed();
+		LevelSeeds[i] = std::nullopt;
+	}
 	gbIsHellfireSaveGame = gbIsHellfire;
 	SetupLocalPositionsForLoad();
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
