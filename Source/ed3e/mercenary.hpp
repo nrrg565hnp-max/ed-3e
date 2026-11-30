@@ -92,6 +92,12 @@ bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot);
 
 MercenaryStats ComputeMercenaryStats();
 
+/** @brief Current hit points of the hired mercenary (0 when none is hired). */
+int MercenaryHitPoints();
+
+/** @brief Armor class of the hired mercenary, monsters use it for their chance to hit. */
+int MercenaryArmorClass();
+
 /**
  * @brief Applies damage to the hired mercenary.
  *

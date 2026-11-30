@@ -38,6 +38,8 @@
 #include "dead.h"
 #include "diablo.h"
 #include "ed3e/ending.hpp"
+#include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "dvlnet/leaveinfo.hpp"
 #include "effects.h"
 #include "engine/animationinfo.h"
@@ -697,8 +699,29 @@ void UpdateEnemy(Monster &monster)
 			    || ((sameroom || !bestsameroom) && dist < bestDist)
 			    || (menemy == -1)) {
 				monster.flags &= ~MFLAG_TARGETS_MONSTER;
+				monster.flags &= ~MFLAG_TARGETS_MERCENARY;
 				menemy = static_cast<int>(pnum);
 				target = player.position.future;
+				bestDist = dist;
+				bestsameroom = sameroom;
+			}
+		}
+		if (IsMercenaryFighting()) {
+			// ed-3e: monsters also fight the hired mercenary. It is not a player slot, so
+			// it is tracked with MFLAG_TARGETS_MERCENARY and a placeholder enemy index.
+			// Only monsters close to the mercenary pick it, otherwise it would steal the
+			// aggro of the whole level just by standing next to the player.
+			constexpr int MercenaryAggroRange = 12;
+			const Player &merc = GetMercenaryPlayer();
+			const bool sameroom = (dTransVal[position.x][position.y] == dTransVal[merc.position.tile.x][merc.position.tile.y]);
+			const int dist = position.WalkingDistance(merc.position.tile);
+			if (dist <= MercenaryAggroRange
+			    && ((sameroom && !bestsameroom)
+			        || ((sameroom || !bestsameroom) && dist < bestDist))) {
+				monster.flags &= ~MFLAG_TARGETS_MONSTER;
+				monster.flags |= MFLAG_TARGETS_MERCENARY;
+				menemy = MercenaryEnemyId;
+				target = merc.position.future;
 				bestDist = dist;
 				bestsameroom = sameroom;
 			}
@@ -733,6 +756,7 @@ void UpdateEnemy(Monster &monster)
 		    || ((sameroom || !bestsameroom) && dist < bestDist)
 		    || (menemy == -1)) {
 			monster.flags |= MFLAG_TARGETS_MONSTER;
+			monster.flags &= ~MFLAG_TARGETS_MERCENARY;
 			menemy = static_cast<int>(monsterId);
 			target = otherMonster.position.future;
 			bestDist = dist;
@@ -741,7 +765,7 @@ void UpdateEnemy(Monster &monster)
 	}
 	if (menemy != -1) {
 		monster.flags &= ~MFLAG_NO_ENEMY;
-		monster.enemy = menemy;
+		monster.enemy = static_cast<uint8_t>(menemy);
 		monster.enemyPosition = target;
 	} else {
 		monster.flags |= MFLAG_NO_ENEMY;
@@ -1261,10 +1285,57 @@ void MonsterAttackPlayer(Monster &monster, Player &player, int hit, int minDam, 
 	}
 }
 
+/**
+ * @brief A monster hits the hired mercenary.
+ *
+ * The mercenary is not a player slot, so it can not go through MonsterAttackPlayer().
+ * The flow is the same though: chance to hit against the mercenary armor, then the
+ * damage goes to the mercenary hit points and the entity plays its hit reaction.
+ */
+void MonsterAttackMercenary(Monster &monster, int hit, int minDam, int maxDam)
+{
+	if (!IsMercenaryFighting())
+		return;
+
+	const Player &merc = GetMercenaryPlayer();
+	if (monster.position.tile.WalkingDistance(merc.position.tile) >= 2)
+		return;
+
+	int hper = GenerateRnd(100);
+	hit += 2 * (monster.level(sgGameInitInfo.nDifficulty) - MercenaryLevel()) + 30 - MercenaryArmorClass();
+	hit = std::max(hit, GetMinHit());
+	if (hper >= hit)
+		return;
+
+	const int damage = std::max(1, RandomIntBetween(minDam, maxDam));
+	MercenaryTakeDamage(damage);
+	StartMercenaryGotHit(monster.position.tile);
+}
+
+bool MercenaryMissileHitInternal(Monster &monster, int minDam, int maxDam)
+{
+	if (!IsMercenaryFighting())
+		return false;
+
+	int hper = GenerateRnd(100);
+	int hit = monster.toHit(sgGameInitInfo.nDifficulty);
+	hit += 2 * (monster.level(sgGameInitInfo.nDifficulty) - MercenaryLevel()) + 30 - MercenaryArmorClass();
+	hit = std::max(hit, GetMinHit());
+	if (hper >= hit)
+		return false;
+
+	const int damage = std::max(1, RandomIntBetween(minDam, maxDam));
+	MercenaryTakeDamage(damage);
+	StartMercenaryGotHit(monster.position.tile);
+	return true;
+}
+
 void MonsterAttackEnemy(Monster &monster, int hit, int minDam, int maxDam)
 {
 	if ((monster.flags & MFLAG_NO_ENEMY) == 0) {
-		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
+		if ((monster.flags & MFLAG_TARGETS_MERCENARY) != 0)
+			MonsterAttackMercenary(monster, hit, minDam, maxDam);
+		else if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
 			MonsterAttackMonster(monster, Monsters[monster.enemy], hit, minDam, maxDam);
 		else
 			MonsterAttackPlayer(monster, Players[monster.enemy], hit, minDam, maxDam);
@@ -2547,10 +2618,13 @@ void SneakAi(Monster &monster)
 	}
 	Direction md = GetMonsterDirection(monster);
 	if (monster.goal == MonsterGoal::Retreat && (monster.flags & MFLAG_NO_ENEMY) == 0) {
-		if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
+		if ((monster.flags & MFLAG_TARGETS_MERCENARY) != 0) {
+			md = GetDirection(monster.position.tile, GetMercenaryPlayer().position.last);
+		} else if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0) {
 			md = GetDirection(monster.position.tile, Monsters[monster.enemy].position.tile);
-		else
+		} else {
 			md = GetDirection(monster.position.tile, Players[monster.enemy].position.last);
+		}
 		md = Opposite(md);
 		if (monster.type().type == MT_UNSEEN) {
 			md = PickRandomlyAmong({ Right(md), Left(md) });
@@ -3292,6 +3366,11 @@ bool PosOkMovingMissile(Point position)
 }
 
 } // namespace
+
+bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam)
+{
+	return MercenaryMissileHitInternal(monster, minDam, maxDam);
+}
 
 std::expected<size_t, std::string> AddMonsterType(_monster_id type, placeflag placeflag)
 {
@@ -4260,7 +4339,9 @@ void RemoveEnemyReferences(const Player &player)
 	const size_t playerId = player.getId();
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
 		Monster &activeMonster = Monsters[ActiveMonsters[i]];
-		if ((activeMonster.flags & MFLAG_TARGETS_MONSTER) == 0 && activeMonster.enemy == playerId) {
+		if ((activeMonster.flags & MFLAG_TARGETS_MONSTER) == 0
+		    && (activeMonster.flags & MFLAG_TARGETS_MERCENARY) == 0
+		    && activeMonster.enemy == playerId) {
 			activeMonster.flags |= MFLAG_NO_ENEMY;
 		}
 	}
@@ -4308,7 +4389,19 @@ void ProcessMonsters()
 		}
 
 		if ((monster.flags & MFLAG_NO_ENEMY) == 0) {
-			if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0) {
+			if ((monster.flags & MFLAG_TARGETS_MERCENARY) != 0) {
+				// ed-3e: the mercenary has no player slot, so its position comes from the
+				// entity. It may be gone (death, level change), then the target is dropped.
+				if (IsMercenaryFighting()) {
+					monster.enemyPosition = GetMercenaryPlayer().position.future;
+					if (isMonsterVisible) {
+						monster.position.last = monster.enemyPosition;
+					}
+				} else {
+					monster.flags &= ~MFLAG_TARGETS_MERCENARY;
+					monster.flags |= MFLAG_NO_ENEMY;
+				}
+			} else if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0) {
 				assert(monster.enemy >= 0 && monster.enemy < MaxMonsters);
 				monster.position.last = Monsters[monster.enemy].position.future;
 				monster.enemyPosition = monster.position.last;
@@ -4863,6 +4956,11 @@ bool CanTalkToMonst(const Monster &monster)
 
 uint8_t encode_enemy(Monster &monster)
 {
+	if ((monster.flags & MFLAG_TARGETS_MERCENARY) != 0) {
+		// ed-3e: a mercenary target has no local equivalent on a guest, which only mirrors
+		// the host's mercenary, so it is encoded as a dedicated "not for you" value.
+		return MaxMonsters + MaxPlayers;
+	}
 	if ((monster.flags & MFLAG_TARGETS_MONSTER) != 0)
 		return monster.enemy;
 
@@ -4871,6 +4969,20 @@ uint8_t encode_enemy(Monster &monster)
 
 void decode_enemy(Monster &monster, uint8_t enemyId)
 {
+	if (enemyId == MaxMonsters + MaxPlayers) {
+		monster.flags &= ~MFLAG_TARGETS_MONSTER;
+		if (IsMercenaryFighting()) {
+			monster.flags |= MFLAG_TARGETS_MERCENARY;
+			monster.enemy = MercenaryEnemyId;
+			monster.enemyPosition = GetMercenaryPlayer().position.future;
+		} else {
+			monster.flags &= ~MFLAG_TARGETS_MERCENARY;
+			monster.flags |= MFLAG_NO_ENEMY;
+		}
+		return;
+	}
+
+	monster.flags &= ~MFLAG_TARGETS_MERCENARY;
 	if (enemyId >= MaxMonsters) {
 		enemyId -= MaxMonsters;
 		monster.flags &= ~MFLAG_TARGETS_MONSTER;

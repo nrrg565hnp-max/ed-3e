@@ -26,6 +26,7 @@
 #include "cursor.h"
 #include "dead.h"
 #include "diablo.h"
+#include "ed3e/mercenary_entity.hpp"
 #include "effects.h"
 #include "engine/clx_sprite.hpp"
 #include "engine/direction.hpp"
@@ -531,6 +532,15 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 		} else if (!dontDeleteOnCollision) {
 			missile.duration = 0;
 		}
+		missile._miHitFlag = true;
+	}
+
+	// ed-3e: the mercenary is not a player slot, so monster missiles have to check it
+	// separately. A hit consumes the missile exactly like a player hit.
+	if (!isPlayerHit && missile._micaster == TARGET_PLAYERS && !missile.IsTrap() && IsMercenaryAt(position)
+	    && MercenaryMissileHit(Monsters[missile._misource], minDamage, maxDamage)) {
+		if (!dontDeleteOnCollision)
+			missile.duration = 0;
 		missile._miHitFlag = true;
 	}
 

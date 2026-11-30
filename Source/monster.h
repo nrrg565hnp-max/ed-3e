@@ -39,6 +39,9 @@ struct Player;
 constexpr size_t MaxMonsters = 200;
 constexpr size_t MaxLvlMTypes = 24;
 
+/** Team slots of a game, mirrors MAX_PLRS in multi.h (which monster.h must not include). */
+constexpr uint8_t MaxPlayers = 4;
+
 enum monster_flag : uint16_t {
 	// clang-format off
 	MFLAG_HIDDEN          = 1 << 0,
@@ -53,8 +56,18 @@ enum monster_flag : uint16_t {
 	MFLAG_NO_ENEMY        = 1 << 10,
 	MFLAG_BERSERK         = 1 << 11,
 	MFLAG_NOLIFESTEAL     = 1 << 12,
+	/** ed-3e: the enemy is the hired mercenary, which has no player slot. */
+	MFLAG_TARGETS_MERCENARY = 1 << 13,
 	// clang-format on
 };
+
+/**
+ * @brief Value stored in Monster::enemy while MFLAG_TARGETS_MERCENARY is set.
+ *
+ * The mercenary is not part of Players[], so the index is only a placeholder; every
+ * place that reads Monster::enemy has to check the flag first.
+ */
+constexpr uint8_t MercenaryEnemyId = MaxPlayers;
 
 /** Indexes from UniqueMonstersData array for special unique monsters (usually quest related) */
 enum class UniqueMonsterType : uint8_t {
@@ -537,6 +550,11 @@ void M_ClearSquares(const Monster &monster);
 void M_GetKnockback(Monster &monster, WorldTilePosition attackerStartPos);
 void M_StartHit(Monster &monster, int dam);
 void M_StartHit(Monster &monster, const Player &player, int dam);
+/**
+ * @brief ed-3e: a monster missile reached the hired mercenary.
+ * @return true when the mercenary was hit (the missile is then consumed).
+ */
+bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam);
 void StartMonsterDeath(Monster &monster, const Player &player, bool sendmsg);
 void MonsterDeath(Monster &monster, Direction md, bool sendmsg);
 void KillGolem(Monster &golem);

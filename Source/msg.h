@@ -416,6 +416,10 @@ enum _cmd_id : uint8_t {
 	//
 	// body (TCmdSpawnMonster)
 	CMD_SPAWNMONSTER,
+	// ed-3e: state of the host's hired mercenary.
+	//
+	// body (TCmdEd3eMerc)
+	CMD_ED3E_MERC,
 	// Fake command; set current player for succeeding mega pkt buffer messages.
 	//
 	// body (TFakeCmdPlr)
@@ -523,6 +527,19 @@ struct TCmdQuest {
 	uint8_t qvar1;
 	uint8_t qvar2;
 	int16_t qmsg;
+};
+
+/**
+ * @brief ed-3e: the mercenary of the game host, sent to the guests.
+ *
+ * Only the host owns a mercenary in a multiplayer game, so this is host -> guest. The
+ * guests need it to render the mercenary next to the host's character.
+ */
+struct TCmdEd3eMerc {
+	_cmd_id bCmd;
+	uint8_t hired;     ///< 1 while the host has a mercenary
+	uint8_t mercClass; ///< MercenaryClass of the hired mercenary
+	uint16_t wHitPoints;
 };
 
 struct TItemDef {

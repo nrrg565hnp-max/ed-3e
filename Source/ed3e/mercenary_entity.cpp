@@ -24,15 +24,21 @@
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "effects.h"
+#include "encrypt.h"
 #include "engine/animationinfo.h"
 #include "engine/path.h"
 #include "engine/random.hpp"
+#include "engine/sound.h"
 #include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
 #include "monster.h"
+#include "msg.h"
+#include "multi.h"
 #include "player.h"
 #include "tables/playerdat.hpp"
+#include "utils/endian_swap.hpp"
 #include "utils/fixed_point.hpp"
 #include "utils/log.hpp"
 
@@ -50,9 +56,28 @@ constexpr int TeleportDistance = 12;
 /** @brief Game ticks without a possible step before giving up on pathing. */
 constexpr int StuckTickLimit = 60;
 
-int AttackCooldown = 0;
 int StuckTicks = 0;
 int PathCooldown = 0;
+/** @brief Game ticks the mercenary keeps playing the "got hit" animation. */
+int HitRecoveryTicks = 0;
+/** @brief Monster the running attack animation is aimed at (-1 when none). */
+int AttackTargetIndex = -1;
+/**
+ * @brief The player the entity follows.
+ *
+ * The local player in single player and on the host, the host's character for the copy
+ * a guest renders (guests do not own a mercenary of their own during a multiplayer game).
+ */
+const Player *FollowingPlayer = nullptr;
+/** @brief The host's mercenary as reported over the network, used by guests. */
+struct RemoteMercenaryState {
+	bool valid = false;
+	MercenaryClass cls = MercenaryClass::Warrior;
+	int hitPoints = 0;
+};
+RemoteMercenaryState RemoteMercenary;
+/** @brief Ticks until the host sends the mercenary state again. */
+int MercenarySyncCooldown = 0;
 int8_t MercenaryPath[MaxPathLengthMonsters];
 
 /** @brief Path to the current destination, consumed one tile at a time. */
@@ -151,7 +176,7 @@ bool MercenaryCanStandOn(Point position)
 {
 	if (position.x < 0 || position.y < 0 || position.x >= MAXDUNX || position.y >= MAXDUNY)
 		return false;
-	return PosOkPlayer(*MyPlayer, position);
+	return PosOkPlayer(*FollowingPlayer, position);
 }
 
 /** @brief Puts the mercenary in the standing animation without touching player slot state. */
@@ -169,7 +194,7 @@ void Stand(Direction dir)
 void PlaceNearPlayer()
 {
 	Player &merc = MercenaryPlayer;
-	const Point base = MyPlayer->position.tile;
+	const Point base = FollowingPlayer->position.tile;
 
 	static const Displacement Offsets[] = {
 		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }
@@ -253,7 +278,7 @@ bool StartStepToward(Point destination)
 	}
 
 	const Direction firstDir = DirectionForWalkStep(MercenaryPath[0]);
-	if (MercenaryPlayer.position.tile + DeltaForDirection(firstDir) == MyPlayer->position.tile) {
+	if (MercenaryPlayer.position.tile + DeltaForDirection(firstDir) == FollowingPlayer->position.tile) {
 		// The player stands on the next tile; there is nowhere left to walk to.
 		ResetPathCache();
 		return false;
@@ -299,7 +324,7 @@ bool StartStepToward(Point destination)
 void HandleBlockedMovement(Point destination)
 {
 	const Point mercTile = MercenaryPlayer.position.tile;
-	if (mercTile.WalkingDistance(MyPlayer->position.tile) > TeleportDistance
+	if (mercTile.WalkingDistance(FollowingPlayer->position.tile) > TeleportDistance
 	    || mercTile.WalkingDistance(destination) > TeleportDistance) {
 		PlaceNearPlayer();
 		return;
@@ -373,15 +398,6 @@ Monster *FindMercenaryTarget()
 	return best;
 }
 
-int AttackCooldownForClass(MercenaryClass cls)
-{
-	switch (cls) {
-	case MercenaryClass::Sorcerer:
-		return 100; // five seconds
-	default:
-		return 20; // one second
-	}
-}
 
 int AttackRangeForClass(MercenaryClass cls)
 {
@@ -403,6 +419,54 @@ int AttackDamageForClass(MercenaryClass cls)
 	if (stats.maxDamage <= stats.minDamage)
 		return std::max(1, stats.minDamage);
 	return stats.minDamage + GenerateRnd(stats.maxDamage - stats.minDamage + 1);
+}
+
+bool IsAttacking()
+{
+	return MercenaryPlayer._pmode == PM_ATTACK || MercenaryPlayer._pmode == PM_RATTACK;
+}
+
+void MercenaryAttack(Monster &target, MercenaryClass cls);
+
+/**
+ * @brief Starts the attack animation towards the target.
+ *
+ * The mercenary attacks like a player: the swing animation drives the attack, the
+ * damage is applied on its action frame (DoAttack() does the same for the player) and
+ * the tile change/stand is done when the animation ends. There is no invisible instant
+ * hit on a timer.
+ */
+void StartAttackAnimation(Monster &target)
+{
+	Player &merc = MercenaryPlayer;
+	const Direction dir = DirectionToward(merc.position.tile, target.position.tile);
+	merc._pdir = dir;
+	merc.position.future = merc.position.tile;
+	merc.position.temp = merc.position.tile;
+	NewPlrAnim(merc, player_graphic::Attack, dir, AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pAFNum);
+	merc._pmode = PM_ATTACK;
+	AttackTargetIndex = static_cast<int>(target.getId());
+}
+
+/** @brief Advances the attack animation and lands the blow on its action frame. */
+void TickAttack(MercenaryClass cls)
+{
+	Player &merc = MercenaryPlayer;
+	if (merc.AnimInfo.currentFrame == merc._pAFNum - 2)
+		PlaySfxLoc(SfxID::Swing, merc.position.tile);
+
+	if (merc.AnimInfo.currentFrame == merc._pAFNum - 1 && AttackTargetIndex >= 0) {
+		const int index = AttackTargetIndex;
+		AttackTargetIndex = -1;
+		Monster &target = Monsters[static_cast<size_t>(index)];
+		if (!target.isInvalid && target.hitPoints > 0
+		    && merc.position.tile.WalkingDistance(target.position.tile) <= AttackRangeForClass(cls)) {
+			MercenaryAttack(target, cls);
+		}
+	}
+
+	if (merc.AnimInfo.isLastFrame())
+		Stand(merc._pdir);
 }
 
 void MercenaryAttack(Monster &target, MercenaryClass cls)
@@ -436,9 +500,73 @@ bool IsMercenarySpawned()
 	return MercenarySpawned;
 }
 
+bool IsMercenaryFighting()
+{
+	if (!MercenaryStateData.hired || !MercenarySpawned)
+		return false;
+	// In multiplayer the mercenary belongs to the host; guests only mirror it.
+	if (gbIsMultiplayer && MyPlayerId != 0)
+		return false;
+	return true;
+}
+
+void SetRemoteMercenaryState(bool hired, MercenaryClass cls, int hitPoints)
+{
+	if (gbIsMultiplayer && MyPlayerId == 0)
+		return; // the host owns the mercenary, it never takes orders from a guest
+
+	RemoteMercenary.valid = hired;
+	RemoteMercenary.cls = cls;
+	RemoteMercenary.hitPoints = hitPoints;
+	if (!hired)
+		MercenarySpawned = false;
+}
+
+void SendMercenaryStateToGuests()
+{
+	// Repeated every couple of seconds so players that join late get the state as well.
+	if (MercenarySyncCooldown > 0) {
+		MercenarySyncCooldown--;
+		return;
+	}
+	MercenarySyncCooldown = 40;
+
+	TCmdEd3eMerc cmd;
+	cmd.bCmd = CMD_ED3E_MERC;
+	cmd.hired = MercenaryStateData.hired ? 1 : 0;
+	cmd.mercClass = static_cast<uint8_t>(MercenaryStateData.activeClass);
+	cmd.wHitPoints = Swap16LE(static_cast<uint16_t>(std::clamp(MercenaryHitPoints(), 0, 0xFFFF)));
+	NetSendHiPri(MyPlayerId, reinterpret_cast<std::byte *>(&cmd), sizeof(cmd));
+}
+
 Player &GetMercenaryPlayer()
 {
 	return MercenaryPlayer;
+}
+
+void StartMercenaryGotHit(Point attacker)
+{
+	if (!MercenarySpawned)
+		return;
+
+	Player &merc = MercenaryPlayer;
+	const Direction dir = DirectionToward(merc.position.tile, attacker);
+	merc._pdir = dir;
+	merc._pmode = PM_GOTHIT;
+	merc.position.future = merc.position.tile;
+	merc.position.temp = merc.position.tile;
+	NewPlrAnim(merc, player_graphic::Hit, dir);
+	// Hold the animation for a moment instead of walking on in the same tick.
+	HitRecoveryTicks = 6;
+	AttackTargetIndex = -1;
+}
+
+bool IsMercenaryAt(Point position)
+{
+	if (!IsMercenaryFighting())
+		return false;
+	const Player &merc = MercenaryPlayer;
+	return merc.position.tile == position || merc.position.future == position;
 }
 
 Displacement GetMercenaryDrawOffset()
@@ -450,55 +578,76 @@ void ResetMercenarySession()
 {
 	CloseMercenaryPanels();
 	RemoveMercenaryEntity();
-	ResetMercenaryState();
+	RemoteMercenary = {};
+	// A guest only mirrored the host's mercenary; their own mercenary must survive the
+	// multiplayer game so it is still there in single player.
+	if (!gbIsMultiplayer || MyPlayerId == 0)
+		ResetMercenaryState();
 }
 
 void RemoveMercenaryEntity()
 {
 	MercenarySpawned = false;
-	AttackCooldown = 0;
 	StuckTicks = 0;
+	HitRecoveryTicks = 0;
+	AttackTargetIndex = -1;
 }
 
 void UpdateMercenaryEntity()
 {
-	if (!MercenaryStateData.hired || MyPlayerIsDead) {
-		MercenarySpawned = false;
-		return;
+	// ed-3e: only the owner of the game runs the mercenary. Guests mirror the host's
+	// mercenary from the network state so they can see it next to the host's character.
+	const bool isOwner = !gbIsMultiplayer || MyPlayerId == 0;
+	MercenaryClass cls = MercenaryStateData.activeClass;
+
+	if (isOwner) {
+		if (!MercenaryStateData.hired || MyPlayerIsDead) {
+			MercenarySpawned = false;
+			return;
+		}
+		// ed-3e: the mercenary levels with the player, so keep its level and hit points
+		// up to date before it acts this tick.
+		SyncMercenaryLevel();
+		FollowingPlayer = MyPlayer;
+		if (gbIsMultiplayer && MyPlayerId == 0)
+			SendMercenaryStateToGuests();
+	} else {
+		const Player &host = Players[0];
+		if (!RemoteMercenary.valid || !host.plractive || host.hasNoLife()) {
+			MercenarySpawned = false;
+			return;
+		}
+		FollowingPlayer = &host;
+		cls = RemoteMercenary.cls;
 	}
 
-	// ed-3e: the mercenary levels with the player, so keep its level and hit points up
-	// to date before it acts this tick.
-	SyncMercenaryLevel();
-
 	Player &merc = MercenaryPlayer;
-	const MercenaryClass cls = MercenaryStateData.activeClass;
 
-	if (!MercenarySpawned) {
+
+	if (!MercenarySpawned || merc._pClass != ClassForMercenary(cls)) {
 		merc = Player {};
 		merc._pClass = ClassForMercenary(cls);
 		merc.plractive = true;
 		merc._pdir = Direction::South;
 		merc._pmode = PM_STAND;
-		merc.position.tile = MyPlayer->position.tile;
+		merc.position.tile = FollowingPlayer->position.tile;
 		merc.position.future = merc.position.tile;
 		merc.position.old = merc.position.tile;
 		merc.position.last = merc.position.tile;
 		merc.position.temp = merc.position.tile;
-		merc.setLevel(MyPlayer->plrlevel);
+		merc.setLevel(FollowingPlayer->plrlevel);
 		InitPlayerGFX(merc);
 		SetPlrAnims(merc);
 		Stand(merc._pdir);
 		PlaceNearPlayer();
-		AttackCooldown = 0;
 		StuckTicks = 0;
 		MercenarySpawned = true;
 		return;
 	}
 
 	// Follow the player across levels.
-	if (merc.plrlevel != MyPlayer->plrlevel) {
-		merc.setLevel(MyPlayer->plrlevel);
+	if (merc.plrlevel != FollowingPlayer->plrlevel) {
+		merc.setLevel(FollowingPlayer->plrlevel);
 		PlaceNearPlayer();
 		return;
 	}
@@ -512,37 +661,41 @@ void UpdateMercenaryEntity()
 		Stand(merc._pdir);
 	}
 
-	if (AttackCooldown > 0)
-		AttackCooldown--;
 
-	if (!merc.isWalking()) {
-		if (merc.position.tile == MyPlayer->position.tile) {
+	if (HitRecoveryTicks > 0) {
+		// ed-3e: a monster just hit the mercenary, let the "got hit" animation play out
+		// before it walks on again.
+		HitRecoveryTicks--;
+		if (HitRecoveryTicks == 0)
+			Stand(merc._pdir);
+	} else if (isOwner && IsAttacking()) {
+		TickAttack(cls);
+	} else if (!merc.isWalking()) {
+		if (merc.position.tile == FollowingPlayer->position.tile) {
 			// Never block the player: step aside when sharing a tile.
 			if (!StepAside())
 				PlaceNearPlayer();
-		} else if (Monster *target = FindMercenaryTarget(); target != nullptr) {
-			const int distance = merc.position.tile.WalkingDistance(target->position.tile);
-			if (distance <= AttackRangeForClass(cls)) {
-				merc._pdir = DirectionToward(merc.position.tile, target->position.tile);
-				if (merc._pmode != PM_STAND)
-					Stand(merc._pdir);
-				if (AttackCooldown == 0) {
-					MercenaryAttack(*target, cls);
-					AttackCooldown = AttackCooldownForClass(cls);
-				}
-			} else if (!StartStepToward(target->position.tile)) {
-				HandleBlockedMovement(target->position.tile);
-			}
 		} else {
-			const Displacement delta = MyPlayer->position.tile - merc.position.tile;
-			const bool adjacent = std::abs(delta.deltaX) <= 1 && std::abs(delta.deltaY) <= 1;
-			if (!adjacent) {
-				if (!StartStepToward(MyPlayer->position.tile))
-					HandleBlockedMovement(MyPlayer->position.tile);
+			// Only the owner fights; a guest's copy of the mercenary just follows the host.
+			Monster *target = isOwner ? FindMercenaryTarget() : nullptr;
+			if (target != nullptr) {
+				const int distance = merc.position.tile.WalkingDistance(target->position.tile);
+				if (distance <= AttackRangeForClass(cls)) {
+					StartAttackAnimation(*target);
+				} else if (!StartStepToward(target->position.tile)) {
+					HandleBlockedMovement(target->position.tile);
+				}
 			} else {
-				StuckTicks = 0;
-				if (merc._pmode != PM_STAND)
-					Stand(merc._pdir);
+				const Displacement delta = FollowingPlayer->position.tile - merc.position.tile;
+				const bool adjacent = std::abs(delta.deltaX) <= 1 && std::abs(delta.deltaY) <= 1;
+				if (!adjacent) {
+					if (!StartStepToward(FollowingPlayer->position.tile))
+						HandleBlockedMovement(FollowingPlayer->position.tile);
+				} else {
+					StuckTicks = 0;
+					if (merc._pmode != PM_STAND)
+						Stand(merc._pdir);
+				}
 			}
 		}
 	}

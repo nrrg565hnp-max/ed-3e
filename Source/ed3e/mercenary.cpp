@@ -8,7 +8,9 @@
 
 #include "ed3e/mercenary_panel.hpp"
 
+#include "multi.h"
 #include "player.h"
+#include "qol/chatlog.h"
 #include "engine/random.hpp"
 #include "tables/playerdat.hpp"
 
@@ -210,6 +212,20 @@ void SyncMercenaryLevel()
 		profile.hitPoints = maxHitPoints;
 }
 
+int MercenaryHitPoints()
+{
+	if (!MercenaryStateData.hired)
+		return 0;
+	return ActiveMercenaryProfile().hitPoints;
+}
+
+int MercenaryArmorClass()
+{
+	if (!MercenaryStateData.hired)
+		return 0;
+	return ComputeMercenaryStats().armor;
+}
+
 void MercenaryTakeDamage(int damage)
 {
 	if (!MercenaryStateData.hired || damage <= 0)
@@ -223,6 +239,7 @@ void MercenaryTakeDamage(int damage)
 	profile.hitPoints = 0;
 	MercenaryStateData.hired = false;
 	CloseMercenaryPanels();
+	AddMessageToChatLog(_("Your mercenary has fallen."), nullptr, UiFlags::ColorRed);
 }
 
 int MercenaryHirePrice()
@@ -232,6 +249,9 @@ int MercenaryHirePrice()
 
 int HireMercenary(MercenaryClass cls)
 {
+	// ed-3e: in multiplayer the mercenary belongs to the host, guests can not hire one.
+	if (gbIsMultiplayer && MyPlayerId != 0)
+		return 1;
 	if (MercenaryStateData.hired)
 		return 1;
 	const int price = MercenaryHirePrice();
