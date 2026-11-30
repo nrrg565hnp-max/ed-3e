@@ -2895,4 +2895,17 @@ std::expected<void, std::string> LoadLevel()
 	return LoadLevel(nullptr);
 }
 
+bool LevelFileAvailable()
+{
+	std::optional<SaveReader> archive = OpenSaveArchive(gSaveNumber);
+	if (!archive)
+		return false;
+	char name[MaxMpqPathSize];
+	GetTempLevelNames(name);
+	if (archive->HasFile(name))
+		return true;
+	GetPermLevelNames(name);
+	return archive->HasFile(name);
+}
+
 } // namespace devilution

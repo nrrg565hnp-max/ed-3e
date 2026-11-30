@@ -1599,6 +1599,24 @@ void GameLogic()
 		gGameLogicStep = GameLogicStep::ProcessPlayers;
 		ProcessPlayers();
 	}
+	// ed-3e: lighting diagnostics (temporary).
+	{
+		static int lightProbeTick = 0;
+		if (++lightProbeTick % 60 == 0) {
+			const Point t = MyPlayer->position.tile;
+			int flagsSet = 0;
+			int maxLight = 0;
+			for (int y = 0; y < MAXDUNY; y++)
+				for (int x = 0; x < MAXDUNX; x++) {
+					if (dFlags[x][y] != DungeonFlag::None) flagsSet++;
+					if (dLight[x][y] > maxLight) maxLight = dLight[x][y];
+				}
+			LogInfo("ed3e light: lvl={} curr={} setlvl={} hf={} lights={} lightId={} dl={} maxdl={} flags={} upd={} pos={},{}",
+			    static_cast<int>(leveltype), static_cast<int>(currlevel), setlevel ? 1 : 0, gbIsHellfire ? 1 : 0,
+			    static_cast<int>(ActiveLightCount), static_cast<int>(MyPlayer->lightId),
+			    static_cast<int>(dLight[t.x][t.y]), maxLight, flagsSet, UpdateLighting ? 1 : 0, t.x, t.y);
+		}
+	}
 	// ed-3e: the mercenary is driven by the game logic step, like the players, so its
 	// walk animation and movement speed stay in sync with everything else.
 	UpdateMercenaryEntity();
@@ -3264,7 +3282,7 @@ void LoadGameLevelStash()
 
 std::expected<void, std::string> LoadGameLevelDungeon(bool firstflag, lvl_entry lvldir, const Player &myPlayer)
 {
-	if (firstflag || lvldir == ENTRY_LOAD || !myPlayer._pLvlVisited[currlevel] || gbIsMultiplayer) {
+	if (firstflag || lvldir == ENTRY_LOAD || !myPlayer._pLvlVisited[currlevel] || gbIsMultiplayer || !LevelFileAvailable()) {
 		HoldThemeRooms();
 		[[maybe_unused]] const uint32_t mid1Seed = GetLCGEngineState();
 		InitGolems();
@@ -3374,7 +3392,7 @@ std::expected<void, std::string> LoadGameLevelTown(bool firstflag, lvl_entry lvl
 
 	IncProgress();
 
-	if (!firstflag && lvldir != ENTRY_LOAD && myPlayer._pLvlVisited[currlevel] && !gbIsMultiplayer)
+	if (!firstflag && lvldir != ENTRY_LOAD && myPlayer._pLvlVisited[currlevel] && !gbIsMultiplayer && LevelFileAvailable())
 		RETURN_IF_ERROR(LoadLevel());
 	if (gbIsMultiplayer)
 		DeltaLoadLevel();
@@ -3421,7 +3439,7 @@ std::expected<void, std::string> LoadGameLevelSetLevel(bool firstflag, lvl_entry
 	InitMultiView();
 	IncProgress();
 
-	if (firstflag || lvldir == ENTRY_LOAD || !myPlayer._pSLvlVisited[setlvlnum] || gbIsMultiplayer) {
+	if (firstflag || lvldir == ENTRY_LOAD || !myPlayer._pSLvlVisited[setlvlnum] || gbIsMultiplayer || !LevelFileAvailable()) {
 		InitItems();
 		SavePreLighting();
 	} else {

@@ -43,6 +43,13 @@ void SaveHeroItems(SaveWriter &saveWriter, Player &player);
 void SaveGameData(SaveWriter &saveWriter);
 void SaveGame();
 void SaveLevel(SaveWriter &saveWriter);
+/**
+ * @brief True when the archive holds the level file for the current level.
+ *
+ * ed-3e does not keep level files across sessions, so a level without a file has to be
+ * generated (that also sets the base darkness used by the lighting).
+ */
+bool LevelFileAvailable();
 std::expected<void, std::string> LoadLevel();
 std::expected<void, std::string> ConvertLevels(SaveWriter &saveWriter);
 void LoadStash();
