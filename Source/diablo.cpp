@@ -1599,24 +1599,6 @@ void GameLogic()
 		gGameLogicStep = GameLogicStep::ProcessPlayers;
 		ProcessPlayers();
 	}
-	// ed-3e: lighting diagnostics (temporary).
-	{
-		static int lightProbeTick = 0;
-		if (++lightProbeTick % 60 == 0) {
-			const Point t = MyPlayer->position.tile;
-			int flagsSet = 0;
-			int maxLight = 0;
-			for (int y = 0; y < MAXDUNY; y++)
-				for (int x = 0; x < MAXDUNX; x++) {
-					if (dFlags[x][y] != DungeonFlag::None) flagsSet++;
-					if (dLight[x][y] > maxLight) maxLight = dLight[x][y];
-				}
-			LogInfo("ed3e light: lvl={} curr={} setlvl={} hf={} lights={} lightId={} dl={} maxdl={} flags={} upd={} pos={},{}",
-			    static_cast<int>(leveltype), static_cast<int>(currlevel), setlevel ? 1 : 0, gbIsHellfire ? 1 : 0,
-			    static_cast<int>(ActiveLightCount), static_cast<int>(MyPlayer->lightId),
-			    static_cast<int>(dLight[t.x][t.y]), maxLight, flagsSet, UpdateLighting ? 1 : 0, t.x, t.y);
-		}
-	}
 	// ed-3e: the mercenary is driven by the game logic step, like the players, so its
 	// walk animation and movement speed stay in sync with everything else.
 	UpdateMercenaryEntity();
