@@ -110,6 +110,27 @@ void InitInv();
  */
 void DrawInv(const Surface &out);
 
+/**
+ * @brief Renders the equipment doll and backpack of the given player at the given panel position.
+ *
+ * The mercenary equipment panel uses this to draw itself with the player's inventory art.
+ * @param out Target surface.
+ * @param panelPosition Top left of the panel on screen.
+ * @param player Player whose equipment and backpack are drawn.
+ * @param highlightItem Item index to outline (INVITEM_*), or -1.
+ */
+void DrawInvAt(const Surface &out, Point panelPosition, const Player &player, int8_t highlightItem);
+
+/**
+ * @brief Places the player's held item into the equipment/backpack drawn at the given panel position.
+ */
+void CheckInvPasteAt(Player &player, Point cursorPosition, Point panelPosition);
+
+/**
+ * @brief Picks up (or auto-moves) the item under the cursor in the equipment/backpack drawn at the given panel position.
+ */
+void CheckInvCutAt(Player &player, Point cursorPosition, bool automaticMove, bool dropItem, Point panelPosition);
+
 void DrawInvBelt(const Surface &out);
 
 /**

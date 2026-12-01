@@ -50,6 +50,7 @@
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "diablo_msg.hpp"
 #include "discord/discord.h"
@@ -399,6 +400,9 @@ void LeftMouseDown(uint16_t modState)
 			} else if (invflag && GetRightPanel().contains(MousePosition)) {
 				if (!DropGoldFlag)
 					CheckInvItem(isShiftHeld, isCtrlHeld);
+			} else if (MercenaryInventoryOpen && GetLeftPanel().contains(MousePosition)) {
+				// ed-3e: the mercenary equipment panel lives on the left side.
+				MercenaryEquipmentClick(isShiftHeld, isCtrlHeld);
 			} else if (IsStashOpen && GetLeftPanel().contains(MousePosition)) {
 				if (!IsWithdrawGoldOpen)
 					CheckStashItem(MousePosition, isShiftHeld, isCtrlHeld);

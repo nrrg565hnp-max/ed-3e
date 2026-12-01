@@ -2525,10 +2525,53 @@ void LoadMercenaryItems(LoadHelper &file, Item *items, int count)
 	}
 }
 
+/**
+ * @brief Lays the saved backpack items out in the grid (used for saves before version 5).
+ *
+ * The engine marks the bottom left cell of an item with +（index + 1) and every other
+ * occupied cell with the negative value, so the same convention is reproduced here.
+ */
+void RebuildMercenaryGrid(MercenaryProfile &profile)
+{
+	std::memset(profile.grid, 0, sizeof(profile.grid));
+	bool used[InventoryGridCells] = {};
+	for (int i = 0; i < MercenaryInventoryCells; i++) {
+		const Item &item = profile.inventory[i];
+		if (item.isEmpty())
+			continue;
+		const Size size = GetInventorySize(item);
+		const int8_t reference = static_cast<int8_t>(i + 1);
+		bool placed = false;
+		for (int row = 0; row + size.height <= InventorySizeInSlots.height && !placed; row++) {
+			for (int column = 0; column + size.width <= InventorySizeInSlots.width && !placed; column++) {
+				bool free = true;
+				for (int y = 0; y < size.height && free; y++) {
+					for (int x = 0; x < size.width && free; x++)
+						free = !used[((row + y) * InventorySizeInSlots.width) + column + x];
+				}
+				if (!free)
+					continue;
+				for (int y = 0; y < size.height; y++) {
+					for (int x = 0; x < size.width; x++)
+						used[((row + y) * InventorySizeInSlots.width) + column + x] = true;
+				}
+				const int anchor = ((row + size.height - 1) * InventorySizeInSlots.width) + column;
+				for (int y = 0; y < size.height; y++) {
+					for (int x = 0; x < size.width; x++) {
+						const int cell = ((row + y) * InventorySizeInSlots.width) + column + x;
+						profile.grid[cell] = cell == anchor ? reference : static_cast<int8_t>(-reference);
+					}
+				}
+				placed = true;
+			}
+		}
+	}
+}
+
 void SaveEd3eProgress(SaveWriter &saveWriter)
 {
 	SaveHelper file(saveWriter, "ed3e", 256 * 1024);
-	file.WriteLE<uint8_t>(4); // format version
+	file.WriteLE<uint8_t>(5); // format version
 	file.WriteLE<uint8_t>(Ed3eActiveDifficulty);
 	file.WriteLE<uint8_t>(MercenaryStateData.hired ? 1 : 0);
 	file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryStateData.activeClass));
@@ -2540,6 +2583,10 @@ void SaveEd3eProgress(SaveWriter &saveWriter)
 		file.WriteLE<int32_t>(profile.hitPoints);
 		SaveMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
 		SaveMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+		// Version 5: the backpack occupation, so the panel keeps the layout the items were
+		// placed in (multi cell items).
+		for (const int8_t cell : profile.grid)
+			file.WriteLE<int8_t>(cell);
 	}
 	for (const Ed3eDifficultyProgress &diff : Ed3eProgress) {
 		file.WriteLE<uint8_t>(diff.completed);
@@ -2563,7 +2610,7 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	if (!file.IsValid())
 		return false;
 	const uint8_t formatVersion = file.NextLE<uint8_t>();
-	if (formatVersion != 1 && formatVersion != 2 && formatVersion != 3 && formatVersion != 4)
+	if (formatVersion != 1 && formatVersion != 2 && formatVersion != 3 && formatVersion != 4 && formatVersion != 5)
 		return false;
 	if (formatVersion < 3) {
 		// Version 1/2 used the old (broken) mercenary item layout; drop it.
@@ -2587,6 +2634,12 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 		profile.hitPoints = file.NextLE<int32_t>();
 		LoadMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
 		LoadMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+		if (formatVersion >= 5) {
+			for (int8_t &cell : profile.grid)
+				cell = file.NextLE<int8_t>();
+		} else {
+			RebuildMercenaryGrid(profile);
+		}
 	}
 
 	if (formatVersion < 4) {

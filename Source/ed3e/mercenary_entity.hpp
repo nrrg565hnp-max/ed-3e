@@ -48,5 +48,13 @@ void ResetMercenarySession();
 /** @brief Removes the entity from the current level (death, new game, ...). */
 void RemoveMercenaryEntity();
 
+/**
+ * @brief Reloads the mercenary's sprites and restarts its animation.
+ *
+ * The weapon graphic is derived from the equipped items, so every equipment change has to
+ * reload the sprite set. InitPlayerGFX() drops the animation's sprite list, so the running
+ * animation must be restarted afterwards or the renderer would use a freed sprite list.
+ */
+void RefreshMercenaryAnimation();
 
 } // namespace devilution

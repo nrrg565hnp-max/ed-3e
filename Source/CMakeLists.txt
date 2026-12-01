@@ -16,6 +16,7 @@ set(libdevilutionx_SRCS
   ed3e/ending.cpp
   ed3e/mercenary.cpp
   ed3e/mercenary_entity.cpp
+  ed3e/mercenary_inventory.cpp
   ed3e/mercenary_panel.cpp
   gamemenu.cpp
   gmenu.cpp

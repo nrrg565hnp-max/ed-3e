@@ -28,6 +28,9 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/size.hpp"
+#include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_inventory.hpp"
 #include "hwcursor.hpp"
 #include "inv_iterators.hpp"
 #include "levels/tile_properties.hpp"
@@ -299,9 +302,9 @@ bool AutoEquip(Player &player, const Item &item, inv_body_loc bodyLocation, bool
 	return true;
 }
 
-int FindTargetSlotUnderItemCursor(Point cursorPosition, Size itemSize)
+int FindTargetSlotUnderItemCursor(Point cursorPosition, Size itemSize, Point panelPosition)
 {
-	Displacement panelOffset = Point { 0, 0 } - GetRightPanel().position;
+	Displacement panelOffset = Point { 0, 0 } - panelPosition;
 	for (int r = SLOTXY_EQUIPPED_FIRST; r <= SLOTXY_EQUIPPED_LAST; r++) {
 		if (InvRect[r].contains(cursorPosition + panelOffset))
 			return r;
@@ -559,11 +562,11 @@ item_equip_type GetItemEquipType(int slot, item_equip_type desiredLocation)
 	return ILOC_UNEQUIPABLE;
 }
 
-void CheckInvPaste(Player &player, Point cursorPosition)
+void CheckInvPaste(Player &player, Point cursorPosition, Point panelPosition)
 {
 	const Size itemSize = GetInventorySize(player.HoldItem);
 
-	const int slot = FindTargetSlotUnderItemCursor(cursorPosition, itemSize);
+	const int slot = FindTargetSlotUnderItemCursor(cursorPosition, itemSize, panelPosition);
 	if (slot == NUM_XY_SLOTS)
 		return;
 
@@ -577,7 +580,12 @@ void CheckInvPaste(Player &player, Point cursorPosition)
 	}
 
 	if (IsNoneOf(location, ILOC_UNEQUIPABLE, ILOC_BELT)) {
-		if (!player.CanUseItem(player.HoldItem)) {
+		if (&player == &GetMercenaryPlayer()) {
+			// ed-3e: the mercenary's gear is limited by its class, not by attribute
+			// requirements - its attributes are fixed to the class' starting values.
+			if (!MercenaryCanEquipItem(MercenaryStateData.activeClass, player.HoldItem))
+				return;
+		} else if (!player.CanUseItem(player.HoldItem)) {
 			player.Say(HeroSpeech::ICantUseThisYet);
 			return;
 		}
@@ -627,10 +635,10 @@ inv_body_loc MapSlotToInvBodyLoc(inv_xy_slot slot)
 	return static_cast<inv_body_loc>(slot);
 }
 
-std::optional<inv_xy_slot> FindSlotUnderCursor(Point cursorPosition)
+std::optional<inv_xy_slot> FindSlotUnderCursor(Point cursorPosition, Point panelPosition)
 {
 
-	auto testPosition = static_cast<Point>(cursorPosition - GetRightPanel().position);
+	auto testPosition = static_cast<Point>(cursorPosition - panelPosition);
 	for (std::underlying_type_t<inv_xy_slot> r = SLOTXY_EQUIPPED_FIRST; r != SLOTXY_BELT_FIRST; r++) {
 		// check which body/inventory rectangle the mouse is in, if any
 		if (InvRect[r].contains(testPosition)) {
@@ -747,7 +755,7 @@ bool CouldFitItemInInventory(const Player &player, const Item &item, int itemInd
 	return static_cast<bool>(FindSlotForItem(player, GetInventorySize(item), itemIndexToIgnore));
 }
 
-void CheckInvCut(Player &player, Point cursorPosition, bool automaticMove, bool dropItem)
+void CheckInvCut(Player &player, Point cursorPosition, bool automaticMove, bool dropItem, Point panelPosition)
 {
 	if (player._pmode > PM_WALK_SIDEWAYS) {
 		return;
@@ -755,7 +763,7 @@ void CheckInvCut(Player &player, Point cursorPosition, bool automaticMove, bool 
 
 	CloseGoldDrop();
 
-	std::optional<inv_xy_slot> maybeSlot = FindSlotUnderCursor(cursorPosition);
+	std::optional<inv_xy_slot> maybeSlot = FindSlotUnderCursor(cursorPosition, panelPosition);
 
 	if (!maybeSlot) {
 		// not on an inventory slot rectangle
@@ -1183,7 +1191,12 @@ void InitInv()
 
 void DrawInv(const Surface &out)
 {
-	ClxDraw(out, GetPanelPosition(UiPanels::Inventory, { 0, 351 }), (*pInvCels)[0]);
+	DrawInvAt(out, GetPanelPosition(UiPanels::Inventory, { 0, 0 }), *InspectPlayer, pcursinvitem);
+}
+
+void DrawInvAt(const Surface &out, Point panelPosition, const Player &invPlayer, int8_t highlightItem)
+{
+	ClxDraw(out, panelPosition + Displacement { 0, 351 }, (*pInvCels)[0]);
 
 	const Size slotSize[] = {
 		{ 2, 2 }, // head
@@ -1205,13 +1218,13 @@ void DrawInv(const Surface &out)
 		{ 133, 160 }, // chest
 	};
 
-	const Player &myPlayer = *InspectPlayer;
+	const Player &myPlayer = invPlayer;
 
 	for (int slot = INVLOC_HEAD; slot < NUM_INVLOC; slot++) {
 		if (!myPlayer.InvBody[slot].isEmpty()) {
 			int screenX = slotPos[slot].x;
 			int screenY = slotPos[slot].y;
-			InvDrawSlotBack(out, GetPanelPosition(UiPanels::Inventory, { screenX, screenY }), { slotSize[slot].width * InventorySlotSizeInPixels.width, slotSize[slot].height * InventorySlotSizeInPixels.height }, myPlayer.InvBody[slot]._iMagical);
+			InvDrawSlotBack(out, panelPosition + Displacement { screenX, screenY }, { slotSize[slot].width * InventorySlotSizeInPixels.width, slotSize[slot].height * InventorySlotSizeInPixels.height }, myPlayer.InvBody[slot]._iMagical);
 
 			const int cursId = myPlayer.InvBody[slot]._iCurs + CURSOR_FIRSTITEM;
 
@@ -1224,9 +1237,9 @@ void DrawInv(const Surface &out)
 			}
 
 			const ClxSprite sprite = GetInvItemSprite(cursId);
-			const Point position = GetPanelPosition(UiPanels::Inventory, { screenX, screenY });
+			const Point position = panelPosition + Displacement { screenX, screenY };
 
-			if (pcursinvitem == slot) {
+			if (highlightItem == slot) {
 				ClxDrawOutline(out, GetOutlineColor(myPlayer.InvBody[slot], true), position, sprite);
 			}
 
@@ -1234,9 +1247,9 @@ void DrawInv(const Surface &out)
 
 			if (slot == INVLOC_HAND_LEFT) {
 				if (myPlayer.GetItemLocation(myPlayer.InvBody[slot]) == ILOC_TWOHAND) {
-					InvDrawSlotBack(out, GetPanelPosition(UiPanels::Inventory, slotPos[INVLOC_HAND_RIGHT]), { slotSize[INVLOC_HAND_RIGHT].width * InventorySlotSizeInPixels.width, slotSize[INVLOC_HAND_RIGHT].height * InventorySlotSizeInPixels.height }, myPlayer.InvBody[slot]._iMagical);
-					const int dstX = GetRightPanel().position.x + slotPos[INVLOC_HAND_RIGHT].x + (frameSize.width == InventorySlotSizeInPixels.width ? INV_SLOT_HALF_SIZE_PX : 0) - 1;
-					const int dstY = GetRightPanel().position.y + slotPos[INVLOC_HAND_RIGHT].y;
+					InvDrawSlotBack(out, panelPosition + Displacement { slotPos[INVLOC_HAND_RIGHT].x, slotPos[INVLOC_HAND_RIGHT].y }, { slotSize[INVLOC_HAND_RIGHT].width * InventorySlotSizeInPixels.width, slotSize[INVLOC_HAND_RIGHT].height * InventorySlotSizeInPixels.height }, myPlayer.InvBody[slot]._iMagical);
+					const int dstX = panelPosition.x + slotPos[INVLOC_HAND_RIGHT].x + (frameSize.width == InventorySlotSizeInPixels.width ? INV_SLOT_HALF_SIZE_PX : 0) - 1;
+					const int dstY = panelPosition.y + slotPos[INVLOC_HAND_RIGHT].y;
 					ClxDrawBlended(out, { dstX, dstY }, sprite);
 				}
 			}
@@ -1247,7 +1260,7 @@ void DrawInv(const Surface &out)
 		if (myPlayer.InvGrid[i] != 0) {
 			InvDrawSlotBack(
 			    out,
-			    GetPanelPosition(UiPanels::Inventory, InvRect[i + SLOTXY_INV_FIRST].position) + Displacement { 0, InventorySlotSizeInPixels.height },
+			    panelPosition + Displacement { InvRect[i + SLOTXY_INV_FIRST].position.x, InvRect[i + SLOTXY_INV_FIRST].position.y } + Displacement { 0, InventorySlotSizeInPixels.height },
 			    InventorySlotSizeInPixels,
 			    myPlayer.InvList[std::abs(myPlayer.InvGrid[i]) - 1]._iMagical);
 		}
@@ -1259,8 +1272,8 @@ void DrawInv(const Surface &out)
 			const int cursId = myPlayer.InvList[ii]._iCurs + CURSOR_FIRSTITEM;
 
 			const ClxSprite sprite = GetInvItemSprite(cursId);
-			const Point position = GetPanelPosition(UiPanels::Inventory, InvRect[j + SLOTXY_INV_FIRST].position) + Displacement { 0, InventorySlotSizeInPixels.height };
-			if (pcursinvitem == ii + INVITEM_INV_FIRST) {
+			const Point position = panelPosition + Displacement { InvRect[j + SLOTXY_INV_FIRST].position.x, InvRect[j + SLOTXY_INV_FIRST].position.y } + Displacement { 0, InventorySlotSizeInPixels.height };
+			if (highlightItem == ii + INVITEM_INV_FIRST) {
 				ClxDrawOutline(out, GetOutlineColor(myPlayer.InvList[ii], true), position, sprite);
 			}
 
@@ -1648,13 +1661,24 @@ void CheckInvItem(bool isShiftHeld, bool isCtrlHeld)
 {
 	if (IsInspectingPlayer())
 		return;
+	const Point panelPosition = GetPanelPosition(UiPanels::Inventory, { 0, 0 });
 	if (!MyPlayer->HoldItem.isEmpty()) {
-		CheckInvPaste(*MyPlayer, MousePosition);
+		CheckInvPaste(*MyPlayer, MousePosition, panelPosition);
 	} else if (IsStashOpen && isCtrlHeld) {
 		TransferItemToStash(*MyPlayer, pcursinvitem);
 	} else {
-		CheckInvCut(*MyPlayer, MousePosition, isShiftHeld, isCtrlHeld);
+		CheckInvCut(*MyPlayer, MousePosition, isShiftHeld, isCtrlHeld, panelPosition);
 	}
+}
+
+void CheckInvPasteAt(Player &player, Point cursorPosition, Point panelPosition)
+{
+	CheckInvPaste(player, cursorPosition, panelPosition);
+}
+
+void CheckInvCutAt(Player &player, Point cursorPosition, bool automaticMove, bool dropItem, Point panelPosition)
+{
+	CheckInvCut(player, cursorPosition, automaticMove, dropItem, panelPosition);
 }
 
 void CheckInvScrn(bool isShiftHeld, bool isCtrlHeld)

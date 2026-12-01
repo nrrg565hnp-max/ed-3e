@@ -6,6 +6,7 @@
  */
 #include "ed3e/mercenary.hpp"
 
+#include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 
 #include "multi.h"
@@ -35,11 +36,6 @@ void ResetMercenaryState()
 }
 
 namespace {
-
-bool IsMeleeWeapon(const Item &item)
-{
-	return item._itype == ItemType::Sword || item._itype == ItemType::Axe || item._itype == ItemType::Mace;
-}
 
 const MercenaryProfile &ActiveProfile()
 {
@@ -88,6 +84,11 @@ void GiveStartingEquipment(MercenaryClass cls)
 
 bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot)
 {
+	// ed-3e: the class rules live in MercenaryCanEquipItem(), this only checks whether the
+	// item fits the given body slot.
+	if (!MercenaryCanEquipItem(cls, item))
+		return false;
+
 	switch (slot) {
 	case INVLOC_HEAD: return item._iLoc == ILOC_HELM;
 	case INVLOC_CHEST: return item._iLoc == ILOC_ARMOR;
@@ -96,15 +97,7 @@ bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot)
 	case INVLOC_RING_RIGHT: return item._iLoc == ILOC_RING;
 	case INVLOC_HAND_LEFT:
 	case INVLOC_HAND_RIGHT:
-		switch (cls) {
-		case MercenaryClass::Warrior:
-			return IsMeleeWeapon(item) || item._itype == ItemType::Shield;
-		case MercenaryClass::Rogue:
-			return item._itype == ItemType::Bow;
-		case MercenaryClass::Sorcerer:
-			return item._itype == ItemType::Staff;
-		}
-		return false;
+		return item.isEquipment() && IsAnyOf(item._iLoc, ILOC_ONEHAND, ILOC_TWOHAND);
 	default:
 		return false;
 	}

@@ -29,7 +29,10 @@ struct MercenaryProfile {
 	/** @brief Current hit points (the maximum is derived from level, class and gear). */
 	int32_t hitPoints = 0;
 	Item equipment[MercenaryEquipSlots] = {};
+	/** @brief Backpack items, same representation as Player::InvList. */
 	Item inventory[MercenaryInventoryCells] = {};
+	/** @brief Backpack occupation, same representation as Player::InvGrid (+/- (list index + 1)). */
+	int8_t grid[MercenaryInventoryCells] = {};
 };
 
 /** @brief Everything the save file keeps about the hired mercenary. */

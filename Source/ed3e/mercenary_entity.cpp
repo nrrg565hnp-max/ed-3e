@@ -23,6 +23,7 @@
 
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "effects.h"
 #include "engine/animationinfo.h"
@@ -669,6 +670,16 @@ void RemoveMercenaryEntity()
 	FollowTrailCount = 0;
 }
 
+void RefreshMercenaryAnimation()
+{
+	if (!MercenarySpawned)
+		return;
+	Player &merc = MercenaryPlayer;
+	InitPlayerGFX(merc);
+	SetPlrAnims(merc);
+	Stand(merc._pdir);
+}
+
 void UpdateMercenaryEntity()
 {
 	// ed-3e: multiplayer games have no mercenary at all (like Diablo III).
@@ -697,6 +708,9 @@ void UpdateMercenaryEntity()
 		merc.position.last = merc.position.tile;
 		merc.position.temp = merc.position.tile;
 		merc.setLevel(MyPlayer->plrlevel);
+		// ed-3e: bring back the equipment and backpack of this class (a fresh mercenary of
+		// the same class is the same person, so its gear is kept across deaths).
+		PullMercenaryInventory();
 		InitPlayerGFX(merc);
 		SetPlrAnims(merc);
 		Stand(merc._pdir);
