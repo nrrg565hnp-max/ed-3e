@@ -460,6 +460,9 @@ msgstr "金币不足。"
 msgid "You already have a mercenary."
 msgstr "你已经有一名雇佣兵了。"
 
+msgid "You already have this mercenary."
+msgstr "佣兵相同，无法更换"
+
 msgid "Leave"
 msgstr "离开"
 

@@ -2959,7 +2959,11 @@ bool TryIconCurs()
 	Player &myPlayer = *MyPlayer;
 
 	if (pcurs == CURSOR_IDENTIFY) {
-		if (pcursinvitem != -1 && !IsInspectingPlayer())
+		if (pcursmercinvitem != -1 && MercenaryInventoryOpen) {
+			// ed-3e: the mercenary's own items can be identified through its panel.
+			CheckIdentify(GetMercenaryPlayer(), pcursmercinvitem);
+			PushMercenaryInventory();
+		} else if (pcursinvitem != -1 && !IsInspectingPlayer())
 			CheckIdentify(myPlayer, pcursinvitem);
 		else if (pcursstashitem != StashStruct::EmptyCell) {
 			Item &item = Stash.stashList[pcursstashitem];
@@ -2971,7 +2975,11 @@ bool TryIconCurs()
 	}
 
 	if (pcurs == CURSOR_REPAIR) {
-		if (pcursinvitem != -1 && !IsInspectingPlayer()) {
+		if (pcursmercinvitem != -1 && MercenaryInventoryOpen) {
+			// ed-3e: the mercenary's own items can be repaired through its panel.
+			DoRepair(GetMercenaryPlayer(), pcursmercinvitem);
+			PushMercenaryInventory();
+		} else if (pcursinvitem != -1 && !IsInspectingPlayer()) {
 			if (IsVisualStoreOpen)
 				VisualStoreRepairItem(pcursinvitem);
 			else
@@ -2986,7 +2994,11 @@ bool TryIconCurs()
 	}
 
 	if (pcurs == CURSOR_RECHARGE) {
-		if (pcursinvitem != -1 && !IsInspectingPlayer())
+		if (pcursmercinvitem != -1 && MercenaryInventoryOpen) {
+			// ed-3e: the mercenary's own staves can be recharged through its panel.
+			DoRecharge(GetMercenaryPlayer(), pcursmercinvitem);
+			PushMercenaryInventory();
+		} else if (pcursinvitem != -1 && !IsInspectingPlayer())
 			DoRecharge(myPlayer, pcursinvitem);
 		else if (pcursstashitem != StashStruct::EmptyCell) {
 			Item &item = Stash.stashList[pcursstashitem];

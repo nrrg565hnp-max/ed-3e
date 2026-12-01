@@ -6,6 +6,7 @@
  */
 #include "ed3e/mercenary.hpp"
 
+#include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 
@@ -248,8 +249,14 @@ int HireMercenary(MercenaryClass cls)
 	// answer to "you can not take one right now".
 	if (gbIsMultiplayer)
 		return 1;
-	if (MercenaryStateData.hired)
-		return 1;
+	if (MercenaryStateData.hired) {
+		if (MercenaryStateData.activeClass == cls)
+			return 1; // the same mercenary is already hired
+		// ed-3e: hiring another class replaces the current mercenary. Each class keeps its
+		// own equipment and backpack, so the dismissed one loses nothing.
+		RemoveMercenaryEntity();
+		MercenaryStateData.hired = false;
+	}
 	const int price = MercenaryHirePrice();
 	if (MyPlayer->_pGold < price)
 		return 2;

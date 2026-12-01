@@ -7,6 +7,7 @@
 
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 
 #include <algorithm>
@@ -50,6 +51,13 @@ TalkID ActiveStore;
 
 int CurrentItemIndex;
 int8_t PlayerItemIndexes[48];
+/**
+ * @brief ed-3e: true when the listed item belongs to the mercenary instead of the player.
+ *
+ * The store lists (recharge, identify) share PlayerItemIndexes, so this parallel array
+ * tells the confirm handlers which inventory the index refers to.
+ */
+bool PlayerItemIsMercenary[48];
 Item PlayerItems[48];
 
 StaticVector<Item, NumSmithBasicItemsHf> SmithItems;
@@ -871,6 +879,7 @@ void StartWitchRecharge()
 	for (auto &item : PlayerItems) {
 		item.clear();
 	}
+	std::fill(std::begin(PlayerItemIsMercenary), std::end(PlayerItemIsMercenary), false);
 
 	const Player &myPlayer = *MyPlayer;
 	const auto &leftHand = myPlayer.InvBody[INVLOC_HAND_LEFT];
@@ -899,9 +908,29 @@ void StartWitchRecharge()
 		return;
 	}
 
+	// ed-3e: the mercenary's staves can be recharged too.
+	if (MercenaryStateData.hired && IsMercenarySpawned()) {
+		const Player &merc = GetMercenaryPlayer();
+		const Item &mercLeftHand = merc.InvBody[INVLOC_HAND_LEFT];
+		if ((mercLeftHand._itype == ItemType::Staff || mercLeftHand._iMiscId == IMISC_UNIQUE) && mercLeftHand._iCharges != mercLeftHand._iMaxCharges) {
+			rechargeok = true;
+			AddStoreHoldRecharge(mercLeftHand, -1);
+			PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
+		}
+		for (int i = 0; i < merc._pNumInv && CurrentItemIndex < 48; i++) {
+			const Item &mercItem = merc.InvList[i];
+			if ((mercItem._itype == ItemType::Staff || mercItem._iMiscId == IMISC_UNIQUE) && mercItem._iCharges < mercItem._iMaxCharges) {
+				rechargeok = true;
+				AddStoreHoldRecharge(mercItem, static_cast<int8_t>(i));
+				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
+			}
+		}
+		NumTextLines = std::max<int>(NumTextLines, CurrentItemIndex);
+	}
+
 	HasScrollbar = true;
 	ScrollPos = 0;
-	NumTextLines = myPlayer._pNumInv;
+	NumTextLines = std::max<int>(myPlayer._pNumInv, CurrentItemIndex);
 
 	RenderGold = true;
 	AddSText(20, 1, _("Recharge which item?"), UiFlags::ColorWhitegold, false);
@@ -1179,9 +1208,37 @@ void StartStorytellerIdentify()
 		return;
 	}
 
+	// ed-3e: the mercenary's equipment and backpack can be identified too.
+	if (MercenaryStateData.hired && IsMercenarySpawned()) {
+		const Player &merc = GetMercenaryPlayer();
+		static constexpr std::pair<inv_body_loc, int8_t> mercSlots[] = {
+			{ INVLOC_HEAD, -1 }, { INVLOC_CHEST, -2 }, { INVLOC_HAND_LEFT, -3 }, { INVLOC_HAND_RIGHT, -4 },
+			{ INVLOC_RING_LEFT, -5 }, { INVLOC_RING_RIGHT, -6 }, { INVLOC_AMULET, -7 }
+		};
+		for (const auto &[slot, code] : mercSlots) {
+			Item mercItem = merc.InvBody[slot];
+			if (CurrentItemIndex >= 48)
+				break;
+			if (IdItemOk(&mercItem)) {
+				idok = true;
+				AddStoreHoldId(mercItem, code);
+				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
+			}
+		}
+		for (int i = 0; i < merc._pNumInv && CurrentItemIndex < 48; i++) {
+			Item mercItem = merc.InvList[i];
+			if (IdItemOk(&mercItem)) {
+				idok = true;
+				AddStoreHoldId(mercItem, static_cast<int8_t>(i));
+				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
+			}
+		}
+		NumTextLines = std::max<int>(NumTextLines, CurrentItemIndex);
+	}
+
 	HasScrollbar = true;
 	ScrollPos = 0;
-	NumTextLines = myPlayer._pNumInv;
+	NumTextLines = std::max<int>(myPlayer._pNumInv, CurrentItemIndex);
 
 	RenderGold = true;
 	AddSText(20, 1, _("Identify which item?"), UiFlags::ColorWhitegold, false);
@@ -1663,7 +1720,15 @@ void WitchRechargeItem(int price)
 	Player &myPlayer = *MyPlayer;
 
 	const int8_t i = PlayerItemIndexes[idx];
-	if (i < 0) {
+	if (PlayerItemIsMercenary[idx]) {
+		Player &merc = GetMercenaryPlayer();
+		if (i < 0)
+			merc.InvBody[INVLOC_HAND_LEFT]._iCharges = merc.InvBody[INVLOC_HAND_LEFT]._iMaxCharges;
+		else
+			merc.InvList[i]._iCharges = merc.InvList[i]._iMaxCharges;
+		CalcPlrInv(merc, true);
+		PushMercenaryInventory();
+	} else if (i < 0) {
 		myPlayer.InvBody[INVLOC_HAND_LEFT]._iCharges = myPlayer.InvBody[INVLOC_HAND_LEFT]._iMaxCharges;
 		NetSendCmdChItem(true, INVLOC_HAND_LEFT);
 	} else {
@@ -1806,6 +1871,22 @@ void StorytellerIdentifyItem(Item &item)
 	Player &myPlayer = *MyPlayer;
 
 	const int8_t idx = PlayerItemIndexes[((OldTextLine - PreviousScrollPos) / 4) + OldScrollPos];
+	if (PlayerItemIsMercenary[((OldTextLine - PreviousScrollPos) / 4) + OldScrollPos]) {
+		Player &merc = GetMercenaryPlayer();
+		if (idx == -1) merc.InvBody[INVLOC_HEAD]._iIdentified = true;
+		if (idx == -2) merc.InvBody[INVLOC_CHEST]._iIdentified = true;
+		if (idx == -3) merc.InvBody[INVLOC_HAND_LEFT]._iIdentified = true;
+		if (idx == -4) merc.InvBody[INVLOC_HAND_RIGHT]._iIdentified = true;
+		if (idx == -5) merc.InvBody[INVLOC_RING_LEFT]._iIdentified = true;
+		if (idx == -6) merc.InvBody[INVLOC_RING_RIGHT]._iIdentified = true;
+		if (idx == -7) merc.InvBody[INVLOC_AMULET]._iIdentified = true;
+		if (idx >= 0) merc.InvList[idx]._iIdentified = true;
+		item._iIdentified = true;
+		TakePlrsMoney(item._iIvalue);
+		CalcPlrInv(merc, true);
+		PushMercenaryInventory();
+		return;
+	}
 	if (idx < 0) {
 		if (idx == -1)
 			myPlayer.InvBody[INVLOC_HEAD]._iIdentified = true;
@@ -2298,16 +2379,6 @@ void ClearSText(int s, int e)
 
 namespace {
 
-std::string_view MercenaryClassName(MercenaryClass cls)
-{
-	switch (cls) {
-	case MercenaryClass::Warrior: return _("Warrior");
-	case MercenaryClass::Rogue: return _("Rogue");
-	case MercenaryClass::Sorcerer: return _("Sorcerer");
-	}
-	return _("Warrior");
-}
-
 void AddMercenaryEntry(size_t line, MercenaryClass cls)
 {
 	// ed-3e: a freshly hired mercenary is always as experienced as the player, so show
@@ -2358,7 +2429,7 @@ void StartMercenaryAlreadyHired()
 	IsTextFullSize = false;
 	HasScrollbar = false;
 	AddSText(0, 2, _("Mercenaries"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
-	AddSText(0, 9, _("You already have a mercenary."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("You already have this mercenary."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
 	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSLine(5);
 	CurrentItemIndex = 22;

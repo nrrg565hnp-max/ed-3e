@@ -3,6 +3,9 @@
  *
  * Implementation of visual grid-based store UI.
  */
+#include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_inventory.hpp"
 #include "qol/visual_store.h"
 
 #include <algorithm>
@@ -325,6 +328,15 @@ void VisualStoreRepairAll()
 		totalCost += GetRepairCost(myPlayer.InvList[i]);
 	}
 
+	// ed-3e: the mercenary's equipment and backpack are repaired as well.
+	MercenaryProfile *mercProfile = (MercenaryStateData.hired && IsMercenaryAllowed()) ? &ActiveMercenaryProfile() : nullptr;
+	if (mercProfile != nullptr) {
+		for (const Item &item : mercProfile->equipment)
+			totalCost += GetRepairCost(item);
+		for (const Item &item : mercProfile->inventory)
+			totalCost += GetRepairCost(item);
+	}
+
 	if (totalCost == 0)
 		return;
 
@@ -345,6 +357,19 @@ void VisualStoreRepairAll()
 		Item &item = myPlayer.InvList[i];
 		if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
 			item._iDurability = item._iMaxDur;
+	}
+
+	if (mercProfile != nullptr) {
+		for (Item &item : mercProfile->equipment) {
+			if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
+				item._iDurability = item._iMaxDur;
+		}
+		for (Item &item : mercProfile->inventory) {
+			if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
+				item._iDurability = item._iMaxDur;
+		}
+		if (IsMercenarySpawned())
+			PullMercenaryInventory();
 	}
 
 	PlaySFX(SfxID::ItemGold);

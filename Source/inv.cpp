@@ -1795,6 +1795,15 @@ void AutoGetItem(Player &player, Item *itemPointer, int ii)
 		if (!done) {
 			done = AutoPlaceItemInInventory(player, item, &player == MyPlayer);
 		}
+		if (!done && &player == MyPlayer && MercenaryStateData.hired && IsMercenarySpawned()) {
+			// ed-3e: when the player is full the mercenary carries the item, if it has room.
+			Player &merc = GetMercenaryPlayer();
+			if (AutoPlaceItemInInventory(merc, item, false)) {
+				done = true;
+				PushMercenaryInventory();
+				merc.CalcScrolls();
+			}
+		}
 	}
 
 	if (done) {
