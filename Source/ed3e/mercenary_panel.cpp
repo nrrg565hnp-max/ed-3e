@@ -55,7 +55,6 @@ void ToggleMercenaryStatsPanel()
 		return;
 
 	if (!MercenaryStatsOpen) {
-		CloseInventory();
 		CloseCharPanel();
 		QuestLogIsOpen = false;
 	}
@@ -68,7 +67,6 @@ void ToggleMercenaryInventoryPanel()
 		return;
 
 	if (!MercenaryInventoryOpen) {
-		CloseInventory();
 		CloseCharPanel();
 		QuestLogIsOpen = false;
 	}

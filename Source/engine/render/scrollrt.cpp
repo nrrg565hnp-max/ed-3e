@@ -1438,7 +1438,10 @@ void DrawView(const Surface &out, Point startPosition)
 		DrawInv(out);
 	} else if (SpellbookFlag) {
 		DrawSpellBook(out);
-	} else if (MercenaryInventoryOpen) {
+	}
+	// ed-3e: the mercenary panels live on the left side of the screen, the player
+	// panels on the right, so they are drawn independently of each other.
+	if (MercenaryInventoryOpen) {
 		DrawMercenaryInventoryPanel(out);
 	} else if (MercenaryStatsOpen) {
 		DrawMercenaryStatsPanel(out);

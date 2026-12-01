@@ -903,15 +903,6 @@ void RunGameLoop(interface_mode uMsg)
 	discord_manager::StartGame();
 	lua::GameStart();
 
-
-
-
-
-
-
-
-
-
 #ifdef GPERF_HEAP_FIRST_GAME_ITERATION
 	unsigned run_game_iteration = 0;
 #endif
@@ -1718,7 +1709,6 @@ void InventoryKeyPressed()
 {
 	if (IsPlayerInStore())
 		return;
-	CloseMercenaryPanels();
 	invflag = !invflag;
 	if (!IsLeftPanelOpen() && CanPanelsCoverView()) {
 		if (!invflag) { // We closed the inventory
