@@ -2493,7 +2493,24 @@ bool Ed3eDifficultyLocked;
 
 namespace {
 
-void SaveMercenaryItems(SaveHelper &file, const Item *items, int count)
+void SaveMercenaryItemsFull(SaveHelper &file, const Item *items, int count)
+{
+	for (int i = 0; i < count; i++) {
+		// ed-3e: the full item record, so durability, charges, gold amounts and every
+		// magic property survive a save/load cycle (the compact record lost them: a
+		// repaired or recharged mercenary item fell back to its generated state).
+		SaveItem(file, items[i]);
+	}
+}
+
+void LoadMercenaryItemsFull(LoadHelper &file, Item *items, int count)
+{
+	for (int i = 0; i < count; i++) {
+		LoadItem(file, items[i]);
+	}
+}
+
+void SaveMercenaryItemsCompact(SaveHelper &file, const Item *items, int count)
 {
 	for (int i = 0; i < count; i++) {
 		const Item &item = items[i];
@@ -2511,7 +2528,7 @@ void SaveMercenaryItems(SaveHelper &file, const Item *items, int count)
 	}
 }
 
-void LoadMercenaryItems(LoadHelper &file, Item *items, int count)
+void LoadMercenaryItemsCompact(LoadHelper &file, Item *items, int count)
 {
 	for (int i = 0; i < count; i++) {
 		const bool present = file.NextLE<uint8_t>() != 0;
@@ -2531,7 +2548,7 @@ void LoadMercenaryItems(LoadHelper &file, Item *items, int count)
 /**
  * @brief Lays the saved backpack items out in the grid (used for saves before version 5).
  *
- * The engine marks the bottom left cell of an item with +（index + 1) and every other
+ * The engine marks the bottom left cell of an item with +闂備焦瀵х粙鎴濐焽閻掔嚳ex + 1) and every other
  * occupied cell with the negative value, so the same convention is reproduced here.
  */
 void RebuildMercenaryGrid(MercenaryProfile &profile)
@@ -2574,7 +2591,7 @@ void RebuildMercenaryGrid(MercenaryProfile &profile)
 void SaveEd3eProgress(SaveWriter &saveWriter)
 {
 	SaveHelper file(saveWriter, "ed3e", 256 * 1024);
-	file.WriteLE<uint8_t>(5); // format version
+	file.WriteLE<uint8_t>(6); // format version
 	file.WriteLE<uint8_t>(Ed3eActiveDifficulty);
 	file.WriteLE<uint8_t>(MercenaryStateData.hired ? 1 : 0);
 	file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryStateData.activeClass));
@@ -2584,8 +2601,8 @@ void SaveEd3eProgress(SaveWriter &saveWriter)
 		file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryLevel()));
 		file.WriteLE<uint32_t>(0);
 		file.WriteLE<int32_t>(profile.hitPoints);
-		SaveMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
-		SaveMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+		SaveMercenaryItemsFull(file, profile.equipment, MercenaryEquipSlots);
+		SaveMercenaryItemsFull(file, profile.inventory, MercenaryInventoryCells);
 		// Version 5: the backpack occupation, so the panel keeps the layout the items were
 		// placed in (multi cell items).
 		for (const int8_t cell : profile.grid)
@@ -2613,7 +2630,7 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	if (!file.IsValid())
 		return false;
 	const uint8_t formatVersion = file.NextLE<uint8_t>();
-	if (formatVersion != 1 && formatVersion != 2 && formatVersion != 3 && formatVersion != 4 && formatVersion != 5)
+	if (formatVersion < 1 || formatVersion > 6)
 		return false;
 	if (formatVersion < 3) {
 		// Version 1/2 used the old (broken) mercenary item layout; drop it.
@@ -2635,8 +2652,13 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 		(void)file.NextLE<uint8_t>(); // level
 		(void)file.NextLE<uint32_t>(); // experience
 		profile.hitPoints = file.NextLE<int32_t>();
-		LoadMercenaryItems(file, profile.equipment, MercenaryEquipSlots);
-		LoadMercenaryItems(file, profile.inventory, MercenaryInventoryCells);
+		if (formatVersion >= 6) {
+			LoadMercenaryItemsFull(file, profile.equipment, MercenaryEquipSlots);
+			LoadMercenaryItemsFull(file, profile.inventory, MercenaryInventoryCells);
+		} else {
+			LoadMercenaryItemsCompact(file, profile.equipment, MercenaryEquipSlots);
+			LoadMercenaryItemsCompact(file, profile.inventory, MercenaryInventoryCells);
+		}
 		if (formatVersion >= 5) {
 			for (int8_t &cell : profile.grid)
 				cell = file.NextLE<int8_t>();

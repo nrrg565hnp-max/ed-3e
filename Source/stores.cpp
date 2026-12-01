@@ -646,6 +646,7 @@ void StartSmithRepair()
 	for (auto &item : PlayerItems) {
 		item.clear();
 	}
+	std::fill(std::begin(PlayerItemIsMercenary), std::end(PlayerItemIsMercenary), false);
 
 	Player &myPlayer = *MyPlayer;
 
@@ -674,6 +675,30 @@ void StartSmithRepair()
 			break;
 		if (SmithRepairOk(i)) {
 			AddStoreHoldRepair(&myPlayer.InvList[i], i);
+		}
+	}
+
+	// ed-3e: the mercenary's damaged equipment can be repaired here too.
+	if (MercenaryStateData.hired && IsMercenarySpawned()) {
+		Player &merc = GetMercenaryPlayer();
+		static constexpr std::pair<inv_body_loc, int8_t> mercSlots[] = {
+			{ INVLOC_HEAD, -1 }, { INVLOC_CHEST, -2 }, { INVLOC_HAND_LEFT, -3 }, { INVLOC_HAND_RIGHT, -4 }
+		};
+		for (const auto &[slot, code] : mercSlots) {
+			Item mercItem = merc.InvBody[slot];
+			if (CurrentItemIndex >= 48)
+				break;
+			if (!mercItem.isEmpty() && mercItem._iDurability != mercItem._iMaxDur && mercItem._iMaxDur != DUR_INDESTRUCTIBLE) {
+				AddStoreHoldRepair(&merc.InvBody[slot], code);
+				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
+			}
+		}
+		for (int i = 0; i < merc._pNumInv && CurrentItemIndex < 48; i++) {
+			Item mercItem = merc.InvList[i];
+			if (!mercItem.isEmpty() && mercItem._iDurability != mercItem._iMaxDur && mercItem._iMaxDur != DUR_INDESTRUCTIBLE) {
+				AddStoreHoldRepair(&merc.InvList[i], static_cast<int8_t>(i));
+				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
+			}
 		}
 	}
 
@@ -898,16 +923,6 @@ void StartWitchRecharge()
 		}
 	}
 
-	if (!rechargeok) {
-		HasScrollbar = false;
-
-		RenderGold = true;
-		AddSText(20, 1, _("You have nothing to recharge."), UiFlags::ColorWhitegold, false);
-		AddSLine(3);
-		AddItemListBackButton(/*selectable=*/true);
-		return;
-	}
-
 	// ed-3e: the mercenary's staves can be recharged too.
 	if (MercenaryStateData.hired && IsMercenarySpawned()) {
 		const Player &merc = GetMercenaryPlayer();
@@ -925,7 +940,16 @@ void StartWitchRecharge()
 				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
 			}
 		}
-		NumTextLines = std::max<int>(NumTextLines, CurrentItemIndex);
+	}
+
+	if (!rechargeok) {
+		HasScrollbar = false;
+
+		RenderGold = true;
+		AddSText(20, 1, _("You have nothing to recharge."), UiFlags::ColorWhitegold, false);
+		AddSLine(3);
+		AddItemListBackButton(/*selectable=*/true);
+		return;
 	}
 
 	HasScrollbar = true;
@@ -1143,6 +1167,7 @@ void StartStorytellerIdentify()
 	for (auto &item : PlayerItems) {
 		item.clear();
 	}
+	std::fill(std::begin(PlayerItemIsMercenary), std::end(PlayerItemIsMercenary), false);
 
 	Player &myPlayer = *MyPlayer;
 
@@ -1198,16 +1223,6 @@ void StartStorytellerIdentify()
 		}
 	}
 
-	if (!idok) {
-		HasScrollbar = false;
-
-		RenderGold = true;
-		AddSText(20, 1, _("You have nothing to identify."), UiFlags::ColorWhitegold, false);
-		AddSLine(3);
-		AddItemListBackButton(/*selectable=*/true);
-		return;
-	}
-
 	// ed-3e: the mercenary's equipment and backpack can be identified too.
 	if (MercenaryStateData.hired && IsMercenarySpawned()) {
 		const Player &merc = GetMercenaryPlayer();
@@ -1233,7 +1248,16 @@ void StartStorytellerIdentify()
 				PlayerItemIsMercenary[CurrentItemIndex - 1] = true;
 			}
 		}
-		NumTextLines = std::max<int>(NumTextLines, CurrentItemIndex);
+	}
+
+	if (!idok) {
+		HasScrollbar = false;
+
+		RenderGold = true;
+		AddSText(20, 1, _("You have nothing to identify."), UiFlags::ColorWhitegold, false);
+		AddSLine(3);
+		AddItemListBackButton(/*selectable=*/true);
+		return;
 	}
 
 	HasScrollbar = true;
@@ -1551,6 +1575,25 @@ void SmithRepairItem(int price)
 	const int8_t i = PlayerItemIndexes[idx];
 
 	Player &myPlayer = *MyPlayer;
+
+	if (PlayerItemIsMercenary[idx]) {
+		// ed-3e: the item belongs to the mercenary panel list.
+		Player &merc = GetMercenaryPlayer();
+		const int8_t i = PlayerItemIndexes[idx];
+		if (i == -1)
+			merc.InvBody[INVLOC_HEAD]._iDurability = merc.InvBody[INVLOC_HEAD]._iMaxDur;
+		if (i == -2)
+			merc.InvBody[INVLOC_CHEST]._iDurability = merc.InvBody[INVLOC_CHEST]._iMaxDur;
+		if (i == -3)
+			merc.InvBody[INVLOC_HAND_LEFT]._iDurability = merc.InvBody[INVLOC_HAND_LEFT]._iMaxDur;
+		if (i == -4)
+			merc.InvBody[INVLOC_HAND_RIGHT]._iDurability = merc.InvBody[INVLOC_HAND_RIGHT]._iMaxDur;
+		if (i >= 0)
+			merc.InvList[i]._iDurability = merc.InvList[i]._iMaxDur;
+		TakePlrsMoney(price);
+		PushMercenaryInventory();
+		return;
+	}
 
 	if (i < 0) {
 		if (i == -1)

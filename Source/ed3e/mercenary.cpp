@@ -13,6 +13,7 @@
 #include "multi.h"
 #include "player.h"
 #include "qol/chatlog.h"
+#include "stores.h"
 #include "engine/random.hpp"
 #include "tables/playerdat.hpp"
 #include "utils/language.h"
@@ -249,18 +250,20 @@ int HireMercenary(MercenaryClass cls)
 	// answer to "you can not take one right now".
 	if (gbIsMultiplayer)
 		return 1;
+	if (MercenaryStateData.hired && MercenaryStateData.activeClass == cls)
+		return 1; // the same mercenary is already hired
+	const int price = MercenaryHirePrice();
+	// ed-3e: pay from all the player's gold (backpack, belt and stash), like every store
+	// service does, and only dismiss the current mercenary once the new one is affordable.
+	if (!PlayerCanAfford(price))
+		return 2;
 	if (MercenaryStateData.hired) {
-		if (MercenaryStateData.activeClass == cls)
-			return 1; // the same mercenary is already hired
 		// ed-3e: hiring another class replaces the current mercenary. Each class keeps its
 		// own equipment and backpack, so the dismissed one loses nothing.
 		RemoveMercenaryEntity();
 		MercenaryStateData.hired = false;
 	}
-	const int price = MercenaryHirePrice();
-	if (MyPlayer->_pGold < price)
-		return 2;
-	MyPlayer->_pGold -= price;
+	TakePlrsMoney(price);
 	MercenaryStateData.hired = true;
 	MercenaryStateData.activeClass = cls;
 	// ed-3e: like Diablo III the mercenary brings no equipment of its own; the player has
