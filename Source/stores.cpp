@@ -7,6 +7,7 @@
 
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_panel.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -2371,6 +2372,7 @@ void StartStore(TalkID s)
 	SpellbookFlag = false;
 	CloseInventory();
 	CloseCharPanel();
+	CloseMercenaryPanels();
 	RenderGold = false;
 	QuestLogIsOpen = false;
 	CloseGoldDrop();
