@@ -336,7 +336,7 @@ int VisualStoreRepairAllCost()
 			const Player &merc = GetMercenaryPlayer();
 			for (const Item &item : merc.InvBody)
 				totalCost += GetRepairCost(item);
-			for (int i = 0; i < merc._pNumInv; i++)
+			for (int i = 0; i < InventoryGridCells; i++)
 				totalCost += GetRepairCost(merc.InvList[i]);
 		} else {
 			const MercenaryProfile &profile = ActiveMercenaryProfile();
@@ -386,7 +386,7 @@ void VisualStoreRepairAll()
 				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
 					item._iDurability = item._iMaxDur;
 			}
-			for (int i = 0; i < merc._pNumInv; i++) {
+			for (int i = 0; i < InventoryGridCells; i++) {
 				Item &item = merc.InvList[i];
 				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
 					item._iDurability = item._iMaxDur;
@@ -609,7 +609,6 @@ int16_t CheckVisualStoreHLight(Point mousePosition)
 					return -1;
 				} else if (i == RepairAllBtn) {
 					const int totalCost = VisualStoreRepairAllCost();
-
 					InfoString = _("Repair All");
 					FloatingInfoString = _("Repair All");
 					if (totalCost > 0) {
