@@ -32,10 +32,12 @@
 #include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
+#include "missiles.h"
 #include "monster.h"
 #include "multi.h"
 #include "player.h"
 #include "tables/playerdat.hpp"
+#include "tables/spelldat.h"
 #include "utils/fixed_point.hpp"
 #include "utils/log.hpp"
 
@@ -59,6 +61,10 @@ int PathCooldown = 0;
 int HitRecoveryTicks = 0;
 /** @brief Monster the running attack animation is aimed at (-1 when none). */
 int AttackTargetIndex = -1;
+/** @brief Projectile the running cast animation will fire (MissileID::Null when not casting). */
+MissileID PendingSpell = MissileID::Null;
+/** @brief Bolts a charged bolt cast fires at once. */
+constexpr int ChargedBoltProjectiles = 3;
 
 /**
  * @brief The recent tiles the followed player walked through (ring buffer).
@@ -447,10 +453,13 @@ int AttackDamageForClass(MercenaryClass cls)
 
 bool IsAttacking()
 {
-	return MercenaryPlayer._pmode == PM_ATTACK || MercenaryPlayer._pmode == PM_RATTACK;
+	return MercenaryPlayer._pmode == PM_ATTACK || MercenaryPlayer._pmode == PM_RATTACK
+	    || MercenaryPlayer._pmode == PM_SPELL;
 }
 
 void MercenaryAttack(Monster &target, MercenaryClass cls);
+/** @brief Fires the spell of a running cast animation at the target. */
+void CastMercenarySpell(Monster &target);
 
 /**
  * @brief Starts the attack animation towards the target.
@@ -459,16 +468,30 @@ void MercenaryAttack(Monster &target, MercenaryClass cls);
  * damage is applied on its action frame (DoAttack() does the same for the player) and
  * the tile change/stand is done when the animation ends. There is no invisible instant
  * hit on a timer.
+ *
+ * ed-3e: the sorcerer has no melee attack. It casts one of its two attack spells, picked
+ * at random for every attack, with the same cast animation and action frame a player
+ * uses. Casting costs no mana - the mercenary has none.
  */
-void StartAttackAnimation(Monster &target)
+void StartAttackAnimation(Monster &target, MercenaryClass cls)
 {
 	Player &merc = MercenaryPlayer;
 	const Direction dir = DirectionToward(merc.position.tile, target.position.tile);
 	merc._pdir = dir;
 	merc.position.future = merc.position.tile;
 	merc.position.temp = merc.position.tile;
-	NewPlrAnim(merc, player_graphic::Attack, dir, AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pAFNum);
-	merc._pmode = PM_ATTACK;
+	if (cls == MercenaryClass::Sorcerer) {
+		// 50 / 50 between the two attack spells.
+		PendingSpell = GenerateRnd(2) == 0 ? MissileID::Firebolt : MissileID::ChargedBolt;
+		merc.executedSpell.spellId = PendingSpell == MissileID::Firebolt ? SpellID::Firebolt : SpellID::ChargedBolt;
+		NewPlrAnim(merc, GetPlayerGraphicForSpell(merc.executedSpell.spellId), dir,
+		    AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pSFNum);
+		merc._pmode = PM_SPELL;
+		PlaySfxLoc(GetSpellData(merc.executedSpell.spellId).sSFX, merc.position.tile);
+	} else {
+		NewPlrAnim(merc, player_graphic::Attack, dir, AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pAFNum);
+		merc._pmode = PM_ATTACK;
+	}
 	AttackTargetIndex = static_cast<int>(target.getId());
 }
 
@@ -476,6 +499,20 @@ void StartAttackAnimation(Monster &target)
 void TickAttack(MercenaryClass cls)
 {
 	Player &merc = MercenaryPlayer;
+	if (merc._pmode == PM_SPELL) {
+		// The player's DoSpell() releases the spell on the cast animation's action frame.
+		if (merc.AnimInfo.currentFrame == merc._pSFNum && AttackTargetIndex >= 0) {
+			const int index = AttackTargetIndex;
+			AttackTargetIndex = -1;
+			Monster &target = Monsters[static_cast<size_t>(index)];
+			if (!target.isInvalid && target.hitPoints > 0)
+				CastMercenarySpell(target);
+		}
+		if (merc.AnimInfo.isLastFrame())
+			Stand(merc._pdir);
+		return;
+	}
+
 	if (merc.AnimInfo.currentFrame == merc._pAFNum - 2)
 		PlaySfxLoc(SfxID::Swing, merc.position.tile);
 
@@ -491,6 +528,31 @@ void TickAttack(MercenaryClass cls)
 
 	if (merc.AnimInfo.isLastFrame())
 		Stand(merc._pdir);
+}
+
+void CastMercenarySpell(Monster &target)
+{
+	if (PendingSpell == MissileID::Null)
+		return;
+	if (!target.isPossibleToHit())
+		return;
+
+	const Player &merc = MercenaryPlayer;
+	const Point destination = target.position.tile;
+	const Direction dir = DirectionToward(merc.position.tile, destination);
+	const int damage = AttackDamageForClass(MercenaryClass::Sorcerer);
+	// The mercenary has no player slot, so its missiles belong to the player: that is
+	// what CheckMissileCol() credits the kill to (Monster::whoHit is a player bitmask).
+	// Never pass MercenaryPlayer here, its getId() is not a valid player index.
+	Player &owner = *MyPlayer;
+	if (PendingSpell == MissileID::Firebolt) {
+		AddMissile(merc.position.tile, destination, dir, MissileID::Firebolt, TARGET_MONSTERS, owner, damage, 0);
+		return;
+	}
+	// Charged bolt throws a small fan of bolts, so every bolt carries a part of the damage.
+	const int boltDamage = std::max(1, damage / 2);
+	for (int bolt = 0; bolt < ChargedBoltProjectiles; bolt++)
+		AddMissile(merc.position.tile, destination, dir, MissileID::ChargedBolt, TARGET_MONSTERS, owner, boltDamage, 0);
 }
 
 void MercenaryAttack(Monster &target, MercenaryClass cls)
@@ -589,6 +651,7 @@ void RemoveMercenaryEntity()
 	StuckTicks = 0;
 	HitRecoveryTicks = 0;
 	AttackTargetIndex = -1;
+	PendingSpell = MissileID::Null;
 	FollowTrailNewest = -1;
 	FollowTrailCount = 0;
 }
@@ -669,7 +732,7 @@ void UpdateMercenaryEntity()
 			if (target != nullptr) {
 				const int distance = merc.position.tile.WalkingDistance(target->position.tile);
 				if (distance <= AttackRangeForClass(cls)) {
-					StartAttackAnimation(*target);
+					StartAttackAnimation(*target, cls);
 				} else if (!StartStepToward(target->position.tile)) {
 					HandleBlockedMovement(target->position.tile);
 				}

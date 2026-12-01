@@ -237,18 +237,6 @@ void StartRangeAttack(Player &player, Direction d, WorldTileCoord cx, WorldTileC
 	player.position.temp = WorldTilePosition { cx, cy };
 }
 
-player_graphic GetPlayerGraphicForSpell(SpellID spellId)
-{
-	switch (GetSpellData(spellId).type()) {
-	case MagicType::Fire:
-		return player_graphic::Fire;
-	case MagicType::Lightning:
-		return player_graphic::Lightning;
-	default:
-		return player_graphic::Magic;
-	}
-}
-
 void StartSpell(Player &player, Direction d, WorldTileCoord cx, WorldTileCoord cy)
 {
 	if (player._pInvincible && player.hasNoLife() && &player == MyPlayer) {
@@ -1525,6 +1513,18 @@ void GetPlayerGraphicsPath(std::string_view path, std::string_view prefix, std::
 }
 
 } // namespace
+
+player_graphic GetPlayerGraphicForSpell(SpellID spellId)
+{
+	switch (GetSpellData(spellId).type()) {
+	case MagicType::Fire:
+		return player_graphic::Fire;
+	case MagicType::Lightning:
+		return player_graphic::Lightning;
+	default:
+		return player_graphic::Magic;
+	}
+}
 
 void Player::CalcScrolls()
 {

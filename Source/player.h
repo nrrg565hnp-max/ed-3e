@@ -957,6 +957,8 @@ void ResetPlayerGFX(Player &player);
  * @param distributeFramesBeforeFrame Distribute the numSkippedFrames only before this frame
  */
 void NewPlrAnim(Player &player, player_graphic graphic, Direction dir, AnimationDistributionFlags flags = AnimationDistributionFlags::None, int8_t numSkippedFrames = 0, int8_t distributeFramesBeforeFrame = 0);
+/** @brief Cast animation (fire, lightning or magic) used for the given spell. */
+player_graphic GetPlayerGraphicForSpell(SpellID spellId);
 void SetPlrAnims(Player &player);
 void CreatePlayer(Player &player, HeroClass c);
 int CalcStatDiff(Player &player);
