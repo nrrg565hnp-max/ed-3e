@@ -20,28 +20,12 @@
 #include "panels/charpanel.hpp"
 #include "panels/quest_log.hpp"
 #include "player.h"
-#include "utils/format.hpp"
-#include "utils/str_cat.hpp"
 #include "utils/language.h"
 
 namespace devilution {
 
 bool MercenaryStatsOpen = false;
 bool MercenaryInventoryOpen = false;
-
-namespace {
-
-std::string_view MercenaryClassName(MercenaryClass cls)
-{
-	switch (cls) {
-	case MercenaryClass::Warrior: return _("Warrior");
-	case MercenaryClass::Rogue: return _("Rogue");
-	case MercenaryClass::Sorcerer: return _("Sorcerer");
-	}
-	return _("Warrior");
-}
-
-} // namespace
 
 void CloseMercenaryPanels()
 {
@@ -137,46 +121,9 @@ void DrawMercenaryStatsPanel(const Surface &out)
 	if (!MercenaryStatsOpen || !MercenaryStateData.hired)
 		return;
 
-	const MercenaryProfile &profile = ActiveMercenaryProfile();
-	const MercenaryStats stats = ComputeMercenaryStats();
-	const MercenaryAttributes base = GetActiveMercenaryAttributes();
-
-	const int x = 8;
-	const int y = 20;
-	const int width = 290;
-	const int height = 352;
-	FillRect(out, x, y, width, height, 0);
-
-	const TextRenderOptions labelOptions {
-		.flags = UiFlags::FontSize24 | UiFlags::ColorUiGold,
-	};
-	const TextRenderOptions valueOptions {
-		.flags = UiFlags::FontSize24 | UiFlags::ColorWhite,
-	};
-
-	int line = y + 8;
-	const auto printLine = [&](std::string_view label, std::string_view value) {
-		DrawString(out, label, { x + 12, line }, labelOptions);
-		if (!value.empty())
-			DrawString(out, value, { x + 150, line }, valueOptions);
-		line += 26;
-	};
-
-	printLine(_("Mercenaries"), MercenaryClassName(MercenaryStateData.activeClass));
-	printLine(_("Level:"), StrCat(MercenaryLevel()));
-	printLine(_("Life:"), StrCat(profile.hitPoints, " / ", stats.maxHitPoints));
-	// ed-3e: the mercenary uses the starting attributes of its class; the level ups
-	// increase the derived values (life, damage, to hit) instead.
-	printLine(_("Strength"), StrCat(base.strength));
-	printLine(_("Magic"), StrCat(base.magic));
-	printLine(_("Dexterity"), StrCat(base.dexterity));
-	printLine(_("Vitality"), StrCat(base.vitality));
-	printLine(_("Damage"), StrCat(stats.minDamage, " - ", stats.maxDamage));
-	printLine(_("To Hit:"), StrCat(stats.toHit));
-	printLine(_("Armor:"), StrCat(stats.armor));
-	printLine(_("Fire:"), StrCat(stats.fireResistance));
-	printLine(_("Lightning:"), StrCat(stats.lightningResistance));
-	printLine(_("Magic:"), StrCat(stats.magicResistance));
+	// ed-3e: the same sheet the player's character panel uses, minus the fields a
+	// mercenary does not have (experience, next level, gold, points, mana).
+	DrawMercenaryChr(out);
 }
 
 } // namespace devilution

@@ -11,6 +11,8 @@ namespace devilution {
 extern OptionalOwnedClxSpriteList pChrButtons;
 
 void DrawChr(const Surface &);
+/** @brief Draws the hired mercenary's stats on a character sheet with fewer fields. */
+void DrawMercenaryChr(const Surface &);
 std::expected<void, std::string> LoadCharPanel();
 void FreeCharPanel();
 

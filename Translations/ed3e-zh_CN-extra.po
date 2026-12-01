@@ -442,6 +442,9 @@ msgstr "招募雇佣兵"
 msgid "Mercenaries"
 msgstr "雇佣兵"
 
+msgid "Mercenary"
+msgstr "佣兵"
+
 msgid "Would you like to hire a mercenary?"
 msgstr "要招募雇佣兵吗？"
 

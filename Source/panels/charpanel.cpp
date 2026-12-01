@@ -9,6 +9,7 @@
 #include <function_ref.hpp>
 
 #include "control/control.hpp"
+#include "ed3e/mercenary.hpp"
 #include "engine/load_clx.hpp"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
@@ -36,13 +37,39 @@ struct StyledText {
 	int spacing = 1;
 };
 
+/**
+ * @brief Which sheets an entry appears on.
+ *
+ * ed-3e: the mercenary sheet reuses the character sheet's artwork and layout, but
+ * shows fewer fields (no experience, next level, gold, distributable points or mana).
+ */
+enum class PanelSheet : uint8_t {
+	Player = 1,
+	Mercenary = 2,
+};
+
+constexpr PanelSheet SheetBoth = static_cast<PanelSheet>(static_cast<uint8_t>(PanelSheet::Player) | static_cast<uint8_t>(PanelSheet::Mercenary));
+
 struct PanelEntry {
 	std::string label;
 	Point position;
 	int length;
-	int labelLength;                                               // max label's length - used for line wrapping
-	std::optional<tl::function_ref<StyledText()>> statDisplayFunc; // function responsible for displaying stat
+	int labelLength; // max label's length - used for line wrapping
+	PanelSheet sheet;
+	std::optional<tl::function_ref<StyledText()>> statDisplayFunc;          // value on the character sheet
+	std::optional<tl::function_ref<StyledText()>> mercenaryStatDisplayFunc; // value on the mercenary sheet
 };
+
+bool ShowsOnSheet(const PanelEntry &entry, bool mercenary)
+{
+	const auto mask = static_cast<uint8_t>(entry.sheet);
+	return (mask & static_cast<uint8_t>(mercenary ? PanelSheet::Mercenary : PanelSheet::Player)) != 0;
+}
+
+bool HasValueOnSheet(const PanelEntry &entry, bool mercenary)
+{
+	return mercenary ? entry.mercenaryStatDisplayFunc.has_value() : entry.statDisplayFunc.has_value();
+}
 
 UiFlags GetBaseStatColor(CharacterAttribute attr)
 {
@@ -99,7 +126,7 @@ std::pair<int, int> GetDamage()
 	return { mindam, maxdam };
 }
 
-StyledText GetResistInfo(int8_t resist)
+StyledText GetResistInfo(int resist)
 {
 	UiFlags style = UiFlags::ColorBlue;
 	if (resist == 0)
@@ -124,18 +151,21 @@ constexpr unsigned AttributeHeaderEntryIndices[2] = { 5, 6 };
 constexpr unsigned GoldHeaderEntryIndex = 16;
 
 PanelEntry panelEntries[] = {
-	{ "", { 9, 14 }, 150, 0,
-	    []() { return StyledText { UiFlags::ColorWhite, InspectPlayer->_pName }; } },
-	{ "", { 161, 14 }, 149, 0,
-	    []() { return StyledText { UiFlags::ColorWhite, std::string(InspectPlayer->getClassName()) }; } },
+	{ "", { 9, 14 }, 150, 0, SheetBoth,
+	    []() { return StyledText { UiFlags::ColorWhite, InspectPlayer->_pName }; },
+	    []() { return StyledText { UiFlags::ColorWhite, std::string(_("Mercenary")) }; } },
+	{ "", { 161, 14 }, 149, 0, SheetBoth,
+	    []() { return StyledText { UiFlags::ColorWhite, std::string(InspectPlayer->getClassName()) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, std::string(MercenaryClassName(MercenaryStateData.activeClass)) }; } },
 
-	{ N_("Level"), { 57, 52 }, 57, 45,
-	    []() { return StyledText { UiFlags::ColorWhite, StrCat(InspectPlayer->getCharacterLevel()) }; } },
-	{ N_("Experience"), { TopRightLabelX, 52 }, 99, 91,
+	{ N_("Level"), { 57, 52 }, 57, 45, SheetBoth,
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(InspectPlayer->getCharacterLevel()) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(MercenaryLevel()) }; } },
+	{ N_("Experience"), { TopRightLabelX, 52 }, 99, 91, PanelSheet::Player,
 	    []() {
 	        return StyledText { UiFlags::ColorWhite, FormatInteger(InspectPlayer->_pExperience) };
 	    } },
-	{ N_("Next level"), { TopRightLabelX, 80 }, 99, 198,
+	{ N_("Next level"), { TopRightLabelX, 80 }, 99, 198, PanelSheet::Player,
 	    []() {
 	        if (InspectPlayer->isMaxCharacterLevel()) {
 		        return StyledText { UiFlags::ColorWhitegold, std::string(_("None")) };
@@ -144,60 +174,85 @@ PanelEntry panelEntries[] = {
 	        return StyledText { UiFlags::ColorWhite, FormatInteger(nextExperienceThreshold) };
 	    } },
 
-	{ N_("Base"), { LeftColumnLabelX, /* set dynamically */ 0 }, 0, 44, {} },
-	{ N_("Now"), { 135, /* set dynamically */ 0 }, 0, 44, {} },
-	{ N_("Strength"), { LeftColumnLabelX, 135 }, 45, LeftColumnLabelWidth,
-	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Strength), StrCat(InspectPlayer->_pBaseStr) }; } },
-	{ "", { 135, 135 }, 45, 0,
-	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Strength), StrCat(InspectPlayer->_pStrength) }; } },
-	{ N_("Magic"), { LeftColumnLabelX, 163 }, 45, LeftColumnLabelWidth,
-	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Magic), StrCat(InspectPlayer->_pBaseMag) }; } },
-	{ "", { 135, 163 }, 45, 0,
-	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Magic), StrCat(InspectPlayer->_pMagic) }; } },
-	{ N_("Dexterity"), { LeftColumnLabelX, 191 }, 45, LeftColumnLabelWidth, []() { return StyledText { GetBaseStatColor(CharacterAttribute::Dexterity), StrCat(InspectPlayer->_pBaseDex) }; } },
-	{ "", { 135, 191 }, 45, 0,
-	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Dexterity), StrCat(InspectPlayer->_pDexterity) }; } },
-	{ N_("Vitality"), { LeftColumnLabelX, 219 }, 45, LeftColumnLabelWidth, []() { return StyledText { GetBaseStatColor(CharacterAttribute::Vitality), StrCat(InspectPlayer->_pBaseVit) }; } },
-	{ "", { 135, 219 }, 45, 0,
-	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Vitality), StrCat(InspectPlayer->_pVitality) }; } },
-	{ N_("Points to distribute"), { LeftColumnLabelX, 248 }, 45, LeftColumnLabelWidth,
+	{ N_("Base"), { LeftColumnLabelX, /* set dynamically */ 0 }, 0, 44, SheetBoth, {}, {} },
+	{ N_("Now"), { 135, /* set dynamically */ 0 }, 0, 44, SheetBoth, {}, {} },
+	{ N_("Strength"), { LeftColumnLabelX, 135 }, 45, LeftColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Strength), StrCat(InspectPlayer->_pBaseStr) }; },
+	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().strength) }; } },
+	{ "", { 135, 135 }, 45, 0, SheetBoth,
+	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Strength), StrCat(InspectPlayer->_pStrength) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().strength) }; } },
+	{ N_("Magic"), { LeftColumnLabelX, 163 }, 45, LeftColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Magic), StrCat(InspectPlayer->_pBaseMag) }; },
+	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().magic) }; } },
+	{ "", { 135, 163 }, 45, 0, SheetBoth,
+	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Magic), StrCat(InspectPlayer->_pMagic) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().magic) }; } },
+	{ N_("Dexterity"), { LeftColumnLabelX, 191 }, 45, LeftColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Dexterity), StrCat(InspectPlayer->_pBaseDex) }; },
+	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().dexterity) }; } },
+	{ "", { 135, 191 }, 45, 0, SheetBoth,
+	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Dexterity), StrCat(InspectPlayer->_pDexterity) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().dexterity) }; } },
+	{ N_("Vitality"), { LeftColumnLabelX, 219 }, 45, LeftColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Vitality), StrCat(InspectPlayer->_pBaseVit) }; },
+	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().vitality) }; } },
+	{ "", { 135, 219 }, 45, 0, SheetBoth,
+	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Vitality), StrCat(InspectPlayer->_pVitality) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().vitality) }; } },
+	{ N_("Points to distribute"), { LeftColumnLabelX, 248 }, 45, LeftColumnLabelWidth, PanelSheet::Player,
 	    []() {
 	        InspectPlayer->_pStatPts = std::min(CalcStatDiff(*InspectPlayer), InspectPlayer->_pStatPts);
 	        return StyledText { UiFlags::ColorRed, (InspectPlayer->_pStatPts > 0 ? StrCat(InspectPlayer->_pStatPts) : "") };
 	    } },
 
-	{ N_("Gold"), { TopRightLabelX, /* set dynamically */ 0 }, 0, 98, {} },
-	{ "", { TopRightLabelX, 127 }, 99, 0,
+	{ N_("Gold"), { TopRightLabelX, /* set dynamically */ 0 }, 0, 98, PanelSheet::Player, {}, {} },
+	{ "", { TopRightLabelX, 127 }, 99, 0, PanelSheet::Player,
 	    []() { return StyledText { UiFlags::ColorWhite, FormatInteger(InspectPlayer->_pGold) }; } },
 
-	{ N_("Armor class"), { RightColumnLabelX, 163 }, 57, RightColumnLabelWidth,
-	    []() { return StyledText { GetValueColor(InspectPlayer->_pIBonusAC), StrCat(InspectPlayer->GetArmor() + (InspectPlayer->getCharacterLevel() * 2)) }; } },
-	{ N_("Chance To Hit"), { RightColumnLabelX, 191 }, 57, RightColumnLabelWidth,
-	    []() { return StyledText { GetValueColor(InspectPlayer->_pIBonusToHit), StrCat(InspectPlayer->InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Bow ? InspectPlayer->GetRangedToHit() : InspectPlayer->GetMeleeToHit(), "%") }; } },
-	{ N_("Damage"), { RightColumnLabelX, 219 }, 57, RightColumnLabelWidth,
+	{ N_("Armor class"), { RightColumnLabelX, 163 }, 57, RightColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetValueColor(InspectPlayer->_pIBonusAC), StrCat(InspectPlayer->GetArmor() + (InspectPlayer->getCharacterLevel() * 2)) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(ComputeMercenaryStats().armor) }; } },
+	{ N_("Chance To Hit"), { RightColumnLabelX, 191 }, 57, RightColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetValueColor(InspectPlayer->_pIBonusToHit), StrCat(InspectPlayer->InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Bow ? InspectPlayer->GetRangedToHit() : InspectPlayer->GetMeleeToHit(), "%") }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(ComputeMercenaryStats().toHit, "%") }; } },
+	{ N_("Damage"), { RightColumnLabelX, 219 }, 57, RightColumnLabelWidth, SheetBoth,
 	    []() {
 	        const auto [dmgMin, dmgMax] = GetDamage();
 	        return StyledText { GetValueColor(InspectPlayer->_pIBonusDam), StrCat(dmgMin, "-", dmgMax) };
+	    },
+	    []() {
+	        const MercenaryStats stats = ComputeMercenaryStats();
+	        return StyledText { UiFlags::ColorWhite, StrCat(stats.minDamage, "-", stats.maxDamage) };
 	    } },
 
-	{ N_("Life"), { LeftColumnLabelX, 284 }, 45, LeftColumnLabelWidth,
-	    []() { return StyledText { GetMaxHealthColor(), StrCat(InspectPlayer->_pMaxHP.whole()) }; } },
-	{ "", { 135, 284 }, 45, 0,
-	    []() { return StyledText { (InspectPlayer->_pHitPoints != InspectPlayer->_pMaxHP ? UiFlags::ColorRed : GetMaxHealthColor()), StrCat(InspectPlayer->_pHitPoints.whole()) }; } },
-	{ N_("Mana"), { LeftColumnLabelX, 312 }, 45, LeftColumnLabelWidth,
+	{ N_("Life"), { LeftColumnLabelX, 284 }, 45, LeftColumnLabelWidth, SheetBoth,
+	    []() { return StyledText { GetMaxHealthColor(), StrCat(InspectPlayer->_pMaxHP.whole()) }; },
+	    []() { return StyledText { UiFlags::ColorWhite, StrCat(ComputeMercenaryStats().maxHitPoints) }; } },
+	{ "", { 135, 284 }, 45, 0, SheetBoth,
+	    []() { return StyledText { (InspectPlayer->_pHitPoints != InspectPlayer->_pMaxHP ? UiFlags::ColorRed : GetMaxHealthColor()), StrCat(InspectPlayer->_pHitPoints.whole()) }; },
+	    []() {
+	        const int hitPoints = MercenaryHitPoints();
+	        return StyledText { hitPoints != ComputeMercenaryStats().maxHitPoints ? UiFlags::ColorRed : UiFlags::ColorWhite, StrCat(hitPoints) };
+	    } },
+	{ N_("Mana"), { LeftColumnLabelX, 312 }, 45, LeftColumnLabelWidth, PanelSheet::Player,
 	    []() { return StyledText { GetMaxManaColor(), StrCat(HasAnyOf(InspectPlayer->_pIFlags, ItemSpecialEffect::NoMana) ? 0 : InspectPlayer->_pMaxMana.whole()) }; } },
-	{ "", { 135, 312 }, 45, 0,
+	{ "", { 135, 312 }, 45, 0, PanelSheet::Player,
 	    []() { return StyledText { (InspectPlayer->_pMana != InspectPlayer->_pMaxMana ? UiFlags::ColorRed : GetMaxManaColor()), StrCat((HasAnyOf(InspectPlayer->_pIFlags, ItemSpecialEffect::NoMana) || InspectPlayer->hasNoMana()) ? 0 : InspectPlayer->_pMana.whole()) }; } },
 
-	{ N_("Resist magic"), { RightColumnLabelX, 256 }, 57, RightColumnLabelWidth,
-	    []() { return GetResistInfo(InspectPlayer->_pMagResist); } },
-	{ N_("Resist fire"), { RightColumnLabelX, 284 }, 57, RightColumnLabelWidth,
-	    []() { return GetResistInfo(InspectPlayer->_pFireResist); } },
-	{ N_("Resist lightning"), { RightColumnLabelX, 313 }, 57, RightColumnLabelWidth,
-	    []() { return GetResistInfo(InspectPlayer->_pLghtResist); } },
+	{ N_("Resist magic"), { RightColumnLabelX, 256 }, 57, RightColumnLabelWidth, SheetBoth,
+	    []() { return GetResistInfo(InspectPlayer->_pMagResist); },
+	    []() { return GetResistInfo(ComputeMercenaryStats().magicResistance); } },
+	{ N_("Resist fire"), { RightColumnLabelX, 284 }, 57, RightColumnLabelWidth, SheetBoth,
+	    []() { return GetResistInfo(InspectPlayer->_pFireResist); },
+	    []() { return GetResistInfo(ComputeMercenaryStats().fireResistance); } },
+	{ N_("Resist lightning"), { RightColumnLabelX, 313 }, 57, RightColumnLabelWidth, SheetBoth,
+	    []() { return GetResistInfo(InspectPlayer->_pLghtResist); },
+	    []() { return GetResistInfo(ComputeMercenaryStats().lightningResistance); } },
 };
 
 OptionalOwnedClxSpriteList Panel;
+OptionalOwnedClxSpriteList MercenaryPanel;
 
 constexpr int PanelFieldHeight = 24;
 constexpr int PanelFieldPaddingTop = 3;
@@ -267,42 +322,50 @@ void DrawStatButtons(const Surface &out)
 	}
 }
 
+std::expected<OptionalOwnedClxSpriteList, std::string> BakeSheet(bool mercenary)
+{
+	ASSIGN_OR_RETURN(OptionalOwnedClxSpriteList background, LoadClxWithStatus("data\\charbg.clx"));
+	OwnedSurface out((*background)[0].width(), (*background)[0].height());
+	RenderClxSprite(out, (*background)[0], { 0, 0 });
+	background = std::nullopt;
+
+	ASSIGN_OR_RETURN(OwnedClxSpriteList boxLeft, LoadClxWithStatus("data\\boxleftend.clx"));
+	ASSIGN_OR_RETURN(OwnedClxSpriteList boxMiddle, LoadClxWithStatus("data\\boxmiddle.clx"));
+	ASSIGN_OR_RETURN(OwnedClxSpriteList boxRight, LoadClxWithStatus("data\\boxrightend.clx"));
+
+	for (const PanelEntry &entry : panelEntries) {
+		if (!ShowsOnSheet(entry, mercenary))
+			continue;
+		if (HasValueOnSheet(entry, mercenary))
+			DrawPanelField(out, entry.position, entry.length, boxLeft[0], boxMiddle[0], boxRight[0]);
+		DrawShadowString(out, entry);
+	}
+
+	return SurfaceToClx(out);
+}
+
 } // namespace
 
 std::expected<void, std::string> LoadCharPanel()
 {
-	ASSIGN_OR_RETURN(OptionalOwnedClxSpriteList background, LoadClxWithStatus("data\\charbg.clx"));
-	const OwnedSurface out((*background)[0].width(), (*background)[0].height());
-	RenderClxSprite(out, (*background)[0], { 0, 0 });
-	background = std::nullopt;
-
-	{
-		ASSIGN_OR_RETURN(OwnedClxSpriteList boxLeft, LoadClxWithStatus("data\\boxleftend.clx"));
-		ASSIGN_OR_RETURN(OwnedClxSpriteList boxMiddle, LoadClxWithStatus("data\\boxmiddle.clx"));
-		ASSIGN_OR_RETURN(OwnedClxSpriteList boxRight, LoadClxWithStatus("data\\boxrightend.clx"));
-
-		const bool isSmallFontTall = IsSmallFontTall();
-		const int attributeHeadersY = isSmallFontTall ? 112 : 114;
-		for (const unsigned i : AttributeHeaderEntryIndices) {
-			panelEntries[i].position.y = attributeHeadersY;
-		}
-		panelEntries[GoldHeaderEntryIndex].position.y = isSmallFontTall ? 105 : 106;
-
-		for (auto &entry : panelEntries) {
-			if (entry.statDisplayFunc) {
-				DrawPanelField(out, entry.position, entry.length, boxLeft[0], boxMiddle[0], boxRight[0]);
-			}
-			DrawShadowString(out, entry);
-		}
+	const bool isSmallFontTall = IsSmallFontTall();
+	const int attributeHeadersY = isSmallFontTall ? 112 : 114;
+	for (const unsigned i : AttributeHeaderEntryIndices) {
+		panelEntries[i].position.y = attributeHeadersY;
 	}
+	panelEntries[GoldHeaderEntryIndex].position.y = isSmallFontTall ? 105 : 106;
 
-	Panel = SurfaceToClx(out);
+	ASSIGN_OR_RETURN(OptionalOwnedClxSpriteList panel, BakeSheet(false));
+	Panel = std::move(panel);
+	ASSIGN_OR_RETURN(OptionalOwnedClxSpriteList mercenaryPanel, BakeSheet(true));
+	MercenaryPanel = std::move(mercenaryPanel);
 	return {};
 }
 
 void FreeCharPanel()
 {
 	Panel = std::nullopt;
+	MercenaryPanel = std::nullopt;
 }
 
 void DrawChr(const Surface &out)
@@ -320,6 +383,25 @@ void DrawChr(const Surface &out)
 		}
 	}
 	DrawStatButtons(out);
+}
+
+void DrawMercenaryChr(const Surface &out)
+{
+	if (!MercenaryPanel)
+		return;
+
+	const Point pos = GetPanelPosition(UiPanels::Character, { 0, 0 });
+	RenderClxSprite(out, (*MercenaryPanel)[0], pos);
+	for (auto &entry : panelEntries) {
+		if (!entry.mercenaryStatDisplayFunc)
+			continue;
+		const StyledText tmp = (*entry.mercenaryStatDisplayFunc)();
+		DrawString(
+		    out,
+		    tmp.text,
+		    { entry.position + Displacement { pos.x + PanelFieldPaddingSide, pos.y + PanelFieldPaddingTop }, { entry.length - (PanelFieldPaddingSide * 2), PanelFieldInnerHeight } },
+		    { .flags = UiFlags::KerningFitSpacing | UiFlags::AlignCenter | UiFlags::VerticalCenter | tmp.style });
+	}
 }
 
 } // namespace devilution

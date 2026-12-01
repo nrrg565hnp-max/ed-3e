@@ -13,10 +13,21 @@
 #include "qol/chatlog.h"
 #include "engine/random.hpp"
 #include "tables/playerdat.hpp"
+#include "utils/language.h"
 
 namespace devilution {
 
 MercenaryState MercenaryStateData;
+
+std::string_view MercenaryClassName(MercenaryClass cls)
+{
+	switch (cls) {
+	case MercenaryClass::Warrior: return _("Warrior");
+	case MercenaryClass::Rogue: return _("Rogue");
+	case MercenaryClass::Sorcerer: return _("Sorcerer");
+	}
+	return _("Warrior");
+}
 
 void ResetMercenaryState()
 {

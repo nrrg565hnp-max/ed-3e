@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 #include "items.h"
 
@@ -14,6 +15,8 @@ enum class MercenaryClass : uint8_t {
 };
 
 constexpr int NumMercenaryClasses = 3;
+/** @brief Localized name of the mercenary class. */
+std::string_view MercenaryClassName(MercenaryClass cls);
 /** @brief Equipment slots, matching the player's (head, rings, amulet, hands, chest). */
 constexpr int MercenaryEquipSlots = 8;
 /** @brief Inventory cells, matching the player's inventory grid. */
