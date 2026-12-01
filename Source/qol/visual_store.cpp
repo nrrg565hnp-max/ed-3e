@@ -313,29 +313,49 @@ int GetRepairCost(const Item &item)
 	}
 }
 
+/**
+ * @brief Total cost of the "repair all" button, including the mercenary's gear.
+ *
+ * Used by both the button tooltip and the button action so the advertised cost can never
+ * disagree with what gets repaired.
+ */
+int VisualStoreRepairAllCost()
+{
+	int totalCost = 0;
+	const Player &myPlayer = *MyPlayer;
+	for (const Item &item : myPlayer.InvBody)
+		totalCost += GetRepairCost(item);
+	for (int i = 0; i < myPlayer._pNumInv; i++)
+		totalCost += GetRepairCost(myPlayer.InvList[i]);
+
+	// ed-3e: the mercenary's equipment and backpack are repaired as well. The panel shows
+	// the mercenary player object, so that is what has to be measured (its profile copy is
+	// only written back after a change).
+	if (MercenaryStateData.hired && IsMercenaryAllowed()) {
+		if (IsMercenarySpawned()) {
+			const Player &merc = GetMercenaryPlayer();
+			for (const Item &item : merc.InvBody)
+				totalCost += GetRepairCost(item);
+			for (int i = 0; i < merc._pNumInv; i++)
+				totalCost += GetRepairCost(merc.InvList[i]);
+		} else {
+			const MercenaryProfile &profile = ActiveMercenaryProfile();
+			for (const Item &item : profile.equipment)
+				totalCost += GetRepairCost(item);
+			for (const Item &item : profile.inventory)
+				totalCost += GetRepairCost(item);
+		}
+	}
+	return totalCost;
+}
+
 void VisualStoreRepairAll()
 {
 	Player &myPlayer = *MyPlayer;
-	int totalCost = 0;
-
-	// Check body items
-	for (auto &item : myPlayer.InvBody) {
-		totalCost += GetRepairCost(item);
-	}
-
-	// Check inventory items
-	for (int i = 0; i < myPlayer._pNumInv; i++) {
-		totalCost += GetRepairCost(myPlayer.InvList[i]);
-	}
+	const int totalCost = VisualStoreRepairAllCost();
 
 	// ed-3e: the mercenary's equipment and backpack are repaired as well.
 	MercenaryProfile *mercProfile = (MercenaryStateData.hired && IsMercenaryAllowed()) ? &ActiveMercenaryProfile() : nullptr;
-	if (mercProfile != nullptr) {
-		for (const Item &item : mercProfile->equipment)
-			totalCost += GetRepairCost(item);
-		for (const Item &item : mercProfile->inventory)
-			totalCost += GetRepairCost(item);
-	}
 
 	if (totalCost == 0)
 		return;
@@ -360,16 +380,29 @@ void VisualStoreRepairAll()
 	}
 
 	if (mercProfile != nullptr) {
-		for (Item &item : mercProfile->equipment) {
-			if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
-				item._iDurability = item._iMaxDur;
+		if (IsMercenarySpawned()) {
+			Player &merc = GetMercenaryPlayer();
+			for (Item &item : merc.InvBody) {
+				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
+					item._iDurability = item._iMaxDur;
+			}
+			for (int i = 0; i < merc._pNumInv; i++) {
+				Item &item = merc.InvList[i];
+				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
+					item._iDurability = item._iMaxDur;
+			}
+			CalcPlrInv(merc, true);
+			PushMercenaryInventory();
+		} else {
+			for (Item &item : mercProfile->equipment) {
+				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
+					item._iDurability = item._iMaxDur;
+			}
+			for (Item &item : mercProfile->inventory) {
+				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
+					item._iDurability = item._iMaxDur;
+			}
 		}
-		for (Item &item : mercProfile->inventory) {
-			if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE)
-				item._iDurability = item._iMaxDur;
-		}
-		if (IsMercenarySpawned())
-			PullMercenaryInventory();
 	}
 
 	PlaySFX(SfxID::ItemGold);
@@ -575,12 +608,7 @@ int16_t CheckVisualStoreHLight(Point mousePosition)
 					pcursstorebtn = TabButtonPremium;
 					return -1;
 				} else if (i == RepairAllBtn) {
-					int totalCost = 0;
-					Player &myPlayer = *MyPlayer;
-					for (auto &item : myPlayer.InvBody)
-						totalCost += GetRepairCost(item);
-					for (int j = 0; j < myPlayer._pNumInv; j++)
-						totalCost += GetRepairCost(myPlayer.InvList[j]);
+					const int totalCost = VisualStoreRepairAllCost();
 
 					InfoString = _("Repair All");
 					FloatingInfoString = _("Repair All");
