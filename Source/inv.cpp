@@ -593,7 +593,7 @@ void CheckInvPaste(Player &player, Point cursorPosition, Point panelPosition)
 			return;
 	}
 
-	if (&player == MyPlayer) {
+	if (&player == MyPlayer || &player == &GetMercenaryPlayer()) {
 		PlaySFX(ItemInvSnds[ItemCAnimTbl[player.HoldItem._iCurs]]);
 	}
 
@@ -947,8 +947,10 @@ void CheckInvCut(Player &player, Point cursorPosition, bool automaticMove, bool 
 		CalcPlrInv(player, true);
 		holdItem._iStatFlag = player.CanUseItem(holdItem);
 
-		if (&player == MyPlayer) {
+		if (&player == MyPlayer || &player == &GetMercenaryPlayer()) {
 			PlaySFX(SfxID::GrabItem);
+		}
+		if (&player == MyPlayer) {
 			NewCursor(holdItem);
 		}
 		if (dropItem) {
@@ -1943,16 +1945,16 @@ int SyncDropEar(Point position, uint16_t icreateinfo, uint32_t iseed, uint8_t cu
 
 int8_t CheckInvHLight()
 {
+	return CheckInvHLightAt(GetPanelPosition(UiPanels::Inventory, { 0, 0 }), *InspectPlayer);
+}
+
+int8_t CheckInvHLightAt(Point panelPosition, Player &myPlayer)
+{
 	int8_t r = 0;
 	for (; r < NUM_XY_SLOTS; r++) {
-		int xo = GetRightPanel().position.x;
-		int yo = GetRightPanel().position.y;
-		if (r >= SLOTXY_BELT_FIRST) {
-			xo = GetMainPanel().position.x;
-			yo = GetMainPanel().position.y;
-		}
+		const Point panelOrigin = r >= SLOTXY_BELT_FIRST ? GetMainPanel().position : panelPosition;
 
-		if (InvRect[r].contains(MousePosition - Displacement(xo, yo))) {
+		if (InvRect[r].contains(MousePosition - Displacement { panelOrigin.x, panelOrigin.y })) {
 			break;
 		}
 	}
@@ -1963,7 +1965,6 @@ int8_t CheckInvHLight()
 	int8_t rv = -1;
 	InfoColor = UiFlags::ColorWhite;
 	Item *pi = nullptr;
-	Player &myPlayer = *InspectPlayer;
 
 	if (r == SLOTXY_HEAD) {
 		rv = INVLOC_HEAD;

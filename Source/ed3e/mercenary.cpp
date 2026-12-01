@@ -56,30 +56,6 @@ HeroClass HeroClassFor(MercenaryClass cls)
 	return HeroClass::Warrior;
 }
 
-/** @brief Gives the class' normal starting gear to a fresh mercenary. */
-void GiveStartingEquipment(MercenaryClass cls)
-{
-	MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
-	for (const Item &item : profile.equipment) {
-		if (item.IDidx != IDI_NONE)
-			return; // already equipped, keep whatever it has
-	}
-
-	const PlayerStartingLoadoutData &loadout = GetPlayerStartingLoadoutForClass(HeroClassFor(cls));
-	for (_item_indexes idx : loadout.items) {
-		if (idx == IDI_NONE)
-			continue;
-		Item item;
-		RecreateItem(*MyPlayer, item, idx, 0, GenerateSeed(), 0, 0);
-		for (int slot = 0; slot < NUM_INVLOC; slot++) {
-			if (MercenaryCanEquip(cls, item, slot) && profile.equipment[slot].IDidx == IDI_NONE) {
-				profile.equipment[slot] = item;
-				break;
-			}
-		}
-	}
-}
-
 } // namespace
 
 bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot)
@@ -195,6 +171,20 @@ MercenaryAttributes GetActiveMercenaryAttributes()
 	return GetMercenaryAttributes(MercenaryStateData.activeClass);
 }
 
+MercenaryAttributes GetActiveMercenaryAttributesWithGear()
+{
+	MercenaryAttributes attributes = GetActiveMercenaryAttributes();
+	for (const Item &item : ActiveProfile().equipment) {
+		if (item.IDidx == IDI_NONE)
+			continue;
+		attributes.strength += item._iPLStr;
+		attributes.magic += item._iPLMag;
+		attributes.dexterity += item._iPLDex;
+		attributes.vitality += item._iPLVit;
+	}
+	return attributes;
+}
+
 void SyncMercenaryLevel()
 {
 	if (!MercenaryStateData.hired)
@@ -266,7 +256,9 @@ int HireMercenary(MercenaryClass cls)
 	MyPlayer->_pGold -= price;
 	MercenaryStateData.hired = true;
 	MercenaryStateData.activeClass = cls;
-	GiveStartingEquipment(cls);
+	// ed-3e: like Diablo III the mercenary brings no equipment of its own; the player has
+	// to gear it up. Its per-class equipment and backpack are kept, so a rehired mercenary
+	// of the same class comes back with everything it wore before.
 	MercenaryProfile &profile = MercenaryStateData.profiles[static_cast<int>(cls)];
 	// ed-3e: the mercenary is always as experienced as the player.
 	profile.level = static_cast<uint8_t>(MercenaryLevel());

@@ -257,6 +257,12 @@ uint8_t ClampMaxDam(const Item &item, uint8_t maxDam);
 int SyncDropItem(Point position, _item_indexes idx, uint16_t icreateinfo, int iseed, int id, int dur, int mdur, int ch, int mch, int ivalue, uint32_t ibuff, int toHit, int maxDam);
 int SyncDropEar(Point position, uint16_t icreateinfo, uint32_t iseed, uint8_t cursval, std::string_view heroname);
 int8_t CheckInvHLight();
+/**
+ * @brief Item under the cursor in the equipment/backpack drawn at the given panel position.
+ *
+ * Also fills InfoString/FloatingInfoString with the item description, like CheckInvHLight().
+ */
+int8_t CheckInvHLightAt(Point panelPosition, Player &player);
 bool CanUseScroll(Player &player, SpellID spell);
 void ConsumeStaffCharge(Player &player);
 bool CanUseStaff(Player &player, SpellID spellId);

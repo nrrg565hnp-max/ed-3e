@@ -139,8 +139,21 @@ StyledText GetResistInfo(int resist)
 	return { style, StrCat(resist, "%") };
 }
 
-constexpr int LeftColumnLabelX = 88;
-constexpr int TopRightLabelX = 211;
+/** @brief Colour of the mercenary's "now" attribute value, blue when items raise it. */
+UiFlags GetMercenaryAttributeColor(CharacterAttribute attribute)
+{
+	const MercenaryAttributes base = GetActiveMercenaryAttributes();
+	const MercenaryAttributes now = GetActiveMercenaryAttributesWithGear();
+	const int baseValue = attribute == CharacterAttribute::Strength ? base.strength : attribute == CharacterAttribute::Magic ? base.magic : attribute == CharacterAttribute::Dexterity ? base.dexterity : base.vitality;
+	const int nowValue = attribute == CharacterAttribute::Strength ? now.strength : attribute == CharacterAttribute::Magic ? now.magic : attribute == CharacterAttribute::Dexterity ? now.dexterity : now.vitality;
+	if (nowValue > baseValue)
+		return UiFlags::ColorBlue;
+	if (nowValue < baseValue)
+		return UiFlags::ColorRed;
+	return UiFlags::ColorWhite;
+}
+
+constexpr int LeftColumnLabelX = 88;constexpr int TopRightLabelX = 211;
 constexpr int RightColumnLabelX = 253;
 
 constexpr int LeftColumnLabelWidth = 76;
@@ -181,25 +194,25 @@ PanelEntry panelEntries[] = {
 	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().strength) }; } },
 	{ "", { 135, 135 }, 45, 0, SheetBoth,
 	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Strength), StrCat(InspectPlayer->_pStrength) }; },
-	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().strength) }; } },
+	    []() { return StyledText { GetMercenaryAttributeColor(CharacterAttribute::Strength), StrCat(GetActiveMercenaryAttributesWithGear().strength) }; } },
 	{ N_("Magic"), { LeftColumnLabelX, 163 }, 45, LeftColumnLabelWidth, SheetBoth,
 	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Magic), StrCat(InspectPlayer->_pBaseMag) }; },
 	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().magic) }; } },
 	{ "", { 135, 163 }, 45, 0, SheetBoth,
 	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Magic), StrCat(InspectPlayer->_pMagic) }; },
-	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().magic) }; } },
+	    []() { return StyledText { GetMercenaryAttributeColor(CharacterAttribute::Magic), StrCat(GetActiveMercenaryAttributesWithGear().magic) }; } },
 	{ N_("Dexterity"), { LeftColumnLabelX, 191 }, 45, LeftColumnLabelWidth, SheetBoth,
 	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Dexterity), StrCat(InspectPlayer->_pBaseDex) }; },
 	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().dexterity) }; } },
 	{ "", { 135, 191 }, 45, 0, SheetBoth,
 	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Dexterity), StrCat(InspectPlayer->_pDexterity) }; },
-	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().dexterity) }; } },
+	    []() { return StyledText { GetMercenaryAttributeColor(CharacterAttribute::Dexterity), StrCat(GetActiveMercenaryAttributesWithGear().dexterity) }; } },
 	{ N_("Vitality"), { LeftColumnLabelX, 219 }, 45, LeftColumnLabelWidth, SheetBoth,
 	    []() { return StyledText { GetBaseStatColor(CharacterAttribute::Vitality), StrCat(InspectPlayer->_pBaseVit) }; },
 	    []() { return StyledText { UiFlags::ColorWhitegold, StrCat(GetActiveMercenaryAttributes().vitality) }; } },
 	{ "", { 135, 219 }, 45, 0, SheetBoth,
 	    []() { return StyledText { GetCurrentStatColor(CharacterAttribute::Vitality), StrCat(InspectPlayer->_pVitality) }; },
-	    []() { return StyledText { UiFlags::ColorWhite, StrCat(GetActiveMercenaryAttributes().vitality) }; } },
+	    []() { return StyledText { GetMercenaryAttributeColor(CharacterAttribute::Vitality), StrCat(GetActiveMercenaryAttributesWithGear().vitality) }; } },
 	{ N_("Points to distribute"), { LeftColumnLabelX, 248 }, 45, LeftColumnLabelWidth, PanelSheet::Player,
 	    []() {
 	        InspectPlayer->_pStatPts = std::min(CalcStatDiff(*InspectPlayer), InspectPlayer->_pStatPts);

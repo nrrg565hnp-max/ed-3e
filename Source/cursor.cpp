@@ -23,6 +23,8 @@
 #include "controls/control_mode.hpp"
 #include "controls/plrctrls.h"
 #include "doom.h"
+#include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_panel.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/demomode.h"
 #include "engine/point.hpp"
@@ -423,6 +425,7 @@ int pcursmonst = -1;
 
 /** inv_item value */
 int8_t pcursinvitem;
+int8_t pcursmercinvitem;
 /** StashItem value */
 uint16_t pcursstashitem;
 /** Current highlighted item */
@@ -804,6 +807,7 @@ void ResetCursorInfo()
 		RedrawComponent(PanelDrawComponent::Belt);
 	}
 	pcursinvitem = -1;
+	pcursmercinvitem = -1;
 	pcursstashitem = StashStruct::EmptyCell;
 	pcursstoreitem = -1;
 	pcursstorebtn = -1;
@@ -836,6 +840,11 @@ bool CheckPanelsAndFlags(Rectangle mainPanel)
 	}
 	if (invflag && GetRightPanel().contains(MousePosition)) {
 		pcursinvitem = CheckInvHLight();
+		return true;
+	}
+	if (MercenaryInventoryOpen && GetLeftPanel().contains(MousePosition)) {
+		// ed-3e: hovering the mercenary equipment panel shows its own item tooltips.
+		pcursmercinvitem = CheckInvHLightAt(GetPanelPosition(UiPanels::Character, { 0, 0 }), GetMercenaryPlayer());
 		return true;
 	}
 	if (IsStashOpen && GetLeftPanel().contains(MousePosition)) {

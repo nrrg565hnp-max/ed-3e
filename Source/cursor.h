@@ -16,6 +16,8 @@ namespace devilution {
 
 extern int pcursmonst;
 extern int8_t pcursinvitem;
+/** @brief ed-3e: item under the cursor in the mercenary equipment panel (same INVITEM_* encoding). */
+extern int8_t pcursmercinvitem;
 extern uint16_t pcursstashitem;
 extern int8_t pcursitem;
 

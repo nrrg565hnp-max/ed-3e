@@ -1,6 +1,7 @@
 #include "control.hpp"
 #include "control_panel.hpp"
 #include "controls/control_mode.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "inv.h"
 #include "levels/trigs.h"
@@ -135,6 +136,37 @@ Rectangle GetFloatingInfoRect(const int lineHeight, const int textSpacing)
 		}
 	}
 
+	// ed-3e: the mercenary equipment panel on the left side of the screen.
+	if (pcursmercinvitem != -1) {
+		const Player &merc = GetMercenaryPlayer();
+		const Point panelPosition = GetPanelPosition(UiPanels::Character, { 0, 0 });
+		Point itemPosition {};
+		Size itemGridSize { 1, 1 };
+		if (pcursmercinvitem >= INVITEM_HEAD && pcursmercinvitem < INVITEM_INV_FIRST) {
+			static constexpr Point equipLocal[] = {
+				{ 133, 59 }, { 48, 205 }, { 249, 205 }, { 205, 60 }, { 17, 160 }, { 248, 160 }, { 133, 160 },
+			};
+			const int slot = pcursmercinvitem - INVITEM_HEAD;
+			itemPosition = equipLocal[slot];
+			const Size frame = GetInvItemSize(merc.InvBody[slot]._iCurs + CURSOR_FIRSTITEM);
+			itemPosition.y++;
+			itemPosition.x += frame.width / 2;
+		} else if (pcursmercinvitem >= INVITEM_INV_FIRST && pcursmercinvitem < INVITEM_INV_FIRST + InventoryGridCells) {
+			const int itemIdx = pcursmercinvitem - INVITEM_INV_FIRST;
+			for (int j = 0; j < InventoryGridCells; ++j) {
+				if (merc.InvGrid[j] > 0 && merc.InvGrid[j] - 1 == itemIdx) {
+					itemPosition = InvRect[j + SLOTXY_INV_FIRST].position;
+					itemGridSize = GetInventorySize(merc.InvList[itemIdx]);
+					itemPosition.x += itemGridSize.width * InventorySlotSizeInPixels.width / 2;
+					break;
+				}
+			}
+		}
+		itemPosition.x -= maxW / 2;
+		const Point screen = panelPosition + Displacement { itemPosition.x, itemPosition.y };
+		return { { screen.x, screen.y }, { maxW, totalH } };
+	}
+
 	// 3) Belt (Rect position)
 	if (pcursinvitem >= INVITEM_BELT_FIRST && pcursinvitem < INVITEM_BELT_FIRST + MaxBeltItems) {
 		const int itemIdx = pcursinvitem - INVITEM_BELT_FIRST;
@@ -205,6 +237,17 @@ Rectangle GetFloatingInfoRect(const int lineHeight, const int textSpacing)
 
 int GetHoverSpriteHeight()
 {
+	if (pcursmercinvitem >= INVITEM_HEAD && pcursmercinvitem < INVITEM_INV_FIRST) {
+		const Player &merc = GetMercenaryPlayer();
+		const Item &it = merc.InvBody[pcursmercinvitem - INVITEM_HEAD];
+		return GetInvItemSize(it._iCurs + CURSOR_FIRSTITEM).height + 1;
+	}
+	if (pcursmercinvitem >= INVITEM_INV_FIRST && pcursmercinvitem < INVITEM_INV_FIRST + InventoryGridCells) {
+		const Player &merc = GetMercenaryPlayer();
+		const Item &it = merc.InvList[pcursmercinvitem - INVITEM_INV_FIRST];
+		return (GetInventorySize(it).height * (InventorySlotSizeInPixels.height + 1))
+		    - InventorySlotSizeInPixels.height;
+	}
 	if (pcursinvitem >= INVITEM_HEAD && pcursinvitem < INVITEM_INV_FIRST) {
 		auto &it = (*InspectPlayer).InvBody[pcursinvitem - INVITEM_HEAD];
 		return GetInvItemSize(it._iCurs + CURSOR_FIRSTITEM).height + 1;
@@ -392,7 +435,7 @@ void CheckPanelInfo()
 void DrawInfoBox(const Surface &out)
 {
 	DrawPanelBox(out, MakeSdlRect(InfoBoxRect.position.x, InfoBoxRect.position.y + PanelPaddingHeight, InfoBoxRect.size.width, InfoBoxRect.size.height), GetMainPanel().position + Displacement { InfoBoxRect.position.x, InfoBoxRect.position.y });
-	if (!MainPanelFlag && !trigflag && pcursinvitem == -1 && pcursstashitem == StashStruct::EmptyCell && pcursstoreitem == -1 && pcursstorebtn == -1 && !SpellSelectFlag && pcurs != CURSOR_HOURGLASS) {
+	if (!MainPanelFlag && !trigflag && pcursinvitem == -1 && pcursmercinvitem == -1 && pcursstashitem == StashStruct::EmptyCell && pcursstoreitem == -1 && pcursstorebtn == -1 && !SpellSelectFlag && pcurs != CURSOR_HOURGLASS) {
 		InfoString = StringOrView {};
 		InfoColor = UiFlags::ColorWhite;
 	}
@@ -449,7 +492,7 @@ void DrawInfoBox(const Surface &out)
 
 void DrawFloatingInfoBox(const Surface &out)
 {
-	if (pcursinvitem == -1 && pcursstashitem == StashStruct::EmptyCell && pcursstoreitem == -1 && pcursstorebtn == -1) {
+	if (pcursinvitem == -1 && pcursmercinvitem == -1 && pcursstashitem == StashStruct::EmptyCell && pcursstoreitem == -1 && pcursstorebtn == -1) {
 		FloatingInfoString = StringOrView {};
 		InfoColor = UiFlags::ColorWhite;
 	}

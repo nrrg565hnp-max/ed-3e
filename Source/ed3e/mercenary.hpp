@@ -72,6 +72,13 @@ struct MercenaryAttributes {
 MercenaryAttributes GetMercenaryAttributes(MercenaryClass cls);
 /** @brief Starting attributes of the hired mercenary's class. */
 MercenaryAttributes GetActiveMercenaryAttributes();
+/**
+ * @brief The mercenary's attributes including the bonuses of its equipped items.
+ *
+ * The character sheet shows the class values as "base" and these as "now", the same way
+ * the player's sheet separates the distributed points from the item bonuses.
+ */
+MercenaryAttributes GetActiveMercenaryAttributesWithGear();
 
 /**
  * @brief Keeps the cached level and the hit points in sync with the player's level.

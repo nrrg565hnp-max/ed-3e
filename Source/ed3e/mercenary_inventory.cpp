@@ -148,7 +148,7 @@ void DrawMercenaryEquipmentPanel(const Surface &out)
 	if (!MercenaryInventoryOpen || !MercenaryStateData.hired || !IsMercenarySpawned())
 		return;
 
-	DrawInvAt(out, GetPanelPosition(UiPanels::Character, { 0, 0 }), GetMercenaryPlayer(), -1);
+	DrawInvAt(out, GetPanelPosition(UiPanels::Character, { 0, 0 }), GetMercenaryPlayer(), pcursmercinvitem);
 }
 
 void MercenaryEquipmentClick(bool isShiftHeld, bool isCtrlHeld)
