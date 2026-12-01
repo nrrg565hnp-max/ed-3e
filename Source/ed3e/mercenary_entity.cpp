@@ -65,6 +65,15 @@ int AttackTargetIndex = -1;
 MissileID PendingSpell = MissileID::Null;
 /** @brief Bolts a charged bolt cast fires at once. */
 constexpr int ChargedBoltProjectiles = 3;
+/**
+ * @brief Game ticks the sorcerer waits after a cast before starting the next one.
+ *
+ * The cast animation is 12 ticks long, so this halves its attack rate (12 cast + 12
+ * recovery). Without the recovery a sorcerer mercenary fired about 1.7 spells per second,
+ * which made the warrior and rogue look pointless.
+ */
+constexpr int SorcererCastRecoveryTicks = 12;
+int CastRecoveryTicks = 0;
 
 /**
  * @brief The recent tiles the followed player walked through (ring buffer).
@@ -508,8 +517,11 @@ void TickAttack(MercenaryClass cls)
 			if (!target.isInvalid && target.hitPoints > 0)
 				CastMercenarySpell(target);
 		}
-		if (merc.AnimInfo.isLastFrame())
+		if (merc.AnimInfo.isLastFrame()) {
 			Stand(merc._pdir);
+			// ed-3e: the sorcerer casts at half the animation rate (see SorcererCastRecoveryTicks).
+			CastRecoveryTicks = SorcererCastRecoveryTicks;
+		}
 		return;
 	}
 
@@ -652,6 +664,7 @@ void RemoveMercenaryEntity()
 	HitRecoveryTicks = 0;
 	AttackTargetIndex = -1;
 	PendingSpell = MissileID::Null;
+	CastRecoveryTicks = 0;
 	FollowTrailNewest = -1;
 	FollowTrailCount = 0;
 }
@@ -714,6 +727,10 @@ void UpdateMercenaryEntity()
 	}
 
 
+	// ed-3e: tick down the sorcerer's post cast recovery (see SorcererCastRecoveryTicks).
+	if (CastRecoveryTicks > 0)
+		CastRecoveryTicks--;
+
 	if (HitRecoveryTicks > 0) {
 		// ed-3e: a monster just hit the mercenary, let the "got hit" animation play out
 		// before it walks on again.
@@ -732,7 +749,13 @@ void UpdateMercenaryEntity()
 			if (target != nullptr) {
 				const int distance = merc.position.tile.WalkingDistance(target->position.tile);
 				if (distance <= AttackRangeForClass(cls)) {
-					StartAttackAnimation(*target, cls);
+					if (CastRecoveryTicks > 0) {
+						// ed-3e: still recovering from the last spell, wait facing the target.
+						if (merc._pmode != PM_STAND)
+							Stand(merc._pdir);
+					} else {
+						StartAttackAnimation(*target, cls);
+					}
 				} else if (!StartStepToward(target->position.tile)) {
 					HandleBlockedMovement(target->position.tile);
 				}
