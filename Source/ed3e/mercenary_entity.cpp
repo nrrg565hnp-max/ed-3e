@@ -59,6 +59,47 @@ int PathCooldown = 0;
 int HitRecoveryTicks = 0;
 /** @brief Monster the running attack animation is aimed at (-1 when none). */
 int AttackTargetIndex = -1;
+
+/**
+ * @brief The recent tiles the followed player walked through (ring buffer).
+ *
+ * ed-3e: the mercenary follows the tile the player just left instead of the player's own
+ * tile. Walking towards the player's tile ends every step right next to the player, and
+ * the next step would have to enter the player's tile, which is not allowed - so the
+ * mercenary stopped after every single step, which looked like stuttering.
+ */
+constexpr int FollowTrailLength = 8;
+Point FollowTrail[FollowTrailLength];
+int FollowTrailNewest = -1;
+int FollowTrailCount = 0;
+
+/** @brief Starts a fresh trail at the player's current tile. */
+void ResetFollowTrail()
+{
+	FollowTrailNewest = 0;
+	FollowTrailCount = 1;
+	FollowTrail[0] = MyPlayer->position.tile;
+}
+
+/** @brief Remembers the tile the player just walked onto. */
+void PushFollowTrail(Point tile)
+{
+	if (FollowTrailNewest >= 0 && FollowTrail[FollowTrailNewest] == tile)
+		return;
+	FollowTrailNewest = (FollowTrailNewest + 1) % FollowTrailLength;
+	FollowTrail[FollowTrailNewest] = tile;
+	FollowTrailCount = std::min(FollowTrailCount + 1, FollowTrailLength);
+}
+
+/** @brief Tile to walk to so the mercenary keeps moving behind a walking player. */
+Point FollowTarget()
+{
+	if (FollowTrailCount < 2)
+		return MyPlayer->position.tile;
+	// The tile the player has already left: free, and still next to the player.
+	return FollowTrail[(FollowTrailNewest + FollowTrailLength - 1) % FollowTrailLength];
+}
+
 int8_t MercenaryPath[MaxPathLengthMonsters];
 
 /** @brief Path to the current destination, consumed one tile at a time. */
@@ -198,6 +239,7 @@ void PlaceNearPlayer()
 	StuckTicks = 0;
 	ResetPathCache();
 	Stand(merc._pdir);
+	ResetFollowTrail();
 }
 
 /** @brief Starts an animation driven walk step in the given direction. */
@@ -547,6 +589,8 @@ void RemoveMercenaryEntity()
 	StuckTicks = 0;
 	HitRecoveryTicks = 0;
 	AttackTargetIndex = -1;
+	FollowTrailNewest = -1;
+	FollowTrailCount = 0;
 }
 
 void UpdateMercenaryEntity()
@@ -560,6 +604,7 @@ void UpdateMercenaryEntity()
 	// ed-3e: the mercenary levels with the player, so keep its level and hit points
 	// up to date before it acts this tick.
 	SyncMercenaryLevel();
+	PushFollowTrail(MyPlayer->position.tile);
 
 	Player &merc = MercenaryPlayer;
 	const MercenaryClass cls = MercenaryStateData.activeClass;
@@ -629,15 +674,29 @@ void UpdateMercenaryEntity()
 					HandleBlockedMovement(target->position.tile);
 				}
 			} else {
-				const Displacement delta = MyPlayer->position.tile - merc.position.tile;
-				const bool adjacent = std::abs(delta.deltaX) <= 1 && std::abs(delta.deltaY) <= 1;
-				if (!adjacent) {
-					if (!StartStepToward(MyPlayer->position.tile))
-						HandleBlockedMovement(MyPlayer->position.tile);
-				} else {
+				const Point followTarget = FollowTarget();
+				if (merc.position.tile == followTarget) {
+					// Standing on the trail tile: the player stopped, so stop as well.
 					StuckTicks = 0;
 					if (merc._pmode != PM_STAND)
 						Stand(merc._pdir);
+				} else if (followTarget == MyPlayer->position.tile) {
+					// No trail yet (the player has not walked anywhere since the mercenary
+					// spawned). Stay next to the player - walking onto its tile is not
+					// possible and must not count as being stuck.
+					const Displacement delta = MyPlayer->position.tile - merc.position.tile;
+					const bool adjacent = std::abs(delta.deltaX) <= 1 && std::abs(delta.deltaY) <= 1;
+					if (adjacent) {
+						StuckTicks = 0;
+						if (merc._pmode != PM_STAND)
+							Stand(merc._pdir);
+					} else if (!StartStepToward(MyPlayer->position.tile)) {
+						HandleBlockedMovement(MyPlayer->position.tile);
+					}
+				} else if (!StartStepToward(followTarget)) {
+					// The trail tile may be unreachable, fall back to the player's own tile.
+					if (!StartStepToward(MyPlayer->position.tile))
+						HandleBlockedMovement(MyPlayer->position.tile);
 				}
 			}
 		}
