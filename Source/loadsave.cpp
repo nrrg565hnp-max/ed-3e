@@ -2497,7 +2497,10 @@ void SaveMercenaryItems(SaveHelper &file, const Item *items, int count)
 {
 	for (int i = 0; i < count; i++) {
 		const Item &item = items[i];
-		const bool present = item.IDidx != IDI_NONE;
+		// ed-3e: Item::clear() only resets the item type, so IDidx keeps its old value in
+		// removed slots. Testing IDidx here saved removed (ghost) items and recreated them
+		// on load, which duplicated every piece of equipment that was taken off again.
+		const bool present = !item.isEmpty();
 		file.WriteLE<uint8_t>(present ? 1 : 0);
 		if (!present)
 			continue;

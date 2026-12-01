@@ -107,7 +107,7 @@ MercenaryStats ComputeMercenaryStats()
 
 	// Equipment bonuses.
 	for (const Item &item : ActiveProfile().equipment) {
-		if (item.IDidx == IDI_NONE)
+		if (item.isEmpty())
 			continue;
 		stats.armor += item._iAC + item._iPLAC;
 		stats.toHit += item._iPLToHit;
@@ -175,7 +175,7 @@ MercenaryAttributes GetActiveMercenaryAttributesWithGear()
 {
 	MercenaryAttributes attributes = GetActiveMercenaryAttributes();
 	for (const Item &item : ActiveProfile().equipment) {
-		if (item.IDidx == IDI_NONE)
+		if (item.isEmpty())
 			continue;
 		attributes.strength += item._iPLStr;
 		attributes.magic += item._iPLMag;
