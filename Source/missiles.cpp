@@ -335,7 +335,10 @@ bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam,
 	if (resist)
 		dam >>= 2;
 
-	if (&player == MyPlayer)
+	// ed-3e: a mercenary missile has to apply its damage like the local player's does. The
+	// mercenary is not a player slot, so it can never be a remote player whose damage the
+	// owning client already applied.
+	if (&player == MyPlayer || !IsPlayerInSlotList(player))
 		ApplyMonsterDamage(damageType, monster, Fixed26_6::fromRaw(dam));
 
 	if (monster.hasNoLife()) {
