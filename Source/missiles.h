@@ -120,6 +120,14 @@ public:
 	int _misource;
 	mienemy_type _micaster;
 	int _midam;
+	/**
+	 * @brief ed-3e: the missile was fired by the mercenary instead of Players[_misource].
+	 *
+	 * The mercenary is a standalone Player without a slot of its own, so _misource can only
+	 * name the player the missile is credited to. The projectile code takes the damage, the
+	 * to-hit values and the item effects from the mercenary itself.
+	 */
+	bool _miMercenary = false;
 	bool _miHitFlag;
 	int _midist; // Used for arrows to measure distance travelled (increases by 1 each game tick). Higher value is a penalty for accuracy calculation when hitting enemy
 	int _mlid;

@@ -917,6 +917,14 @@ public:
 extern DVL_API_FOR_TEST uint8_t MyPlayerId;
 extern DVL_API_FOR_TEST Player *MyPlayer;
 extern DVL_API_FOR_TEST std::vector<Player> Players;
+
+/**
+ * @brief Whether the given player is one of the players in Players[].
+ *
+ * ed-3e: the mercenary is a standalone Player outside of Players[], so engine code that
+ * indexes player indexed tables (light, vision, network slots) has to be able to skip it.
+ */
+bool IsPlayerInSlotList(const Player &player);
 /** @brief What Player items and stats should be displayed? Normally this is identical to MyPlayer but can differ when /inspect was used. */
 extern Player *InspectPlayer;
 /** @brief Do we currently inspect a remote player (/inspect was used)? In this case the (remote) players items and stats can't be modified. */

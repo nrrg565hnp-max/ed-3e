@@ -269,6 +269,19 @@ int ProjectileTrapDamage()
 	return currlevel + GenerateRnd(2 * currlevel);
 }
 
+/**
+ * @brief ed-3e: the player a missile takes its damage and to-hit values from.
+ *
+ * A mercenary missile is credited to the player (that is what _misource can name), but its
+ * values come from the mercenary, which is a standalone Player without a slot of its own.
+ */
+const Player &MissileDamageSource(Missile &missile)
+{
+	if (missile._miMercenary)
+		return GetMercenaryPlayer();
+	return *missile.sourcePlayer();
+}
+
 bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam, int dist, MissileID t, WorldTilePosition startPos, DamageType damageType, bool shift)
 {
 	if (!monster.isPossibleToHit() || monster.isImmune(t, damageType))
@@ -497,7 +510,7 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 				// then the missile can potentially hit this target
 				isMonsterHit = MonsterTrapHit(monster, minDamage, maxDamage, missile._midist, missile._mitype, damageType, isDamageShifted);
 			} else if (IsAnyOf(missile._micaster, TARGET_BOTH, TARGET_MONSTERS)) {
-				isMonsterHit = MonsterMHit(*missile.sourcePlayer(), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
+				isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
 			}
 		}
 	}
@@ -2953,7 +2966,7 @@ void ProcessArrow(Missile &missile)
 	switch (missile.sourceType()) {
 	case MissileSource::Player: {
 		// BUGFIX: damage of missile should be encoded in missile struct; player can be dead/have left the game before missile arrives.
-		const Player &player = *missile.sourcePlayer();
+		const Player &player = MissileDamageSource(missile);
 		mind = player._pIMinDam;
 		maxd = player._pIMaxDam;
 	} break;

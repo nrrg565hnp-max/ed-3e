@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <functional>
+#include <iterator>
 
 #ifdef USE_SDL3
 #include <SDL3/SDL_events.h>
@@ -1542,6 +1544,11 @@ bool Player::CanUseItem(const Item &item) const
 	if (!IsItemValid(*this, item))
 		return false;
 
+	// ed-3e: the mercenary has no attribute progression and the class rules are its only
+	// equipment requirement, so it uses whatever it wears.
+	if (!IsPlayerInSlotList(*this))
+		return true;
+
 	return _pStrength >= item._iMinStr
 	    && _pMagic >= item._iMinMag
 	    && _pDexterity >= item._iMinDex;
@@ -1604,9 +1611,23 @@ void Player::RemoveSpdBarItem(int iv)
 	RedrawEverything();
 }
 
+bool IsPlayerInSlotList(const Player &player)
+{
+	const Player *first = Players.data();
+	const Player *last = first + Players.size();
+	// std::less gives a total order for pointers into different objects, a plain < would be UB.
+	return !std::less<const Player *> {}(&player, first) && std::less<const Player *> {}(&player, last);
+}
+
 [[nodiscard]] uint8_t Player::getId() const
 {
-	return static_cast<uint8_t>(std::distance<const Player *>(&Players[0], this));
+	// ed-3e: the mercenary is a standalone Player that is not part of Players[]. Deriving the
+	// index from its address would produce a wild slot (ChangeVisionRadius() indexes the
+	// vision table with it), so it reports the player's slot instead - everything the
+	// mercenary does is credited to the player.
+	if (!IsPlayerInSlotList(*this))
+		return MyPlayer != nullptr && IsPlayerInSlotList(*MyPlayer) ? MyPlayer->getId() : 0;
+	return static_cast<uint8_t>(std::distance<const Player *>(Players.data(), this));
 }
 
 int Player::GetBaseAttributeValue(CharacterAttribute attribute) const

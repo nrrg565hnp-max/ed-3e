@@ -19,6 +19,15 @@ void PullMercenaryInventory();
 void PushMercenaryInventory();
 
 /**
+ * @brief Recalculates the mercenary's item derived values (damage, to-hit, armor, weapon graphic).
+ *
+ * ed-3e: the mercenary ignores item requirements - the class rules are its only limit - so the
+ * values are calculated a second time with every equipped item counted as usable. Call this
+ * after the equipment changed and before refreshing the animation or using the attack values.
+ */
+void RefreshMercenaryStats();
+
+/**
  * @brief Draws the mercenary equipment panel (player inventory art) on the left side.
  */
 void DrawMercenaryEquipmentPanel(const Surface &out);

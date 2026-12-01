@@ -2536,7 +2536,9 @@ void CalcPlrLightRadius(Player &player, int lrad)
 	lrad = std::clamp(lrad, 2, 15);
 
 	if (player._pLightRad != lrad) {
-		if (player.isOnActiveLevel()) {
+		// ed-3e: the mercenary is a standalone Player without a light or vision slot of its
+		// own, so it must not write into the player indexed light/vision tables.
+		if (player.isOnActiveLevel() && IsPlayerInSlotList(player)) {
 			ChangeLightRadius(player.lightId, lrad);
 			ChangeVisionRadius(player.getId(), lrad);
 		}

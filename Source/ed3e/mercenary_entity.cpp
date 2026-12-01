@@ -51,6 +51,12 @@ bool MercenarySpawned = false;
 
 /** @brief Range in tiles in which the mercenary looks for enemies. */
 constexpr int FindRange = 10;
+/**
+ * @brief Range in tiles a mercenary with a ranged weapon (bow, spell) attacks from.
+ *
+ * A class only fights at range while it actually holds a ranged weapon, see AttackRangeForClass().
+ */
+constexpr int RangedAttackRange = 7;
 /** @brief Walking further away than this makes the mercenary give up and appear next to the player. */
 constexpr int TeleportDistance = 12;
 /** @brief Game ticks without a possible step before giving up on pathing. */
@@ -439,15 +445,33 @@ Monster *FindMercenaryTarget()
 }
 
 
+/** @brief True when the mercenary holds a bow, i.e. the rogue's ranged weapon. */
+bool MercenaryHoldsBow()
+{
+	const Player &merc = MercenaryPlayer;
+	for (const int slot : { INVLOC_HAND_LEFT, INVLOC_HAND_RIGHT }) {
+		const Item &item = merc.InvBody[slot];
+		if (!item.isEmpty() && item._itype == ItemType::Bow)
+			return true;
+	}
+	return false;
+}
+
+/**
+ * @brief How far away from a monster the mercenary starts its attack.
+ *
+ * ed-3e: a class fights at range only while it holds a ranged weapon. The rogue shoots with a
+ * bow and falls back to melee - like the warrior - when she has no weapon at all.
+ */
 int AttackRangeForClass(MercenaryClass cls)
 {
 	switch (cls) {
 	case MercenaryClass::Warrior:
 		return 1;
 	case MercenaryClass::Rogue:
-		return 7;
+		return MercenaryHoldsBow() ? RangedAttackRange : 1;
 	case MercenaryClass::Sorcerer:
-		return 7;
+		return RangedAttackRange;
 	}
 	return 1;
 }
@@ -470,6 +494,8 @@ bool IsAttacking()
 void MercenaryAttack(Monster &target, MercenaryClass cls);
 /** @brief Fires the spell of a running cast animation at the target. */
 void CastMercenarySpell(Monster &target);
+/** @brief Releases the arrow of a running shooting animation toward the given tile. */
+void ShootMercenaryArrow(Point destination);
 
 /**
  * @brief Starts the attack animation towards the target.
@@ -481,7 +507,8 @@ void CastMercenarySpell(Monster &target);
  *
  * ed-3e: the sorcerer has no melee attack. It casts one of its two attack spells, picked
  * at random for every attack, with the same cast animation and action frame a player
- * uses. Casting costs no mana - the mercenary has none.
+ * uses. Casting costs no mana - the mercenary has none. The rogue shoots an arrow while
+ * she holds a bow (like a player's ranged attack) and otherwise fights in melee.
  */
 void StartAttackAnimation(Monster &target, MercenaryClass cls)
 {
@@ -498,11 +525,31 @@ void StartAttackAnimation(Monster &target, MercenaryClass cls)
 		    AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pSFNum);
 		merc._pmode = PM_SPELL;
 		PlaySfxLoc(GetSpellData(merc.executedSpell.spellId).sSFX, merc.position.tile);
+	} else if (cls == MercenaryClass::Rogue && MercenaryHoldsBow()) {
+		// The arrow is released on the action frame, the aim is stored in position.temp exactly
+		// like a player's ranged attack does (see StartRangeAttack()).
+		merc.position.temp = target.position.tile;
+		NewPlrAnim(merc, player_graphic::Attack, dir, AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pAFNum);
+		merc._pmode = PM_RATTACK;
 	} else {
 		NewPlrAnim(merc, player_graphic::Attack, dir, AnimationDistributionFlags::ProcessAnimationPending, 0, merc._pAFNum);
 		merc._pmode = PM_ATTACK;
 	}
 	AttackTargetIndex = static_cast<int>(target.getId());
+}
+
+/** @brief Releases the arrow of a running shooting animation toward the given tile. */
+void ShootMercenaryArrow(Point destination)
+{
+	const Player &merc = MercenaryPlayer;
+	const Direction dir = DirectionToward(merc.position.tile, destination);
+	// ed-3e: this is the arrow a player with a bow fires. Damage and to-hit values are the
+	// mercenary's own (see MissileDamageSource()) while the hit is credited to the player.
+	Missile *missile = AddMissile(
+	    merc.position.tile, destination, dir, MissileID::Arrow, TARGET_MONSTERS, MyPlayer->getId(), 0, 0);
+	if (missile != nullptr)
+		missile->_miMercenary = true;
+	PlaySfxLoc(SfxID::ShootBow, merc.position.tile);
 }
 
 /** @brief Advances the attack animation and lands the blow on its action frame. */
@@ -523,6 +570,18 @@ void TickAttack(MercenaryClass cls)
 			// ed-3e: the sorcerer casts at half the animation rate (see SorcererCastRecoveryTicks).
 			CastRecoveryTicks = SorcererCastRecoveryTicks;
 		}
+		return;
+	}
+
+	if (merc._pmode == PM_RATTACK) {
+		// The arrow flies to the aimed tile and hits whatever it collides with, so the target is
+		// not checked again here (a player's arrow behaves the same way).
+		if (merc.AnimInfo.currentFrame == merc._pAFNum - 1 && AttackTargetIndex >= 0) {
+			AttackTargetIndex = -1;
+			ShootMercenaryArrow(merc.position.temp);
+		}
+		if (merc.AnimInfo.isLastFrame())
+			Stand(merc._pdir);
 		return;
 	}
 
@@ -711,6 +770,9 @@ void UpdateMercenaryEntity()
 		// ed-3e: bring back the equipment and backpack of this class (a fresh mercenary of
 		// the same class is the same person, so its gear is kept across deaths).
 		PullMercenaryInventory();
+		// The gear decides the weapon graphic and the attack values, so it is calculated before
+		// the sprites are loaded.
+		RefreshMercenaryStats();
 		InitPlayerGFX(merc);
 		SetPlrAnims(merc);
 		Stand(merc._pdir);

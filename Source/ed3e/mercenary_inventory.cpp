@@ -13,6 +13,7 @@
  */
 #include "ed3e/mercenary_inventory.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 #include "control/control.hpp"
@@ -20,9 +21,12 @@
 #include "diablo.h"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "engine/lighting_defs.hpp"
 #include "inv.h"
+#include "items.h"
 #include "panels/ui_panels.hpp"
 #include "player.h"
+#include "utils/fixed_point.hpp"
 
 namespace devilution {
 
@@ -55,6 +59,26 @@ void MarkMercenaryItemsUsable(Player &merc)
 }
 
 } // namespace
+
+void RefreshMercenaryStats()
+{
+	Player &merc = GetMercenaryPlayer();
+	// ed-3e: the mercenary has no light of its own, the invalid id keeps the engine's light
+	// code away from the slots of the real players.
+	merc.lightId = NO_LIGHT;
+	// ed-3e: the real hit points live in the profile, but the player object needs a life value
+	// as well - the engine treats a player without life as dead, and InitPlayerGFX() then loads
+	// the death animation and drops the weapon graphic, which made the mercenary look unarmed.
+	const Fixed26_6 life = Fixed26_6::fromInt(std::max(1, MercenaryHitPoints()));
+	merc._pMaxHPBase = life;
+	merc._pHPBase = life;
+	CalcPlrInv(merc, false);
+	// ed-3e: the engine's own requirement check (CalcSelfItems()) cleared the flags of the
+	// items the mercenary's class values are too low for. Its class rules are the only limit,
+	// so the flags are restored and the values calculated again with all of its gear counted.
+	MarkMercenaryItemsUsable(merc);
+	CalcPlrItemVals(merc, false);
+}
 
 bool MercenaryCanEquipItem(MercenaryClass cls, const Item &item)
 {
@@ -183,9 +207,9 @@ void MercenaryEquipmentClick(bool isShiftHeld, bool isCtrlHeld)
 		NewCursor(CURSOR_HAND);
 	}
 
-	CalcPlrInv(merc, true);
-	MarkMercenaryItemsUsable(merc);
-	// The equipped weapon decides the sprite set and the animation frame counts.
+	// ed-3e: the equipped weapon decides the sprite set and the animation frame counts, so the
+	// item values (and with them the weapon graphic) are recalculated before the animation restarts.
+	RefreshMercenaryStats();
 	RefreshMercenaryAnimation();
 	PushMercenaryInventory();
 }
