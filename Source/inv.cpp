@@ -28,6 +28,7 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/size.hpp"
+#include "ed3e/gold_ui.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
@@ -1194,6 +1195,8 @@ void InitInv()
 void DrawInv(const Surface &out)
 {
 	DrawInvAt(out, GetPanelPosition(UiPanels::Inventory, { 0, 0 }), *InspectPlayer, pcursinvitem);
+	// ed-3e: gold is shown in its own field; the pile itself stays out of the grid.
+	DrawInventoryGoldField(out);
 }
 
 void DrawInvAt(const Surface &out, Point panelPosition, const Player &invPlayer, int8_t highlightItem)
@@ -1552,6 +1555,7 @@ int AddGoldToInventory(Player &player, int value)
 		}
 	}
 
+	player._pGold = CalculateGold(player);
 	return value;
 }
 

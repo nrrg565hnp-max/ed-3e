@@ -7,6 +7,7 @@
 
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/gold_pile.hpp"
 #include "ed3e/progress.hpp"
 
 #include <climits>
@@ -2548,7 +2549,7 @@ void LoadMercenaryItemsCompact(LoadHelper &file, Item *items, int count)
 /**
  * @brief Lays the saved backpack items out in the grid (used for saves before version 5).
  *
- * The engine marks the bottom left cell of an item with +闂備焦瀵х粙鎴濐焽閻掔嚳ex + 1) and every other
+ * The engine marks the bottom left cell of an item with +闂傚倸鍊烽悞锔锯偓绗涘懐鐭欓柟瀛樼箥閻掍粙鏌ｉ幒鏂挎瘶ex + 1) and every other
  * occupied cell with the negative value, so the same convention is reproduced here.
  */
 void RebuildMercenaryGrid(MercenaryProfile &profile)
@@ -2839,6 +2840,9 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	Player &myPlayer = *MyPlayer;
 
 	LoadPlayer(file, myPlayer);
+
+	// ed-3e: gold is kept in a single pile outside the inventory grid.
+	Ed3eEnsureGoldPile();
 
 	if (sgGameInitInfo.nDifficulty < DIFF_NORMAL || sgGameInitInfo.nDifficulty > DIFF_HELL)
 		sgGameInitInfo.nDifficulty = DIFF_NORMAL;

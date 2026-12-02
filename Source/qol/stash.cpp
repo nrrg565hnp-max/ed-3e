@@ -1,6 +1,7 @@
 #include "qol/stash.h"
 
 #include <algorithm>
+#include <climits>
 #include <cstdint>
 #include <utility>
 
@@ -14,6 +15,7 @@
 #include "control/control.hpp"
 #include "controls/plrctrls.h"
 #include "cursor.h"
+#include "ed3e/gold_pile.hpp"
 #include "engine/clx_sprite.hpp"
 #include "engine/load_clx.hpp"
 #include "engine/rectangle.hpp"
@@ -46,6 +48,8 @@ constexpr unsigned LastStashPage = CountStashPages - 1;
 char GoldWithdrawText[21];
 TextInputCursorState GoldWithdrawCursor;
 std::optional<NumberInputState> GoldWithdrawInputState;
+/** @brief True while the gold dialog moves backpack gold into the stash, false for withdrawing. */
+bool GoldTransferToStash;
 
 constexpr Size ButtonSize { 27, 16 };
 /** Contains mappings for the buttons in the stash (2 navigation buttons, withdraw gold buttons, 2 navigation buttons) */
@@ -260,6 +264,7 @@ void WithdrawGold(Player &player, int amount)
 	AddGoldToInventory(player, amount);
 	Stash.gold -= amount;
 	Stash.dirty = true;
+	player._pGold = CalculateGold(player);
 }
 
 } // namespace
@@ -587,8 +592,9 @@ void StashStruct::RefreshItemStatFlags()
 	}
 }
 
-void StartGoldWithdraw()
+void StartGoldTransfer(bool toStash)
 {
+	GoldTransferToStash = toStash;
 	CloseGoldDrop();
 
 	if (ChatFlag)
@@ -600,6 +606,8 @@ void StartGoldWithdraw()
 
 	IsWithdrawGoldOpen = true;
 	GoldWithdrawText[0] = '\0';
+	// ed-3e: one dialog moves gold both ways: out of the stash (limited by the stash) or into it
+	// (limited by the gold on the player).
 	GoldWithdrawInputState.emplace(NumberInputState::Options {
 	    .textOptions {
 	        .value = GoldWithdrawText,
@@ -607,9 +615,19 @@ void StartGoldWithdraw()
 	        .maxLength = sizeof(GoldWithdrawText) - 1,
 	    },
 	    .min = 0,
-	    .max = std::min(RoomForGold(), Stash.gold),
+	    .max = toStash ? MyPlayer->_pGold : std::min(RoomForGold(), Stash.gold),
 	});
 	SDLC_StartTextInput(ghMainWnd);
+}
+
+void StartGoldWithdraw()
+{
+	StartGoldTransfer(false);
+}
+
+void StartGoldDeposit()
+{
+	StartGoldTransfer(true);
 }
 
 void WithdrawGoldKeyPress(SDL_Keycode vkey)
@@ -625,7 +643,17 @@ void WithdrawGoldKeyPress(SDL_Keycode vkey)
 	case SDLK_RETURN:
 	case SDLK_KP_ENTER:
 		if (const int value = GoldWithdrawInputState->value(); value != 0) {
-			WithdrawGold(myPlayer, value);
+			if (GoldTransferToStash) {
+				// ed-3e: move gold into the stash. Both the pile, the cached total and the
+				// stash are updated so the next save keeps the numbers.
+				const int amount = Ed3eTakeGoldFromPile(value);
+				if (amount > 0) {
+					Stash.gold = static_cast<int>(std::min<int64_t>(static_cast<int64_t>(Stash.gold) + amount, INT_MAX));
+					Stash.dirty = true;
+				}
+			} else {
+				WithdrawGold(myPlayer, value);
+			}
 			PlaySFX(SfxID::ItemGold);
 		}
 		CloseGoldWithdraw();
@@ -652,7 +680,8 @@ void DrawGoldWithdraw(const Surface &out)
 	ClxDraw(out, GetPanelPosition(UiPanels::Stash, { dialogX, 178 }), (*GoldBoxBuffer)[0]);
 
 	// Pre-wrap the string at spaces, otherwise DrawString would hard wrap in the middle of words
-	const std::string wrapped = WordWrapString(_("How many gold pieces do you want to withdraw?"), 200);
+	const std::string_view prompt = GoldTransferToStash ? _("How many gold pieces do you want to deposit?") : _("How many gold pieces do you want to withdraw?");
+	const std::string wrapped = WordWrapString(prompt, 200);
 
 	// The split gold dialog is roughly 4 lines high, but we need at least one line for the player to input an amount.
 	// Using a clipping region 50 units high (approx 3 lines with a lineheight of 17) to ensure there is enough room left

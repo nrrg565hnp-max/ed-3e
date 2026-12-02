@@ -48,6 +48,7 @@
 #include "controls/remap_keyboard.h"
 #include "diablo.h"
 #include "ed3e/ending.hpp"
+#include "ed3e/gold_ui.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_inventory.hpp"
@@ -405,7 +406,8 @@ void LeftMouseDown(uint16_t modState)
 			} else if (CharFlag && GetLeftPanel().contains(MousePosition)) {
 				CheckChrBtns();
 			} else if (invflag && GetRightPanel().contains(MousePosition)) {
-				if (!DropGoldFlag)
+				// ed-3e: clicking the gold field opens the amount dialog for moving gold into the stash.
+				if (!DropGoldFlag && !CheckInventoryGoldFieldClick(MousePosition))
 					CheckInvItem(isShiftHeld, isCtrlHeld);
 			} else if (MercenaryInventoryOpen && GetLeftPanel().contains(MousePosition)) {
 				// ed-3e: the mercenary equipment panel lives on the left side.

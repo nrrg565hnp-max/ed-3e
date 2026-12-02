@@ -30,6 +30,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/controller_buttons.h"
 #include "cursor.h"
+#include "ed3e/gold_pile.hpp"
 #include "cursor_defs.hpp"
 #include "diablo.h"
 #include "doom.h"
@@ -101,7 +102,8 @@ int8_t dItem[MAXDUNX][MAXDUNY];
 bool ShowUniqueItemInfoBox;
 CornerStoneStruct CornerStone;
 bool UniqueItemFlags[128];
-int MaxGold = GOLD_MAX_LIMIT;
+// ed-3e: gold has no practical limit, one pile holds all of it and never splits.
+int MaxGold = Ed3eGoldPileLimit;
 
 /** Maps from item_cursor_graphic to in-memory item type. */
 int8_t ItemCAnimTbl[] = {
@@ -2773,20 +2775,11 @@ void CalcPlrGraphics(Player &player, PlayerWeaponGraphic animWeaponId, PlayerArm
 	}
 }
 
-void CalcPlrAuricBonus(Player &player)
-
+void CalcPlrAuricBonus(Player & /*player*/)
 {
-	if (&player == MyPlayer) {
-		if (player.InvBody[INVLOC_AMULET].isEmpty() || player.InvBody[INVLOC_AMULET].IDidx != IDI_AURIC) {
-			const int half = MaxGold;
-			MaxGold = GOLD_MAX_LIMIT;
-
-			if (half != MaxGold)
-				StripTopGold(player);
-		} else {
-			MaxGold = GOLD_MAX_LIMIT * 2;
-		}
-	}
+	// ed-3e: gold has no cap, so the Auric Amulet no longer changes anything and no gold is ever
+	// stripped from the player.
+	MaxGold = Ed3eGoldPileLimit;
 }
 
 void CalcPlrItemVals(Player &player, bool loadgfx)
@@ -3056,6 +3049,10 @@ void CreatePlrItems(Player &player)
 	}
 
 	CalcPlrItemVals(player, false);
+
+	// ed-3e: gold lives in its own pile outside the inventory grid.
+	if (&player == MyPlayer)
+		Ed3eEnsureGoldPile();
 }
 
 bool ItemSpaceOk(Point position)
