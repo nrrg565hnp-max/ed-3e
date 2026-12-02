@@ -527,6 +527,7 @@ void ClosePanels()
 	CloseCharPanel();
 	SpellbookFlag = false;
 	QuestLogIsOpen = false;
+	CloseMercenaryPanels();
 }
 
 void PressKey(SDL_Keycode vkey, uint16_t modState)

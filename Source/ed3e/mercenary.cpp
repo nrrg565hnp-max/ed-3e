@@ -12,6 +12,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 
+#include "effects.h"
 #include "multi.h"
 #include "player.h"
 #include "qol/chatlog.h"
@@ -264,6 +265,8 @@ MercenaryPotionResult MercenaryDrinkPotion(const Item &item)
 	const Fixed26_6 amount = Fixed26_6::fromInt(base) * GetClassAttributes(HeroClassFor(MercenaryStateData.activeClass)).itmRestoreLife;
 	const int restored = std::max(1, amount.whole());
 	profile.hitPoints = std::min<int32_t>(maxHitPoints, profile.hitPoints + restored);
+	// The same sound the player hears when drinking it.
+	PlaySFX(ItemInvSnds[ItemCAnimTbl[item._iCurs]]);
 	return MercenaryPotionResult::Drunk;
 }
 

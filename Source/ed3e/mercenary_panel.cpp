@@ -42,6 +42,9 @@ void ToggleMercenaryStatsPanel()
 	if (!MercenaryStatsOpen) {
 		CloseCharPanel();
 		QuestLogIsOpen = false;
+		// ed-3e: the panel that is opened last is the one that is shown, so the other
+		// mercenary panel has to give way.
+		MercenaryInventoryOpen = false;
 	}
 	MercenaryStatsOpen = !MercenaryStatsOpen;
 }
@@ -54,9 +57,10 @@ void ToggleMercenaryInventoryPanel()
 	if (!MercenaryInventoryOpen) {
 		CloseCharPanel();
 		QuestLogIsOpen = false;
+		// ed-3e: the panel that is opened last is the one that is shown.
+		MercenaryStatsOpen = false;
 	}
 	MercenaryInventoryOpen = !MercenaryInventoryOpen;
-	MercenaryStatsOpen = false;
 }
 
 void DrawMercenaryInventoryPanel(const Surface &out)

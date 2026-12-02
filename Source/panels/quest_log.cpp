@@ -5,6 +5,7 @@
 
 #include "DiabloUI/ui_flags.hpp"
 #include "control/control.hpp"
+#include "ed3e/mercenary_panel.hpp"
 #include "effects.h"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
@@ -135,6 +136,7 @@ void StartQuestlog()
 	}
 
 	SelectedQuest = FirstFinishedQuest == 0 ? -1 : 0;
+	CloseMercenaryPanels();
 	QuestLogIsOpen = true;
 }
 

@@ -7,6 +7,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/modifier_hints.h"
 #include "diablo_msg.hpp"
+#include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/load_cel.hpp"
@@ -63,7 +64,8 @@ const Rectangle &GetRightPanel()
 }
 bool IsLeftPanelOpen()
 {
-	return CharFlag || QuestLogIsOpen || IsStashOpen || IsVisualStoreOpen;
+	return CharFlag || QuestLogIsOpen || IsStashOpen || IsVisualStoreOpen
+	    || MercenaryInventoryOpen || MercenaryStatsOpen;
 }
 bool IsRightPanelOpen()
 {
@@ -305,6 +307,7 @@ void OpenCharPanel()
 	CloseGoldWithdraw();
 	CloseStash();
 	CloseVisualStore();
+	CloseMercenaryPanels();
 	CharFlag = true;
 }
 
