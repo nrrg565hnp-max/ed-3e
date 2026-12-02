@@ -30,8 +30,6 @@ namespace devilution {
 
 namespace {
 
-char DifficultyLabel[128];
-char DifficultyDescription[512];
 bool DifficultyEnd;
 bool DifficultyCancelled;
 uint8_t DifficultySelected;
@@ -45,12 +43,6 @@ const char *const DifficultyNames[Ed3eDifficultyCount] = {
 	N_("Hell"),
 };
 
-const char *const DifficultyDescriptions[Ed3eDifficultyCount] = {
-	N_("A new character begins here.\nDefeat Diablo to unlock Nightmare."),
-	N_("A greater challenge.\nDefeat Diablo to unlock Hell."),
-	N_("The final challenge.\nDefeat Diablo to complete this difficulty."),
-};
-
 void FreeDifficultyVectors()
 {
 	VecDifficultyItems.clear();
@@ -59,14 +51,12 @@ void FreeDifficultyVectors()
 
 void DifficultyFocus(size_t value)
 {
-	const int difficulty = VecDifficultyItems[value]->m_value;
-	CopyUtf8(DifficultyLabel, _(DifficultyNames[difficulty]), sizeof(DifficultyLabel));
-	CopyUtf8(DifficultyDescription, _(DifficultyDescriptions[difficulty]), sizeof(DifficultyDescription));
+	DifficultySelected = static_cast<uint8_t>(VecDifficultyItems[value]->m_value);
 }
 
 void DifficultySelect(size_t value)
 {
-	DifficultySelected = static_cast<uint8_t>(VecDifficultyItems[value]->m_value);
+	DifficultyFocus(value);
 	DifficultyEnd = true;
 }
 
@@ -92,12 +82,6 @@ bool Ed3eSelectDifficulty(uint8_t &selected)
 	const SDL_Rect titleRect = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
 	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(_("Select Difficulty").data(), titleRect, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
 
-	const SDL_Rect labelRect = { (Sint16)(uiPosition.x + 43), (Sint16)(uiPosition.y + 235), 160, 33 };
-	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyLabel, labelRect, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
-
-	const SDL_Rect descriptionRect = { (Sint16)(uiPosition.x + 26), (Sint16)(uiPosition.y + 304), 195, 160 };
-	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyDescription, descriptionRect, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignCenter | UiFlags::VerticalCenter, 1, 20));
-
 	// Only unlocked difficulties are listed: normal is always available, the
 	// others require Diablo to have been defeated in the previous difficulty.
 	for (int difficulty = 0; difficulty < Ed3eDifficultyCount; difficulty++) {
@@ -106,7 +90,11 @@ bool Ed3eSelectDifficulty(uint8_t &selected)
 		VecDifficultyItems.push_back(std::make_unique<UiListItem>(_(DifficultyNames[difficulty]), difficulty));
 	}
 
-	VecDifficultyDialog.push_back(std::make_unique<UiList>(VecDifficultyItems, VecDifficultyItems.size(), uiPosition.x + 265, (uiPosition.y + 256), 320, 26, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
+	// ed-3e: center the list in the free space between the title and the buttons, the same way
+	// the hero selection dialog centers its class list (the list sat too high before).
+	const int itemHeight = VecDifficultyItems.size() > 4 ? 26 : 33;
+	const int itemY = 246 + ((176 - static_cast<int>(VecDifficultyItems.size()) * itemHeight) / 2);
+	VecDifficultyDialog.push_back(std::make_unique<UiList>(VecDifficultyItems, VecDifficultyItems.size(), uiPosition.x + 265, (uiPosition.y + itemY), 320, itemHeight, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiGold));
 
 	const SDL_Rect okRect = { (Sint16)(uiPosition.x + 239), (Sint16)(uiPosition.y + 429), 120, 35 };
 	VecDifficultyDialog.push_back(std::make_unique<UiArtTextButton>(_("OK"), &UiFocusNavigationSelect, okRect, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));

@@ -12,6 +12,7 @@
 #include <SDL.h>
 #endif
 
+#include <algorithm>
 #include <string>
 
 #include "DiabloUI/ui_flags.hpp"
@@ -19,6 +20,7 @@
 #include "ed3e/progress.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/surface.hpp"
+#include "gmenu.h"
 #include "levels/dun_tile_data.hpp"
 #include "monster.h"
 #include "pfile.h"
@@ -30,9 +32,19 @@ namespace devilution {
 namespace {
 
 constexpr Uint32 CountdownLengthMs = 60 * 1000;
+/**
+ * @brief Longest gap between two ticks that still counts as game time.
+ *
+ * The countdown follows the game clock, not the wall clock (pausing the game pauses it), so a
+ * long gap - a hitch, a paused menu that does not tick, ... - must not be counted at once.
+ */
+constexpr Uint32 MaxCountdownDeltaMs = 250;
 
 bool CountdownActive;
-Uint32 CountdownStartedAt;
+/** @brief Game time (milliseconds) the countdown has been running for. */
+Uint32 CountdownElapsedMs;
+/** @brief Timestamp of the last tick, used to measure the elapsed game time. */
+Uint32 CountdownLastTickMs;
 
 } // namespace
 
@@ -47,7 +59,8 @@ void Ed3eStartEndingCountdown()
 		return;
 
 	CountdownActive = true;
-	CountdownStartedAt = SDL_GetTicks();
+	CountdownElapsedMs = 0;
+	CountdownLastTickMs = SDL_GetTicks();
 	// ed-3e: the sixty seconds are free time before the ending. The Diablo death sequence
 	// freezes the player (DiabloDeath() sets gbProcessPlayers = false) and pans the view onto
 	// Diablo, so both are undone here: the player gets control back and the view returns to
@@ -64,7 +77,15 @@ void Ed3eEndingCountdownTick()
 	if (!CountdownActive)
 		return;
 
-	if (SDL_GetTicks() - CountdownStartedAt < CountdownLengthMs)
+	const Uint32 now = SDL_GetTicks();
+	const Uint32 delta = std::min(now - CountdownLastTickMs, MaxCountdownDeltaMs);
+	CountdownLastTickMs = now;
+	// ed-3e: the countdown is game time. A paused game (menu open, window not focused, ...)
+	// must not run it down while the player can not act.
+	if (PauseMode == 0 && !gmenu_is_active())
+		CountdownElapsedMs += delta;
+
+	if (CountdownElapsedMs < CountdownLengthMs)
 		return;
 
 	CountdownActive = false;
@@ -79,8 +100,7 @@ void Ed3eDrawEndingCountdown(const Surface &out)
 	if (!CountdownActive)
 		return;
 
-	const Uint32 elapsed = SDL_GetTicks() - CountdownStartedAt;
-	const Uint32 remaining = elapsed >= CountdownLengthMs ? 0 : CountdownLengthMs - elapsed;
+	const Uint32 remaining = CountdownElapsedMs >= CountdownLengthMs ? 0 : CountdownLengthMs - CountdownElapsedMs;
 	const std::string text = StrCat(remaining / 1000 + 1);
 
 	const TextRenderOptions options {
