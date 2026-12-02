@@ -540,6 +540,3 @@ msgstr "Shift + 1 - 8：把腰带上的药水喂给佣兵"
 
 msgid "Drag a potion onto the mercenary portrait to heal your mercenary"
 msgstr "把药水拖到佣兵头像上可以给佣兵回血"
-
-msgid "How many gold pieces do you want to deposit?"
-msgstr "你想存入多少金币？"
