@@ -19,6 +19,7 @@
 #include "ed3e/progress.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/surface.hpp"
+#include "levels/dun_tile_data.hpp"
 #include "monster.h"
 #include "pfile.h"
 #include "qol/stash.h"
@@ -47,6 +48,13 @@ void Ed3eStartEndingCountdown()
 
 	CountdownActive = true;
 	CountdownStartedAt = SDL_GetTicks();
+	// ed-3e: the sixty seconds are free time before the ending. The Diablo death sequence
+	// freezes the player (DiabloDeath() sets gbProcessPlayers = false) and pans the view onto
+	// Diablo, so both are undone here: the player gets control back and the view returns to
+	// the player. Without this the countdown could only be watched.
+	gbProcessPlayers = true;
+	if (MyPlayer != nullptr)
+		ViewPosition = MyPlayer->position.tile;
 	// The difficulty is completed as soon as Diablo falls.
 	Ed3eProgress[Ed3eActiveDifficulty].completed = 1;
 }

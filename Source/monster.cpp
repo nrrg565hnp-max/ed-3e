@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file monster.cpp
  *
  * Implementation of monster functionality, AI, actions, spawning, loading, etc.
@@ -1573,16 +1573,21 @@ void MonsterDeath(Monster &monster)
 {
 	monster.var1++;
 	if (monster.type().type == MT_DIABLO) {
-		if (monster.position.tile.x < ViewPosition.x) {
-			ViewPosition.x--;
-		} else if (monster.position.tile.x > ViewPosition.x) {
-			ViewPosition.x++;
-		}
+		// ed-3e: the view only pans onto Diablo while his death animation plays. Once the
+		// sixty second countdown starts the player is free to move again, so the view must
+		// stop being dragged around.
+		if (!IsEd3eEndingCountdownActive()) {
+			if (monster.position.tile.x < ViewPosition.x) {
+				ViewPosition.x--;
+			} else if (monster.position.tile.x > ViewPosition.x) {
+				ViewPosition.x++;
+			}
 
-		if (monster.position.tile.y < ViewPosition.y) {
-			ViewPosition.y--;
-		} else if (monster.position.tile.y > ViewPosition.y) {
-			ViewPosition.y++;
+			if (monster.position.tile.y < ViewPosition.y) {
+				ViewPosition.y--;
+			} else if (monster.position.tile.y > ViewPosition.y) {
+				ViewPosition.y++;
+			}
 		}
 
 		if (monster.var1 == 140) {

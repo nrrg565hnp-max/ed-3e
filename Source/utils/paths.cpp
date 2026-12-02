@@ -12,6 +12,7 @@
 #endif
 
 #include "appfat.h"
+#include "ed3e/build_flags.hpp"
 #include "utils/file_util.h"
 #include "utils/log.hpp"
 #include "utils/sdl_ptrs.h"
@@ -111,7 +112,8 @@ const std::string &PrefPath()
 #elif defined(NXDK)
 		prefPath = NxdkGetPrefPath();
 #else
-		prefPath = FromSDL(SDL_GetPrefPath("devxmods", "ed3e"));
+		// ed-3e: the test build keeps its saves and settings away from the real ones.
+		prefPath = FromSDL(SDL_GetPrefPath("devxmods", Ed3eTestBuild ? "ed3e_test" : "ed3e"));
 #if !defined(__amigaos__) && !defined(__DJGPP__)
 		if (FileExistsAndIsWriteable("diablo.ini")) {
 			prefPath = std::string();
@@ -132,7 +134,8 @@ const std::string &ConfigPath()
 #elif defined(NXDK)
 		configPath = NxdkGetPrefPath();
 #else
-		configPath = FromSDL(SDL_GetPrefPath("devxmods", "ed3e"));
+		// ed-3e: the test build keeps its saves and settings away from the real ones.
+		configPath = FromSDL(SDL_GetPrefPath("devxmods", Ed3eTestBuild ? "ed3e_test" : "ed3e"));
 #if !defined(__amigaos__) && !defined(__DJGPP__)
 		if (FileExistsAndIsWriteable("diablo.ini")) {
 			configPath = std::string();

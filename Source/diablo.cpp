@@ -53,6 +53,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
+#include "ed3e/test_build.hpp"
 #include "diablo_msg.hpp"
 #include "discord/discord.h"
 #include "doom.h"
@@ -590,6 +591,10 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 		return;
 	}
 
+	// ed-3e test build: F9 / F10 warp to Diablo and prepare the ending test.
+	if (Ed3eTestBuildHandleKey(static_cast<uint32_t>(vkey)))
+		return;
+
 	KeymapperPress(vkey);
 
 	if (PauseMode == 2) {
@@ -968,6 +973,7 @@ void RunGameLoop(interface_mode uMsg)
 
 		ProcessGameMessagePackets();
 		Ed3eEndingCountdownTick();
+		Ed3eTestBuildTick();
 		this_sdl_thread::yield();
 		if (game_loop(gbGameLoopStartup))
 			diablo_color_cyc_logic();
