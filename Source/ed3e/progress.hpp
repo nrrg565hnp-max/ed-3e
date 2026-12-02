@@ -50,6 +50,16 @@ void Ed3eApplyProgress();
 /** @brief Reset every difficulty to a new-game state. */
 void Ed3eResetProgress();
 
+/**
+ * @brief Loads the saved difficulty progress of one character, for the difficulty menu.
+ *
+ * Progress is stored per character, so the menu has to look at the save of the character that
+ * was just selected: a character that has not finished a difficulty must not be offered the
+ * next one because another character finished it. A character without progress starts from an
+ * empty table.
+ */
+void Ed3eLoadProgressForMenu(int saveNumber);
+
 [[nodiscard]] inline Ed3eDifficultyProgress &Ed3eCurrentProgress()
 {
 	return Ed3eProgress[Ed3eActiveDifficulty];

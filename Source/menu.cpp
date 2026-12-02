@@ -159,6 +159,10 @@ bool mainmenu_select_hero_dialog(GameData *gameData)
 	// ed-3e: the difficulty is picked after the hero, like Diablo II. Guests
 	// follow the host, so only single player and hosts get the dialog.
 	if (!gbIsMultiplayer || selgame_selectedGame != 2) {
+		// ed-3e: which difficulties are unlocked is a property of the selected character, so its
+		// save has to be read before the dialog decides. Without this the dialog used whatever
+		// progress the previous session left behind, and a fresh character could pick Nightmare.
+		Ed3eLoadProgressForMenu(gSaveNumber);
 		uint8_t difficulty = 0;
 		if (!Ed3eSelectDifficulty(difficulty))
 			return false;

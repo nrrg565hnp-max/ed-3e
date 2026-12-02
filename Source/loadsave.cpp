@@ -2768,6 +2768,14 @@ bool Ed3eLoadProgressFromSave()
 	return true;
 }
 
+void Ed3eLoadProgressForMenu(int saveNumber)
+{
+	// ed-3e: the difficulty menu only needs the unlocked state of this character. A character
+	// that has no saved progress yet starts from an empty table, so nothing is unlocked for it.
+	if (!LoadEd3eProgress(OpenSaveArchive(saveNumber)))
+		Ed3eResetProgress();
+}
+
 std::expected<void, std::string> LoadGame(bool firstflag)
 {
 	// ed-3e: if the archive was damaged by an interrupted write, fall back to the
