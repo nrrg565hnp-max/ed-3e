@@ -93,6 +93,8 @@ void CheckStashButtonRelease(Point mousePosition);
 void CheckStashButtonPress(Point mousePosition);
 
 void StartGoldWithdraw();
+/** @brief ed-3e: opens the same amount dialog for moving backpack gold into the stash. */
+void StartGoldDeposit();
 void WithdrawGoldKeyPress(SDL_Keycode vkey);
 void DrawGoldWithdraw(const Surface &out);
 void CloseGoldWithdraw();
