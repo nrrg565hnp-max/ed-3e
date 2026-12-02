@@ -83,10 +83,13 @@ bool CheckInventoryGoldFieldClick(Point mousePosition)
 		return true;
 
 	// ed-3e: gold goes to the stash with a single click (and comes back with the stash's gold
-	// button), so it never needs a "how many" dialog.
+	// button), so it never needs a "how many" dialog. The stash file is only rewritten when it
+	// is marked dirty, so the change has to be flagged here - without it the gold would stay in
+	// memory only and disappear on the next load.
 	const int amount = player._pGold;
 	player._pGold = 0;
 	Stash.gold = static_cast<int>(std::min<int64_t>(static_cast<int64_t>(Stash.gold) + amount, INT_MAX));
+	Stash.dirty = true;
 	PlaySFX(SfxID::ItemGold);
 	return true;
 }
