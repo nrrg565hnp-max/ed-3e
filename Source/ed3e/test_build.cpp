@@ -17,6 +17,7 @@
 
 #include "diablo.h"
 #include "ed3e/build_flags.hpp"
+#include "ed3e/ending.hpp"
 #include "interfac.h"
 #include "monster.h"
 #include "player.h"
@@ -73,6 +74,14 @@ void Ed3eTestBuildTick()
 		return;
 	if (!TestWarpArmed || MyPlayer == nullptr || !MyPlayer->isOnLevel(16))
 		return;
+
+	// ed-3e test: the countdown has to behave exactly like the real game. The engine skips the
+	// cursor hovers (item tooltips, monster names, ...) for an invincible player, so the god
+	// mode is dropped as soon as Diablo is down.
+	if (IsEd3eEndingCountdownActive()) {
+		MyPlayer->_pInvincible = false;
+		return;
+	}
 
 	// The test is about the ending, not about surviving Diablo.
 	MyPlayer->_pInvincible = true;

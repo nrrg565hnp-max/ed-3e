@@ -905,7 +905,11 @@ void RunGameLoop(interface_mode uMsg)
 	EventHandler previousHandler = SetEventHandler(GameEventHandler);
 	run_delta_info();
 	gbRunGame = true;
-	gbProcessPlayers = IsDiabloAlive(true);
+	// ed-3e: the vanilla check froze the players (and played the death sound) whenever the
+	// Diablo quest was already finished - as a "this game is over" guard, because the original
+	// game ends when Diablo falls. In ed-3e the quest stays finished for the whole difficulty
+	// and the player moves on to the next one, so loading such a save must stay playable.
+	gbProcessPlayers = true;
 	gbRunGameResult = true;
 
 	PrepareForFadeIn();
@@ -3673,17 +3677,6 @@ void diablo_color_cyc_logic()
 	} else if (leveltype == DTYPE_CRYPT) {
 		palette_update_crypt();
 	}
-}
-
-bool IsDiabloAlive(bool playSFX)
-{
-	if (Quests[Q_DIABLO]._qactive == QUEST_DONE && !gbIsMultiplayer) {
-		if (playSFX)
-			PlaySFX(SfxID::DiabloDeath);
-		return false;
-	}
-
-	return true;
 }
 
 void PrintScreen(SDL_Keycode vkey)
