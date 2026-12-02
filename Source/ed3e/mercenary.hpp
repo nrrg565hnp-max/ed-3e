@@ -120,9 +120,34 @@ int MercenaryArmorClass();
  */
 void MercenaryTakeDamage(int damage);
 
-/** @brief Gold price for hiring: the player's character level * 500. */
-int MercenaryHirePrice();
+/** @brief What happened when the mercenary was given a potion. */
+enum class MercenaryPotionResult : uint8_t {
+	/** @brief The potion was drunk and hit points were restored. */
+	Drunk,
+	/** @brief The mercenary does not drink that item (only healing and rejuvenation potions). */
+	NotDrinkable,
+	/** @brief The mercenary is not hurt, the potion was not used up. */
+	NotHurt,
+};
+
 /**
+ * @brief Whether the mercenary drinks the given item.
+ *
+ * ed-3e: only the red healing potion and the yellow rejuvenation potion are accepted; the
+ * mercenary has no mana, so the rejuvenation potion simply restores more life.
+ */
+bool MercenaryCanDrinkPotion(const Item &item);
+
+/**
+ * @brief Has the hired mercenary drink a potion.
+ *
+ * The restored amount is the one a player of the same class gets from the potion, so a
+ * mercenary is never healed more or less than the player would be.
+ */
+MercenaryPotionResult MercenaryDrinkPotion(const Item &item);
+
+/** @brief Gold price for hiring: the player's character level * 500. */
+int MercenaryHirePrice();/**
  * @brief Hire the given class if no mercenary is hired and the player can pay.
  * @return 0 on success, 1 when a mercenary is already hired, 2 when gold is missing.
  */

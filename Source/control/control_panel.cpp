@@ -7,6 +7,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/modifier_hints.h"
 #include "diablo_msg.hpp"
+#include "ed3e/mercenary_portrait.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/load_cel.hpp"
 #include "engine/render/clx_render.hpp"
@@ -361,6 +362,7 @@ std::expected<void, std::string> InitMainPanel()
 		pLifeBuff.emplace(88, 88);
 
 		RETURN_IF_ERROR(LoadPartyPanel());
+		RETURN_IF_ERROR(LoadMercenaryPortrait());
 		RETURN_IF_ERROR(LoadCharPanel());
 		RETURN_IF_ERROR(LoadLargeSpellIcons());
 		{
@@ -639,6 +641,7 @@ void FreeControlPan()
 	GoldBoxBuffer = std::nullopt;
 	FreeMainPanel();
 	FreePartyPanel();
+	FreeMercenaryPortrait();
 	FreeCharPanel();
 	FreeModifierHints();
 }

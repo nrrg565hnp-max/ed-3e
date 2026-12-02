@@ -46,6 +46,10 @@ const char *const HelpText[] = {
 	N_("Shift + Left Mouse Button (on character screen): Assign all stat points"),
 	N_("Shift + Left Mouse Button (on inventory): Move item to belt or equip/unequip item"),
 	N_("Shift + Left Mouse Button (on belt): Move item to inventory"),
+	N_("U: Open the mercenary equipment screen"),
+	N_("O: Open the mercenary stats screen"),
+	N_("Shift + 1 - 8: Feed the belt potion to your mercenary"),
+	N_("Drag a potion onto the mercenary portrait to heal your mercenary"),
 	"",
 	N_("$Movement:"),
 	N_("If you hold the mouse button down while moving, the character "

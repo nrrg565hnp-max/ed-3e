@@ -18,6 +18,8 @@ set(libdevilutionx_SRCS
   ed3e/mercenary_entity.cpp
   ed3e/mercenary_inventory.cpp
   ed3e/mercenary_panel.cpp
+  ed3e/mercenary_portrait.cpp
+  ed3e/mercenary_portrait_art.cpp
   gamemenu.cpp
   gmenu.cpp
   help.cpp

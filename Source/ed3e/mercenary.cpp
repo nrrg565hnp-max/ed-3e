@@ -6,6 +6,8 @@
  */
 #include "ed3e/mercenary.hpp"
 
+#include <algorithm>
+
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
@@ -17,6 +19,7 @@
 #include "engine/random.hpp"
 #include "tables/playerdat.hpp"
 #include "utils/language.h"
+#include "utils/log.hpp"
 
 namespace devilution {
 
@@ -236,6 +239,32 @@ void MercenaryTakeDamage(int damage)
 	MercenaryStateData.hired = false;
 	CloseMercenaryPanels();
 	AddMessageToChatLog(_("Your mercenary has fallen."), nullptr, UiFlags::ColorRed);
+}
+
+bool MercenaryCanDrinkPotion(const Item &item)
+{
+	// Item::clear() only resets the type, the remaining ids stay: an empty slot has to be
+	// excluded explicitly or a stale "healing potion" would heal the mercenary for free.
+	return !item.isEmpty() && (item._iMiscId == IMISC_HEAL || item._iMiscId == IMISC_REJUV);
+}
+
+MercenaryPotionResult MercenaryDrinkPotion(const Item &item)
+{
+	if (!MercenaryCanDrinkPotion(item) || !MercenaryStateData.hired)
+		return MercenaryPotionResult::NotDrinkable;
+
+	MercenaryProfile &profile = ActiveMercenaryProfile();
+	const int maxHitPoints = ComputeMercenaryStats().maxHitPoints;
+	if (profile.hitPoints >= maxHitPoints)
+		return MercenaryPotionResult::NotHurt;
+
+	// The same amount a player of that class gets: Player::RestorePartialLife() restores
+	// max / 8 + rnd(max / 4) hit points, scaled by the class' item restore multiplier.
+	const int base = maxHitPoints / 8 + GenerateRnd(std::max(1, maxHitPoints / 4));
+	const Fixed26_6 amount = Fixed26_6::fromInt(base) * GetClassAttributes(HeroClassFor(MercenaryStateData.activeClass)).itmRestoreLife;
+	const int restored = std::max(1, amount.whole());
+	profile.hitPoints = std::min<int32_t>(maxHitPoints, profile.hitPoints + restored);
+	return MercenaryPotionResult::Drunk;
 }
 
 int MercenaryHirePrice()

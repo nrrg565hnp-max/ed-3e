@@ -8,6 +8,7 @@
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/mercenary_portrait.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -1948,6 +1949,10 @@ void DrawAndBlit()
 
 	if ((*GetOptions().Gameplay.showMultiplayerPartyInfo != PartyPortraits::Disabled) && PartySidePanelOpen)
 		DrawPartyMemberInfoPanel(out);
+
+	// ed-3e: the mercenary portrait with its health bar, in the same corner the party
+	// portraits use (a single player game has no party portraits, so they never overlap).
+	DrawMercenaryPortrait(out);
 
 	DrawCursor(out);
 

@@ -52,6 +52,7 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/mercenary_portrait.hpp"
 #include "diablo_msg.hpp"
 #include "discord/discord.h"
 #include "doom.h"
@@ -390,6 +391,11 @@ void LeftMouseDown(uint16_t modState)
 
 	if (!GetMainPanel().contains(MousePosition)) {
 		if (!gmenu_is_active() && !TryIconCurs()) {
+			// ed-3e: dropping a potion onto the mercenary portrait feeds it to the mercenary.
+			if (!MyPlayer->HoldItem.isEmpty() && IsMercenaryPortraitVisible()
+			    && GetMercenaryPortraitRect().contains(MousePosition) && FeedMercenaryPotionFromCursor()) {
+				return;
+			}
 			if (QuestLogIsOpen && GetLeftPanel().contains(MousePosition)) {
 				QuestlogESC();
 			} else if (qtextflag) {
@@ -1917,6 +1923,9 @@ void InitKeymapActions()
 		    N_("Use Belt item."),
 		    '1' + i,
 		    [i] {
+			    // ed-3e: Shift + belt hotkey feeds the potion to the mercenary instead.
+			    if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0 && FeedMercenaryPotionFromBelt(static_cast<int>(i)))
+				    return;
 			    const Player &myPlayer = *MyPlayer;
 			    if (!myPlayer.SpdList[i].isEmpty() && myPlayer.SpdList[i]._itype != ItemType::Gold) {
 				    UseInvItem(INVITEM_BELT_FIRST + i);
