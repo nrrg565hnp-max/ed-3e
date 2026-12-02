@@ -34,6 +34,11 @@ bool DifficultyEnd;
 bool DifficultyCancelled;
 uint8_t DifficultySelected;
 
+// Filled by DifficultyFocus(); UiArtText reads the buffer every frame (it keeps the pointer,
+// not a copy), so the focused difficulty name and description update as the list moves.
+char DifficultyLabel[128];
+char DifficultyDescription[512];
+
 std::vector<std::unique_ptr<UiListItem>> VecDifficultyItems;
 std::vector<std::unique_ptr<UiItemBase>> VecDifficultyDialog;
 
@@ -41,6 +46,12 @@ const char *const DifficultyNames[Ed3eDifficultyCount] = {
 	N_("Normal"),
 	N_("Nightmare"),
 	N_("Hell"),
+};
+
+const char *const DifficultyDescriptions[Ed3eDifficultyCount] = {
+	N_("A new character begins here.\nDefeat Diablo to unlock Nightmare."),
+	N_("A greater challenge.\nDefeat Diablo to unlock Hell."),
+	N_("The final challenge.\nDefeat Diablo to complete this difficulty."),
 };
 
 void FreeDifficultyVectors()
@@ -51,7 +62,9 @@ void FreeDifficultyVectors()
 
 void DifficultyFocus(size_t value)
 {
-	DifficultySelected = static_cast<uint8_t>(VecDifficultyItems[value]->m_value);
+	const int difficulty = VecDifficultyItems[value]->m_value;
+	CopyUtf8(DifficultyLabel, _(DifficultyNames[difficulty]), sizeof(DifficultyLabel));
+	CopyUtf8(DifficultyDescription, _(DifficultyDescriptions[difficulty]), sizeof(DifficultyDescription));
 }
 
 void DifficultySelect(size_t value)
@@ -81,6 +94,12 @@ bool Ed3eSelectDifficulty(uint8_t &selected)
 
 	const SDL_Rect titleRect = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
 	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(_("Select Difficulty").data(), titleRect, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
+
+	const SDL_Rect labelRect = { (Sint16)(uiPosition.x + 43), (Sint16)(uiPosition.y + 235), 160, 33 };
+	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyLabel, labelRect, UiFlags::AlignCenter | UiFlags::FontSize24 | UiFlags::ColorUiSilver, 3));
+
+	const SDL_Rect descriptionRect = { (Sint16)(uiPosition.x + 26), (Sint16)(uiPosition.y + 304), 195, 160 };
+	VecDifficultyDialog.push_back(std::make_unique<UiArtText>(DifficultyDescription, descriptionRect, UiFlags::FontSize12 | UiFlags::ColorUiSilverDark | UiFlags::AlignCenter | UiFlags::VerticalCenter, 1, 20));
 
 	// Only unlocked difficulties are listed: normal is always available, the
 	// others require Diablo to have been defeated in the previous difficulty.
