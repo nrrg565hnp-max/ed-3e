@@ -324,7 +324,12 @@ void CheckStashButtonRelease(Point mousePosition)
 			Stash.PreviousPage();
 			break;
 		case 2:
-			StartGoldWithdraw();
+			// ed-3e: gold is a plain number that belongs to the player now, so the stash's gold
+			// button hands all of it over at once instead of asking how much to withdraw.
+			if (Stash.gold > 0) {
+				WithdrawGold(*MyPlayer, Stash.gold);
+				PlaySFX(SfxID::ItemGold);
+			}
 			break;
 		case 3:
 			Stash.NextPage();

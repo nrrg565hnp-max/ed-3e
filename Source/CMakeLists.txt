@@ -14,6 +14,7 @@ set(libdevilutionx_SRCS
   doom.cpp
   ed3e/difficulty_ui.cpp
   ed3e/ending.cpp
+  ed3e/gold_ui.cpp
   ed3e/mercenary.cpp
   ed3e/mercenary_entity.cpp
   ed3e/mercenary_inventory.cpp

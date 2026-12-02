@@ -35,7 +35,10 @@ void RemoveGold(Player &player, int goldIndex, int amount)
 	MakeGoldStack(player.HoldItem, amount);
 	NewCursor(player.HoldItem);
 
-	player._pGold = CalculateGold(player);
+	// ed-3e: gold is stored in the player, so taking it out of the inventory has to lower the
+	// total. Putting the stack back down (or picking it up again) adds it back through
+	// GoldAutoPlace(), so the amount never gets duplicated.
+	player._pGold = std::max(0, player._pGold - amount);
 }
 
 int GetGoldDropMax()

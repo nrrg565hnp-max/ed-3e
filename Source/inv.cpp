@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <utility>
 
@@ -28,6 +29,7 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/size.hpp"
+#include "ed3e/gold_ui.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
@@ -1194,6 +1196,10 @@ void InitInv()
 void DrawInv(const Surface &out)
 {
 	DrawInvAt(out, GetPanelPosition(UiPanels::Inventory, { 0, 0 }), *InspectPlayer, pcursinvitem);
+	// ed-3e: gold is shown in its own field at the bottom of the panel instead of taking up
+	// inventory cells. The mercenary panel reuses DrawInvAt() and has no gold of its own, so
+	// this is drawn here only.
+	DrawInventoryGoldField(out);
 }
 
 void DrawInvAt(const Surface &out, Point panelPosition, const Player &invPlayer, int8_t highlightItem)
@@ -1498,71 +1504,27 @@ void ReorganizeInventory(Player &player)
 
 int RoomForGold()
 {
-	int amount = 0;
-	for (const int8_t &itemIndex : MyPlayer->InvGrid) {
-		if (itemIndex < 0) {
-			continue;
-		}
-		if (itemIndex == 0) {
-			amount += MaxGold;
-			continue;
-		}
-
-		const Item &goldItem = MyPlayer->InvList[itemIndex - 1];
-		if (goldItem._itype != ItemType::Gold || goldItem._ivalue == MaxGold) {
-			continue;
-		}
-
-		amount += MaxGold - goldItem._ivalue;
-	}
-
-	return amount;
+	// ed-3e: gold no longer takes inventory cells and has no cap, so there is always room.
+	return std::numeric_limits<int>::max() - MyPlayer->_pGold;
 }
 
 int AddGoldToInventory(Player &player, int value)
 {
-	// Top off existing piles
-	for (int i = 0; i < player._pNumInv && value > 0; i++) {
-		Item &goldItem = player.InvList[i];
-		if (goldItem._itype != ItemType::Gold || goldItem._ivalue >= MaxGold) {
-			continue;
-		}
-
-		if (goldItem._ivalue + value > MaxGold) {
-			value -= MaxGold - goldItem._ivalue;
-			goldItem._ivalue = MaxGold;
-		} else {
-			goldItem._ivalue += value;
-			value = 0;
-		}
-
-		NetSyncInvItem(player, i);
-		SetPlrHandGoldCurs(goldItem);
-	}
-
-	// Last row right to left
-	for (int i = 39; i >= 30 && value > 0; i--) {
-		value = CreateGoldItemInInventorySlot(player, i, value);
-	}
-
-	// Remaining inventory in columns, bottom to top, right to left
-	for (int x = 9; x >= 0 && value > 0; x--) {
-		for (int y = 2; y >= 0 && value > 0; y--) {
-			value = CreateGoldItemInInventorySlot(player, (10 * y) + x, value);
-		}
-	}
-
-	return value;
+	// ed-3e: gold is a plain number now (Diablo II style): it is added to the player's gold
+	// instead of creating gold items in the inventory grid. There is no upper limit.
+	if (value <= 0)
+		return 0;
+	const int64_t total = static_cast<int64_t>(player._pGold) + value;
+	player._pGold = static_cast<int>(std::min<int64_t>(total, std::numeric_limits<int>::max()));
+	return 0;
 }
 
 bool GoldAutoPlace(Player &player, Item &goldStack)
 {
-	goldStack._ivalue = AddGoldToInventory(player, goldStack._ivalue);
-	SetPlrHandGoldCurs(goldStack);
-
-	player._pGold = CalculateGold(player);
-
-	return goldStack._ivalue == 0;
+	// ed-3e: picked up gold goes straight into the player's gold (see AddGoldToInventory).
+	AddGoldToInventory(player, goldStack._ivalue);
+	goldStack._ivalue = 0;
+	return true;
 }
 
 void CheckInvSwap(Player &player, inv_body_loc bLoc)
@@ -2313,14 +2275,9 @@ void DoTelekinesis()
 
 int CalculateGold(Player &player)
 {
-	int gold = 0;
-
-	for (int i = 0; i < player._pNumInv; i++) {
-		if (player.InvList[i]._itype == ItemType::Gold)
-			gold += player.InvList[i]._ivalue;
-	}
-
-	return gold;
+	// ed-3e: gold is stored in the player itself (Diablo II style), never as an item, so the
+	// only source of truth is _pGold. Gold piles from older saves are ignored on purpose.
+	return player._pGold;
 }
 
 Size GetInventorySize(const Item &item)
