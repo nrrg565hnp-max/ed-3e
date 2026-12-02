@@ -2728,6 +2728,28 @@ void Ed3eApplyProgress()
 	}
 }
 
+namespace {
+
+/**
+ * @brief Whether the given difficulty already has saved progress.
+ *
+ * ed-3e: a difficulty the player has never started has an empty slot (all zero). Applying it
+ * would mark every quest as unavailable, so a fresh difficulty has to start from a clean quest
+ * table instead - exactly like a new game.
+ */
+bool HasEd3eDifficultyProgress(const Ed3eDifficultyProgress &diff)
+{
+	if (diff.completed != 0 || diff.altarOpen != 0 || diff.staffGone != 0 || diff.waypoints != 0)
+		return true;
+	for (const Ed3eQuestProgress &quest : diff.quests) {
+		if (quest.active != 0 || quest.level != 0 || quest.var1 != 0 || quest.var2 != 0 || quest.log != 0 || quest.msg != 0)
+			return true;
+	}
+	return false;
+}
+
+} // namespace
+
 bool Ed3eLoadProgressFromSave()
 {
 	if (!LoadEd3eProgress(OpenSaveArchive(gSaveNumber))) {
@@ -2736,6 +2758,11 @@ bool Ed3eLoadProgressFromSave()
 		Ed3eResetProgress();
 		Ed3eCaptureProgress();
 		return false;
+	}
+	// ed-3e: a difficulty without progress keeps the fresh quest table of this session.
+	if (!HasEd3eDifficultyProgress(Ed3eProgress[Ed3eActiveDifficulty])) {
+		Ed3eCaptureProgress();
+		return true;
 	}
 	Ed3eApplyProgress();
 	return true;
@@ -2834,6 +2861,14 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	}
 	gbIsHellfireSaveGame = gbIsHellfire;
 	SetupLocalPositionsForLoad();
+	// ed-3e: a difficulty the player has not played yet has no progress. The quests of the save
+	// belong to the difficulty that was played last, so the fresh difficulty starts from a clean
+	// quest table (like a new game) and that state becomes its progress. Applying the empty slot
+	// instead would make every quest unavailable - no quests at all.
+	if (!HasEd3eDifficultyProgress(Ed3eProgress[Ed3eActiveDifficulty])) {
+		InitQuests();
+		Ed3eCaptureProgress();
+	}
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	Ed3eApplyProgress();
 	LogInfo("ed-3e: LoadGame done");
