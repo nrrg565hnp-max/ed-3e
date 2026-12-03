@@ -5,9 +5,9 @@ baseMag	10
 baseDex	20
 baseVit	25
 maxStr	250
-maxMag	50
-maxDex	60
-maxVit	100
+maxMag	250
+maxDex	250
+maxVit	250
 blockBonus	30
 adjLife	18
 adjMana	-1

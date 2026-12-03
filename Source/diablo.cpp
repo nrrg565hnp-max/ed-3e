@@ -167,7 +167,7 @@ uint16_t gnTickDelay = 50;
 char gszProductName[128] = "DevilutionX vUnknown";
 
 /** ed-3e's own version, independent of the upstream base version. */
-constexpr char Ed3eVersion[] = "0.2";
+constexpr char Ed3eVersion[] = "0.3";
 
 #ifdef _DEBUG
 bool DebugDisableNetworkTimeout = false;
