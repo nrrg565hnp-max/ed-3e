@@ -141,8 +141,8 @@ enum class MercenaryPotionResult : uint8_t {
  * @brief Whether the mercenary drinks the given item.
  *
  * ed-3e: the mercenary has no mana, so it drinks the life restoring potions only - the red
- * healing potion, the yellow rejuvenation potion and the full life potion. Rejuvenation simply
- * restores more life than healing does.
+ * healing potion, the yellow rejuvenation potion and the two full ones (full life and full
+ * rejuvenation). Rejuvenation simply restores more life than healing does.
  */
 bool MercenaryCanDrinkPotion(const Item &item);
 

@@ -272,9 +272,9 @@ bool MercenaryCanDrinkPotion(const Item &item)
 	// excluded explicitly or a stale "healing potion" would heal the mercenary for free.
 	if (item.isEmpty())
 		return false;
-	// ed-3e: everything that restores a player's life works on the mercenary, the full life
-	// potion included. Mana potions are not drinkable - the mercenary has no mana.
-	return IsAnyOf(item._iMiscId, IMISC_HEAL, IMISC_REJUV, IMISC_FULLHEAL);
+	// ed-3e: everything that restores a player's life works on the mercenary, the full life and
+	// the full rejuvenation potion included. Mana potions are not drinkable - no mana.
+	return IsAnyOf(item._iMiscId, IMISC_HEAL, IMISC_REJUV, IMISC_FULLHEAL, IMISC_FULLREJUV);
 }
 
 MercenaryPotionResult MercenaryDrinkPotion(const Item &item)
@@ -291,8 +291,9 @@ MercenaryPotionResult MercenaryDrinkPotion(const Item &item)
 	if (profile.hitPoints >= maxHitPoints)
 		return MercenaryPotionResult::NotHurt;
 
-	if (item._iMiscId == IMISC_FULLHEAL) {
-		// ed-3e: the full life potion restores everything, exactly like it does for the player.
+	if (IsAnyOf(item._iMiscId, IMISC_FULLHEAL, IMISC_FULLREJUV)) {
+		// ed-3e: the full life and full rejuvenation potions restore everything the mercenary
+		// has to restore, exactly like they do for the player.
 		profile.hitPoints = maxHitPoints;
 		PlaySFX(ItemInvSnds[ItemCAnimTbl[item._iCurs]]);
 		return MercenaryPotionResult::Drunk;
