@@ -586,11 +586,12 @@ void CheckMainPanelButtonUp()
 			break;
 		case PanelButtonMainmenu:
 			if (MyPlayerIsDead) {
-				// ed-3e: dying sends you back to town in single player too.
-				if (gbIsMultiplayer)
-					NetSendCmd(true, CMD_RETOWN);
-				else if (Ed3eIsHardcoreHero(*MyPlayer))
+				// ed-3e: an expert (hardcore) hero is gone for good, in multiplayer too.
+				if (Ed3eIsHardcoreHero(*MyPlayer))
 					Ed3eEndHardcoreRun();
+				// ed-3e: dying sends you back to town in single player too.
+				else if (gbIsMultiplayer)
+					NetSendCmd(true, CMD_RETOWN);
 				else
 					RestartInTown();
 				break;

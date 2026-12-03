@@ -552,12 +552,13 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 
 	if (MyPlayerIsDead) {
 		if (vkey == SDLK_ESCAPE) {
+			// ed-3e: an expert (hardcore) hero is gone for good, in multiplayer too.
+			if (Ed3eIsHardcoreHero(*MyPlayer))
+				Ed3eEndHardcoreRun();
 			// ed-3e: dying sends you back to town in single player too.
 			// Multiplayer still has to tell the other clients.
-			if (gbIsMultiplayer)
+			else if (gbIsMultiplayer)
 				NetSendCmd(true, CMD_RETOWN);
-			else if (Ed3eIsHardcoreHero(*MyPlayer))
-				Ed3eEndHardcoreRun();
 			else
 				RestartInTown();
 			return;

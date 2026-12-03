@@ -8,7 +8,6 @@
 #include "ed3e/hardcore.hpp"
 
 #include "gamemenu.h"
-#include "game_mode.hpp"
 #include "menu.h"
 #include "pfile.h"
 #include "utils/log.hpp"
@@ -17,8 +16,6 @@ namespace devilution {
 
 bool Ed3eIsHardcoreHero(const Player &player)
 {
-	if (gbIsMultiplayer)
-		return false;
 	return player.pHardcore;
 }
 

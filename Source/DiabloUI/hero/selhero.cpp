@@ -140,7 +140,7 @@ void SelheroToggleHardcore()
  */
 void RenderHardcoreCheckbox()
 {
-	if (!selhero_hardcoreVisible || selhero_isMultiPlayer)
+	if (!selhero_hardcoreVisible)
 		return;
 	const Point uiPosition = GetUIRectangle().position;
 	const int x = uiPosition.x + HardcoreCheckboxX;
@@ -153,9 +153,8 @@ void RenderHardcoreCheckbox()
 
 void AddHardcoreCheckbox(std::vector<std::unique_ptr<UiItemBase>> &items)
 {
-	selhero_hardcoreVisible = !selhero_isMultiPlayer;
-	if (!selhero_hardcoreVisible)
-		return;
+	// ed-3e: expert mode is available in single player and multiplayer alike.
+	selhero_hardcoreVisible = true;
 
 	const Point uiPosition = GetUIRectangle().position;
 	// ed-3e: the checkbox sits below the OK / Cancel row.

@@ -14,8 +14,8 @@ namespace devilution {
 /**
  * @brief Whether the given hero dies permanently.
  *
- * Expert mode is a single player feature: multiplayer characters are driven by the host and
- * keep the classic respawn rules.
+ * Works in single player and multiplayer alike (like Diablo II's hardcore mode): a dead
+ * expert hero is gone for good, no matter where the death happened.
  */
 [[nodiscard]] bool Ed3eIsHardcoreHero(const Player &player);
 
