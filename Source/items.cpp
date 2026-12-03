@@ -2527,10 +2527,12 @@ void CalcPlrPrimaryStats(Player &player, int strength, int &magic, int dexterity
 		vitality -= 2 * playerLevel;
 	}
 
-	player._pStrength = std::clamp(strength + player._pBaseStr, 0, 750);
-	player._pMagic = std::clamp(magic + player._pBaseMag, 0, 750);
-	player._pDexterity = std::clamp(dexterity + player._pBaseDex, 0, 750);
-	player._pVitality = std::clamp(vitality + player._pBaseVit, 0, 750);
+	// ed-3e: the attributes are 16 bit now, so the derived values follow them instead of the
+	// vanilla 750 ceiling.
+	player._pStrength = std::clamp(strength + player._pBaseStr, 0, 65535);
+	player._pMagic = std::clamp(magic + player._pBaseMag, 0, 65535);
+	player._pDexterity = std::clamp(dexterity + player._pBaseDex, 0, 65535);
+	player._pVitality = std::clamp(vitality + player._pBaseVit, 0, 65535);
 }
 
 void CalcPlrLightRadius(Player &player, int lrad)
@@ -2643,14 +2645,15 @@ void CalcPlrLifeMana(Player &player, int vitality, int magic, Fixed26_6 life, Fi
 	magic = (playerClassAttributes.itmMana * magic).whole();
 	mana += Fixed26_6::fromInt(magic);
 
-	player._pMaxHP = std::clamp(life + player._pMaxHPBase, Fixed26_6::fromInt(1), Fixed26_6::fromInt(2000));
+	// ed-3e: no 2000 life/mana ceiling - the pools scale with the attributes.
+	player._pMaxHP = std::clamp(life + player._pMaxHPBase, Fixed26_6::fromInt(1), Fixed26_6::fromInt(65535));
 	player._pHitPoints = std::min(life + player._pHPBase, player._pMaxHP);
 
 	if (&player == MyPlayer && player.hasNoLife()) {
 		SetPlayerHitPoints(player, Fixed26_6::fromInt(0));
 	}
 
-	player._pMaxMana = std::clamp(mana + player._pMaxManaBase, Fixed26_6::fromInt(0), Fixed26_6::fromInt(2000));
+	player._pMaxMana = std::clamp(mana + player._pMaxManaBase, Fixed26_6::fromInt(0), Fixed26_6::fromInt(65535));
 	player._pMana = std::min(mana + player._pManaBase, player._pMaxMana);
 }
 
