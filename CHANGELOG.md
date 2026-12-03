@@ -9,7 +9,9 @@
   - 改的是数据表 `assets/txtdata/classes/*/attributes.tsv`（六个职业全改），`Player::GetMaximumAttributeValue()` 仍然从数据读取，所以角色面板的加点按钮、可分配点数（`CalcStatDiff`）、属性压缩（`ClampPlayerStatValues`）以及多人存档校验都自动跟着变
   - 原来每职业的非本行上限很低（战士魔法 50、法师力量 45、罗格力量 55 …），这些差异没有了
 - 版本号显示为 `ed-3e v0.3`
-- `devilutionx.mpq` 的数据现在由 `tools/repack_assets.py` 统一重打包：脚本会把 `assets/txtdata` 下的所有文件覆盖进归档（以前只写死了 `monstdat.tsv` 一个文件），以后改任何数据表都走同一条路
+- `devilutionx.mpq` 的数据更新改成"原地替换"：`tools/repack_assets.py` 现在只把 `assets/txtdata` 下（归档里存在的）文件和 `zh_CN.gmo` 的内容换掉，其它所有块、哈希表、`(listfile)`/`(attributes)` 元数据都逐字节保留。以前是"按 CMake/Assets.cmake 清单重建归档"，而清单里没有 `ui_art/cursor.pcx`（来自 DIABDAT）和打包内置的 lua mod 之类文件，重建会把它们丢掉
+- 修复"已有角色闪退"（选择已有角色/读档时崩溃，`0xC0000005`）：根因就是上面那条——归档里缺了 `data/inv/objcurs-widths.txt`，而 `InitCursor()` → `ReadWidths()` 没有判空，直接对无效的资产句柄调 `SDL_RWsize` 崩溃（崩在 `SDL_RWsize_REAL` 里，栈上能看到 `ReadWidths` 和 `data\inv\objcurs-widths.txt` 字符串）。重新按"原地替换"打包后该文件（716 字节）回来了，用真实存档验证过：角色列表、进入游戏都正常
+  - 排查方法记一下：`ed3e-crash.txt` 里的 `offset` 是相对模块基址的 RVA，配 link 时加的 `/MAP`（`-DCMAKE_EXE_LINKER_FLAGS=/MAP`）生成 `build/ed-3e.map` 就能把 RVA 和栈帧都还原成函数名
 
 ## v0.2 —「存档更新」
 
