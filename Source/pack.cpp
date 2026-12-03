@@ -5,6 +5,7 @@
  */
 #include "pack.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <format>
 
@@ -169,7 +170,7 @@ void PackPlayer(PlayerPack &packed, const Player &player)
 	packed.pBaseDex = player._pBaseDex;
 	packed.pBaseVit = player._pBaseVit;
 	packed.pLevel = player.getCharacterLevel();
-	packed.pStatPts = player._pStatPts;
+	packed.pStatPts = static_cast<uint16_t>(std::min(player._pStatPts, 0xFFFF));
 	packed.pExperience = Swap32LE(player._pExperience);
 	packed.pGold = Swap32LE(player._pGold);
 	packed.pHPBase = Swap32LE(player._pHPBase.raw());
@@ -238,7 +239,7 @@ void PackNetPlayer(PlayerNetPack &packed, const Player &player)
 	packed.pBaseDex = player._pBaseDex;
 	packed.pBaseVit = player._pBaseVit;
 	packed.pLevel = player.getCharacterLevel();
-	packed.pStatPts = player._pStatPts;
+	packed.pStatPts = static_cast<uint16_t>(std::min(player._pStatPts, 0xFFFF));
 	packed.pExperience = Swap32LE(player._pExperience);
 	packed.pHPBase = Swap32LE(player._pHPBase.raw());
 	packed.pMaxHPBase = Swap32LE(player._pMaxHPBase.raw());

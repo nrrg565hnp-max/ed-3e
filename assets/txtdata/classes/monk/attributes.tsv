@@ -4,10 +4,10 @@ baseStr	25
 baseMag	15
 baseDex	25
 baseVit	20
-maxStr	250
-maxMag	250
-maxDex	250
-maxVit	250
+maxStr	65535
+maxMag	65535
+maxDex	65535
+maxVit	65535
 blockBonus	25
 adjLife	23
 adjMana	5.5

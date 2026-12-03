@@ -66,9 +66,9 @@ Ed3eAttributeResetResult Ed3eResetAttributes(Player &player)
 	player._pHPBase = std::min(player._pHPBase, player._pMaxHPBase);
 	player._pManaBase = std::min(player._pManaBase, player._pMaxManaBase);
 
-	// Every point that went into the attributes goes back into the pool. A level 50 hero has at
-	// most 245 of them, so the byte sized pool cannot really overflow - clamp anyway.
-	player._pStatPts = static_cast<uint8_t>(std::min(255, static_cast<int>(player._pStatPts) + spentPoints));
+	// Every point that went into the attributes goes back into the pool. The pool is 16 bit in the
+	// save record and an int in memory, so there is no 255 limit to work around.
+	player._pStatPts += spentPoints;
 
 	CalcPlrInv(player, true);
 

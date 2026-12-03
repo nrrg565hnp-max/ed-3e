@@ -43,12 +43,16 @@ struct PlayerPack {
 	uint8_t targy;
 	char pName[PlayerNameLength];
 	uint8_t pClass;
-	uint8_t pBaseStr;
-	uint8_t pBaseMag;
-	uint8_t pBaseDex;
-	uint8_t pBaseVit;
+	/**
+	 * ed-3e: the four attributes are 16 bit wide so they are not limited to 255 any more.
+	 * Records written by older builds store them as single bytes; ReadHero() converts those.
+	 */
+	uint16_t pBaseStr;
+	uint16_t pBaseMag;
+	uint16_t pBaseDex;
+	uint16_t pBaseVit;
 	uint8_t pLevel;
-	uint8_t pStatPts;
+	uint16_t pStatPts;
 	uint32_t pExperience;
 	int32_t pGold;
 	int32_t pHPBase;
@@ -101,12 +105,12 @@ struct PlayerNetPack {
 	uint8_t pdir;
 	char pName[PlayerNameLength];
 	uint8_t pClass;
-	uint8_t pBaseStr;
-	uint8_t pBaseMag;
-	uint8_t pBaseDex;
-	uint8_t pBaseVit;
+	uint16_t pBaseStr;
+	uint16_t pBaseMag;
+	uint16_t pBaseDex;
+	uint16_t pBaseVit;
 	int8_t pLevel;
-	uint8_t pStatPts;
+	uint16_t pStatPts;
 	uint32_t pExperience;
 	int32_t pHPBase;
 	int32_t pMaxHPBase;

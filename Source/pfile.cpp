@@ -164,17 +164,52 @@ bool ReadHero(SaveReader &archive, PlayerPack *pPack)
 	if (buf == nullptr)
 		return false;
 
-	// ed-3e: the record grew by the two hands of the second weapon set. Both the current size
-	// and the size used before that feature are accepted, so older saves keep loading (their
-	// missing tail reads as an empty weapon set).
+	// ed-3e: the record grew twice - the two hands of the second weapon set and the four attributes
+	// plus the stat point pool (8 -> 16 bit). Every size ever written is accepted and converted, so
+	// old saves keep loading.
 	constexpr size_t AltHandsSize = 2 * sizeof(ItemPack);
-	static_assert(sizeof(PlayerPack) > AltHandsSize);
-	if (read != sizeof(*pPack) && read != sizeof(*pPack) - AltHandsSize)
+	// Bytes the four attributes and the stat point pool gained by becoming 16 bit.
+	constexpr size_t LegacyDelta = 5 * (sizeof(uint16_t) - sizeof(uint8_t));
+	constexpr size_t LegacySize = sizeof(*pPack) - LegacyDelta;
+	static_assert(sizeof(PlayerPack) > AltHandsSize + LegacyDelta);
+
+	const bool isCurrent = read == sizeof(*pPack);
+	const bool hasAltHands = read == LegacySize;
+	const bool lacksAltHands = read == LegacySize - AltHandsSize;
+	if (!isCurrent && !hasAltHands && !lacksAltHands)
 		return false;
 
 	memset(pPack, 0, sizeof(*pPack));
-	memcpy(pPack, buf.get(), read);
-	if (read != sizeof(*pPack)) {
+
+	if (isCurrent) {
+		memcpy(pPack, buf.get(), read);
+		return true;
+	}
+
+	// Convert a record written while the attributes and the stat point pool were still single
+	// bytes: everything up to the attributes is byte identical, the five values are widened and
+	// the tail moves up by LegacyDelta bytes (the struct is packed, so it is a straight shift).
+	const auto *src = reinterpret_cast<const uint8_t *>(buf.get());
+	auto *dst = reinterpret_cast<uint8_t *>(pPack);
+	constexpr size_t AttributeOffset = offsetof(PlayerPack, pBaseStr);
+	constexpr size_t LegacyLevelOffset = AttributeOffset + 4;
+	constexpr size_t LegacyPointsOffset = AttributeOffset + 5;
+	constexpr size_t LegacyTailOffset = AttributeOffset + 6;
+	static_assert(offsetof(PlayerPack, pLevel) == AttributeOffset + 8);
+	static_assert(offsetof(PlayerPack, pStatPts) == AttributeOffset + 9);
+	static_assert(offsetof(PlayerPack, pExperience) == AttributeOffset + 11);
+
+	memcpy(dst, src, AttributeOffset);
+	for (size_t i = 0; i < 4; i++) {
+		const uint16_t value = src[AttributeOffset + i];
+		memcpy(dst + AttributeOffset + i * sizeof(uint16_t), &value, sizeof(value));
+	}
+	dst[AttributeOffset + 8] = src[LegacyLevelOffset];
+	const uint16_t points = src[LegacyPointsOffset];
+	memcpy(dst + AttributeOffset + 9, &points, sizeof(points));
+	memcpy(dst + AttributeOffset + 11, src + LegacyTailOffset, read - LegacyTailOffset);
+
+	if (lacksAltHands) {
 		// The tail of an older record has no weapon set. A zeroed ItemPack would unpack as a
 		// gold pile (item index 0), so both slots are marked as empty explicitly.
 		for (ItemPack &item : pPack->altHands)
