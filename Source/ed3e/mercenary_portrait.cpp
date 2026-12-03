@@ -67,6 +67,10 @@ constexpr uint8_t HealthBarColor = PAL8_RED + 4;
 OptionalOwnedClxSpriteList PortraitFrame;
 /** @brief Paletted class portraits, built on first use. */
 std::array<std::optional<OwnedClxSpriteList>, NumMercenaryClasses> ClassPortraits;
+/** @brief Palette generation the cached portraits were mapped onto. */
+unsigned ClassPortraitsPaletteGeneration;
+/** @brief Whether the cached portraits are valid for the current palette. */
+bool ClassPortraitsPaletteValid;
 
 Point PortraitFramePosition()
 {
@@ -115,7 +119,9 @@ void BuildClassPortrait(MercenaryClass cls)
 	if (art.size() != ExpectedSize)
 		return;
 
-	const PaletteKdTree paletteColors { logical_palette.data(), 0, -1 };
+	// Palette entry 0 is the transparent colour of the sprite format, so it must not be used:
+	// any portrait pixel mapped onto it would turn into a hole showing the frame background.
+	const PaletteKdTree paletteColors { logical_palette.data(), 0, 0 };
 	OwnedSurface surface { MercenaryPortraitArtSize, MercenaryPortraitArtSize };
 	for (int y = 0; y < MercenaryPortraitArtSize; y++) {
 		for (int x = 0; x < MercenaryPortraitArtSize; x++) {
@@ -128,6 +134,18 @@ void BuildClassPortrait(MercenaryClass cls)
 
 std::optional<ClxSprite> GetClassPortrait(MercenaryClass cls)
 {
+	// ed-3e: the portrait is mapped onto the palette of the level it is shown in. Town, church,
+	// catacombs, caves and hell all use different palettes, so the cached sprite has to be
+	// rebuilt when the palette changes - otherwise it keeps the colours of the previous level
+	// and looks washed out / speckled in the dungeon.
+	const unsigned paletteGeneration = GetPaletteGeneration();
+	if (!ClassPortraitsPaletteValid || paletteGeneration != ClassPortraitsPaletteGeneration) {
+		for (std::optional<OwnedClxSpriteList> &portrait : ClassPortraits)
+			portrait = std::nullopt;
+		ClassPortraitsPaletteGeneration = paletteGeneration;
+		ClassPortraitsPaletteValid = true;
+	}
+
 	std::optional<OwnedClxSpriteList> &portrait = ClassPortraits[static_cast<int>(cls)];
 	if (!portrait.has_value())
 		BuildClassPortrait(cls);

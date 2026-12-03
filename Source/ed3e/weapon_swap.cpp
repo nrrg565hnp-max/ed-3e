@@ -116,8 +116,13 @@ void Ed3eDrawWeaponSets(const Surface &out, Point panelPosition)
 {
 	if (MyPlayer == nullptr)
 		return;
-	DrawAltHandSlot(out, panelPosition, AltHandLeft, MyPlayer->altHands[0]);
-	DrawAltHandSlot(out, panelPosition, AltHandRight, MyPlayer->altHands[1]);
+
+	const Item &leftHand = MyPlayer->altHands[0];
+	DrawAltHandSlot(out, panelPosition, AltHandLeft, leftHand);
+	// A two-handed weapon fills both hands, exactly like the equipped set is drawn in the hand
+	// slots, so it is shown in both standby slots.
+	const bool twoHanded = !leftHand.isEmpty() && MyPlayer->GetItemLocation(leftHand) == ILOC_TWOHAND;
+	DrawAltHandSlot(out, panelPosition, AltHandRight, twoHanded ? leftHand : MyPlayer->altHands[1]);
 }
 
 } // namespace devilution

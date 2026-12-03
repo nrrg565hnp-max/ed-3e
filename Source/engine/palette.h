@@ -81,6 +81,14 @@ void palette_init();
 void LoadPalette(const char *path);
 
 /**
+ * @brief Counter that changes whenever a whole palette is loaded.
+ *
+ * Art that has to be re-mapped onto the palette of the current level (ed-3e's mercenary
+ * portrait) can compare it against the value it was built with instead of caching forever.
+ */
+unsigned GetPaletteGeneration();
+
+/**
  * @brief Loads `logical_palette` from path, and generates the blending lookup table
  */
 void LoadPaletteAndInitBlending(const char *path);

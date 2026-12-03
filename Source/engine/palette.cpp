@@ -38,6 +38,9 @@ std::array<SDL_Color, 256> system_palette;
 
 namespace {
 
+/** @brief Bumped by LoadPalette(); see GetPaletteGeneration(). */
+unsigned PaletteGenerationCounter = 0;
+
 /** Specifies whether the palette has max brightness. */
 bool sgbFadedIn = true;
 
@@ -183,6 +186,13 @@ void LoadPalette(const char *path)
 	for (unsigned i = 0; i < palData.size(); i++) {
 		logical_palette[i] = palData[i].toSDL();
 	}
+	// ed-3e: lets artwork that is mapped onto the palette know it has to be rebuilt.
+	++PaletteGenerationCounter;
+}
+
+unsigned GetPaletteGeneration()
+{
+	return PaletteGenerationCounter;
 }
 
 void LoadPaletteAndInitBlending(const char *path)
