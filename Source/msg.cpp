@@ -1221,7 +1221,7 @@ size_t OnAddStrength(const TCmdParam1 &message, Player &player)
 {
 	if (gbBufferMsgs == 1)
 		BufferMessage(player, &message, sizeof(message));
-	else if (message.wParam1 <= 256)
+	else
 		ModifyPlrStr(player, Swap16LE(message.wParam1));
 
 	return sizeof(message);
@@ -1231,7 +1231,7 @@ size_t OnAddMagic(const TCmdParam1 &message, Player &player)
 {
 	if (gbBufferMsgs == 1)
 		BufferMessage(player, &message, sizeof(message));
-	else if (message.wParam1 <= 256)
+	else
 		ModifyPlrMag(player, Swap16LE(message.wParam1));
 
 	return sizeof(message);
@@ -1241,7 +1241,7 @@ size_t OnAddDexterity(const TCmdParam1 &message, Player &player)
 {
 	if (gbBufferMsgs == 1)
 		BufferMessage(player, &message, sizeof(message));
-	else if (message.wParam1 <= 256)
+	else
 		ModifyPlrDex(player, Swap16LE(message.wParam1));
 
 	return sizeof(message);
@@ -1251,7 +1251,7 @@ size_t OnAddVitality(const TCmdParam1 &message, Player &player)
 {
 	if (gbBufferMsgs == 1)
 		BufferMessage(player, &message, sizeof(message));
-	else if (message.wParam1 <= 256)
+	else
 		ModifyPlrVit(player, Swap16LE(message.wParam1));
 
 	return sizeof(message);
@@ -2421,7 +2421,7 @@ size_t OnSetStrength(const TCmdParam1 &message, Player &player)
 	const uint16_t value = Swap16LE(message.wParam1);
 
 	if (gbBufferMsgs != 1) {
-		if (value <= 750 && &player != MyPlayer)
+		if (&player != MyPlayer)
 			SetPlrStr(player, value);
 	} else {
 		BufferMessage(player, &message, sizeof(message));
@@ -2435,7 +2435,7 @@ size_t OnSetDexterity(const TCmdParam1 &message, Player &player)
 	const uint16_t value = Swap16LE(message.wParam1);
 
 	if (gbBufferMsgs != 1) {
-		if (value <= 750 && &player != MyPlayer)
+		if (&player != MyPlayer)
 			SetPlrDex(player, value);
 	} else {
 		BufferMessage(player, &message, sizeof(message));
@@ -2449,7 +2449,7 @@ size_t OnSetMagic(const TCmdParam1 &message, Player &player)
 	const uint16_t value = Swap16LE(message.wParam1);
 
 	if (gbBufferMsgs != 1) {
-		if (value <= 750 && &player != MyPlayer)
+		if (&player != MyPlayer)
 			SetPlrMag(player, value);
 	} else {
 		BufferMessage(player, &message, sizeof(message));
@@ -2463,7 +2463,7 @@ size_t OnSetVitality(const TCmdParam1 &message, Player &player)
 	const uint16_t value = Swap16LE(message.wParam1);
 
 	if (gbBufferMsgs != 1) {
-		if (value <= 750 && &player != MyPlayer)
+		if (&player != MyPlayer)
 			SetPlrVit(player, value);
 	} else {
 		BufferMessage(player, &message, sizeof(message));
