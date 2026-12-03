@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <functional>
 #include <iterator>
+#include <limits>
 
 #ifdef USE_SDL3
 #include <SDL3/SDL_events.h>
@@ -1420,21 +1421,21 @@ void ValidatePlayer()
 		}
 	}
 
-	int gt = 0;
+	int64_t gt = 0;
 	for (int i = 0; i < myPlayer._pNumInv; i++) {
 		if (myPlayer.InvList[i]._itype == ItemType::Gold) {
-			int maxGold = GOLD_MAX_LIMIT;
-			if (gbIsHellfire) {
-				maxGold *= 2;
-			}
-			if (myPlayer.InvList[i]._ivalue > maxGold) {
-				myPlayer.InvList[i]._ivalue = maxGold;
+			// ed-3e: one pile holds all of the player's gold, so the vanilla 5000 pieces per pile
+			// limit must not be used here - it ran every frame and silently ate everything above
+			// 5000 (which is what swallowed the gold that was just withdrawn from the stash).
+			if (myPlayer.InvList[i]._ivalue > MaxGold) {
+				myPlayer.InvList[i]._ivalue = MaxGold;
 			}
 			gt += myPlayer.InvList[i]._ivalue;
 		}
 	}
-	if (gt != myPlayer._pGold)
-		myPlayer._pGold = gt;
+	const int gold = static_cast<int>(std::min<int64_t>(gt, std::numeric_limits<int>::max()));
+	if (gold != myPlayer._pGold)
+		myPlayer._pGold = gold;
 
 	if (myPlayer._pBaseStr > myPlayer.GetMaximumAttributeValue(CharacterAttribute::Strength)) {
 		myPlayer._pBaseStr = myPlayer.GetMaximumAttributeValue(CharacterAttribute::Strength);

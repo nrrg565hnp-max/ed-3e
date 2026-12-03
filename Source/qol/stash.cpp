@@ -266,8 +266,12 @@ void WithdrawGold(Player &player, int amount)
 	if (amount == 0)
 		return;
 
-	AddGoldToInventory(player, amount);
-	Stash.gold -= amount;
+	// Only take what actually reached the player - AddGoldToInventory reports the leftover.
+	const int moved = amount - AddGoldToInventory(player, amount);
+	if (moved <= 0)
+		return;
+
+	Stash.gold -= moved;
 	Stash.dirty = true;
 	player._pGold = CalculateGold(player);
 }
