@@ -1501,29 +1501,17 @@ void ReorganizeInventory(Player &player)
 
 int RoomForGold()
 {
-	int amount = 0;
-	for (const int8_t &itemIndex : MyPlayer->InvGrid) {
-		if (itemIndex < 0) {
-			continue;
-		}
-		if (itemIndex == 0) {
-			amount += MaxGold;
-			continue;
-		}
-
-		const Item &goldItem = MyPlayer->InvList[itemIndex - 1];
-		if (goldItem._itype != ItemType::Gold || goldItem._ivalue == MaxGold) {
-			continue;
-		}
-
-		amount += MaxGold - goldItem._ivalue;
-	}
-
-	return amount;
+	// ed-3e: the player's gold lives in a single unlimited pile, so there is always room for
+	// more. (Summing free cells * MaxGold overflowed into a negative number and wrecked the
+	// stash gold dialog.)
+	return std::numeric_limits<int>::max();
 }
 
 int AddGoldToInventory(Player &player, int value)
 {
+	if (value <= 0)
+		return 0;
+
 	// Top off existing piles
 	for (int i = 0; i < player._pNumInv && value > 0; i++) {
 		Item &goldItem = player.InvList[i];

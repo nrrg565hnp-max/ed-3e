@@ -84,6 +84,11 @@ void Ed3eEnsureGoldPile()
 	if (pileIndex >= 0) {
 		// The pile never sits in the grid, whichever save it came from.
 		ClearGridReferences(player, pileIndex);
+		// Repair a pile that a broken transfer left negative.
+		if (player.InvList[pileIndex]._ivalue < 0) {
+			player.InvList[pileIndex]._ivalue = 0;
+			SetPlrHandGoldCurs(player.InvList[pileIndex]);
+		}
 	}
 
 	player._pGold = CalculateGold(player);
@@ -114,6 +119,8 @@ int Ed3eTakeGoldFromPile(int amount)
 	Player &player = *MyPlayer;
 	const int index = Ed3eGoldPileIndex();
 	if (index < 0)
+		return 0;
+	if (player.InvList[index]._ivalue <= 0)
 		return 0;
 	const int taken = std::min(amount, player.InvList[index]._ivalue);
 	player.InvList[index]._ivalue -= taken;

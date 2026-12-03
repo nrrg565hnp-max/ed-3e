@@ -261,6 +261,11 @@ void CheckStashCut(Point cursorPosition, bool automaticMove)
 
 void WithdrawGold(Player &player, int amount)
 {
+	// ed-3e: never move a negative or larger-than-stash amount, so the stash can not go negative.
+	amount = std::clamp(amount, 0, Stash.gold);
+	if (amount == 0)
+		return;
+
 	AddGoldToInventory(player, amount);
 	Stash.gold -= amount;
 	Stash.dirty = true;
@@ -642,19 +647,24 @@ void WithdrawGoldKeyPress(SDL_Keycode vkey)
 	switch (vkey) {
 	case SDLK_RETURN:
 	case SDLK_KP_ENTER:
-		if (const int value = GoldWithdrawInputState->value(); value != 0) {
-			if (GoldTransferToStash) {
-				// ed-3e: move gold into the stash. Both the pile, the cached total and the
-				// stash are updated so the next save keeps the numbers.
-				const int amount = Ed3eTakeGoldFromPile(value);
-				if (amount > 0) {
-					Stash.gold = static_cast<int>(std::min<int64_t>(static_cast<int64_t>(Stash.gold) + amount, INT_MAX));
-					Stash.dirty = true;
+		// ed-3e: clamp the typed amount; a negative or overflowing value would otherwise be moved
+		// around and could drive the stash gold below zero.
+		if (const int typed = GoldWithdrawInputState->value(); typed > 0) {
+			const int value = std::clamp(typed, 0, GoldWithdrawInputState->max());
+			if (value > 0) {
+				if (GoldTransferToStash) {
+					// ed-3e: move gold into the stash. Both the pile, the cached total and the
+					// stash are updated so the next save keeps the numbers.
+					const int amount = Ed3eTakeGoldFromPile(value);
+					if (amount > 0) {
+						Stash.gold = static_cast<int>(std::min<int64_t>(static_cast<int64_t>(Stash.gold) + amount, INT_MAX));
+						Stash.dirty = true;
+					}
+				} else {
+					WithdrawGold(myPlayer, value);
 				}
-			} else {
-				WithdrawGold(myPlayer, value);
+				PlaySFX(SfxID::ItemGold);
 			}
-			PlaySFX(SfxID::ItemGold);
 		}
 		CloseGoldWithdraw();
 		break;

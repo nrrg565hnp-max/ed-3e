@@ -2445,7 +2445,8 @@ void LoadStash()
 		return;
 	}
 
-	Stash.gold = file.NextLE<uint32_t>();
+	// ed-3e: repair saves whose stash gold went negative (the old overflow bug).
+	Stash.gold = std::max(0, file.NextLE<int32_t>());
 
 	auto pages = file.NextLE<uint32_t>();
 	for (unsigned i = 0; i < pages; i++) {
@@ -2549,7 +2550,7 @@ void LoadMercenaryItemsCompact(LoadHelper &file, Item *items, int count)
 /**
  * @brief Lays the saved backpack items out in the grid (used for saves before version 5).
  *
- * The engine marks the bottom left cell of an item with +闂傚倸鍊烽悞锔锯偓绗涘懐鐭欓柟瀛樼箥閻掍粙鏌ｉ幒鏂挎瘶ex + 1) and every other
+ * The engine marks the bottom left cell of an item with +闂傚倸鍊搁崐鐑芥倿閿旈敮鍋撶粭娑樻噽閻瑩鏌熺€涙绠ラ柣鎺嶇矙閺岋綁骞掗弬鎸庣樁ex + 1) and every other
  * occupied cell with the negative value, so the same convention is reproduced here.
  */
 void RebuildMercenaryGrid(MercenaryProfile &profile)
