@@ -19,8 +19,10 @@
 #include "ed3e/build_flags.hpp"
 #include "ed3e/ending.hpp"
 #include "interfac.h"
+#include "levels/gendung.h"
 #include "monster.h"
 #include "player.h"
+#include "stores.h"
 
 namespace devilution {
 
@@ -69,6 +71,12 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		TestWarpArmed = false;
 		TestDiabloPrepared = false;
 		MyPlayer->_pInvincible = false;
+		return true;
+	case SDLK_F4:
+		// ed-3e test: open Adria's store from anywhere in town, so her screens can be tested
+		// without walking to the shack.
+		if (MyPlayer != nullptr && leveltype == DTYPE_TOWN)
+			StartStore(TalkID::Witch);
 		return true;
 	default:
 		return false;

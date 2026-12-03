@@ -70,6 +70,11 @@ enum class TalkID : uint8_t {
 	MercenaryDone,
 	MercenaryNoGold,
 	MercenaryAlreadyHired,
+	/** ed-3e: Adria's attribute reset, in the order the screens are shown. */
+	WitchResetAttributes,
+	WitchResetDone,
+	WitchResetNoPoints,
+	WitchResetNoGold,
 };
 
 /** Currently active store */

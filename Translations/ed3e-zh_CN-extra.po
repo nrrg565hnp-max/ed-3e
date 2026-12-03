@@ -563,3 +563,14 @@ msgstr "切换武器栏"
 
 msgid "Switch to the other weapon set."
 msgstr "在两套武器栏之间切换。"
+msgid "Reset attributes"
+msgstr "重置属性点"
+
+msgid "Reset every attribute to its starting value for {:s} gold?"
+msgstr "花 {:s} 金币把四项属性重置为初始值？"
+
+msgid "Your attributes have been reset."
+msgstr "属性点已重置。"
+
+msgid "You have not spent any attribute points."
+msgstr "你还没有分配过属性点。"

@@ -9,6 +9,7 @@
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/respec.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -724,25 +725,69 @@ void StartSmithRepair()
 	AddItemListBackButton();
 }
 
+/** @brief What one row of the witch's menu does (ed-3e: the row layout depends on the store UI and the game mode). */
+enum class WitchAction : uint8_t {
+	Talk,
+	BuySell,
+	Buy,
+	Sell,
+	Recharge,
+	ResetAttributes,
+	Leave,
+};
+
+WitchAction WitchActions[NumStoreLines];
+/** @brief Row of the "reset attributes" entry, so its sub screens can return to it. */
+uint8_t WitchResetRow;
+
+void AddWitchEntry(uint8_t row, std::string_view text, UiFlags flags, WitchAction action)
+{
+	AddSText(0, row, text, flags | UiFlags::AlignCenter, true);
+	WitchActions[row] = action;
+}
+
 void StartWitch()
 {
 	IsTextFullSize = false;
 	HasScrollbar = false;
+	for (WitchAction &action : WitchActions)
+		action = WitchAction::Leave;
+
 	AddSText(0, 2, _("Witch's shack"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 9, _("Would you like to:"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
-	AddSText(0, 12, _("Talk to Adria"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
+
+	int entries = 0;
+	uint8_t row = 12;
+	AddWitchEntry(row, _("Talk to Adria"), UiFlags::ColorBlue, WitchAction::Talk);
+	entries++;
+	row += 2;
 	if (*GetOptions().Gameplay.storeUi == StoreUi::VisualGrid) {
-		AddSText(0, 14, _("Buy / Sell"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 16, _("Recharge staves"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 18, _("Leave the shack"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSLine(4);
+		AddWitchEntry(row, _("Buy / Sell"), UiFlags::ColorWhite, WitchAction::BuySell);
+		entries++;
+		row += 2;
 	} else {
-		AddSText(0, 14, _("Buy items"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 16, _("Sell items"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 18, _("Recharge staves"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 20, _("Leave the shack"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSLine(5);
+		AddWitchEntry(row, _("Buy items"), UiFlags::ColorWhite, WitchAction::Buy);
+		entries++;
+		row += 2;
+		AddWitchEntry(row, _("Sell items"), UiFlags::ColorWhite, WitchAction::Sell);
+		entries++;
+		row += 2;
 	}
+	AddWitchEntry(row, _("Recharge staves"), UiFlags::ColorWhite, WitchAction::Recharge);
+	entries++;
+	row += 2;
+	// ed-3e: the attribute reset is single player only. In multiplayer the host keeps its own
+	// copy of the hero's attributes and the network protocol has no command to change them from
+	// a client, so the reset would be lost on the next join/level change.
+	WitchResetRow = row;
+	if (!gbIsMultiplayer) {
+		AddWitchEntry(row, _("Reset attributes"), UiFlags::ColorWhite, WitchAction::ResetAttributes);
+		entries++;
+		row += 2;
+	}
+	AddWitchEntry(row, _("Leave the shack"), UiFlags::ColorWhite, WitchAction::Leave);
+	entries++;
+	AddSLine(static_cast<size_t>(entries));
 
 	CurrentItemIndex = 20;
 }
@@ -961,6 +1006,53 @@ void StartWitchRecharge()
 	AddSLine(3);
 	ScrollSmithSell(ScrollPos);
 	AddItemListBackButton();
+}
+
+/** ed-3e: confirmation screen for Adria's attribute reset. */
+void StartWitchResetAttributes()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Witch's shack"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, FormatRuntime(_("Reset every attribute to its starting value for {:s} gold?"), FormatInteger(Ed3eAttributeResetCost)), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 15, _("Yes"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSText(0, 17, _("No"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	RenderGold = true;
+	AddSLine(3);
+	CurrentItemIndex = 20;
+}
+
+void StartWitchResetDone()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Witch's shack"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("Your attributes have been reset."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(3);
+	CurrentItemIndex = 20;
+}
+
+void StartWitchResetNoPoints()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Witch's shack"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("You have not spent any attribute points."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(3);
+	CurrentItemIndex = 20;
+}
+
+void StartWitchResetNoGold()
+{
+	IsTextFullSize = false;
+	HasScrollbar = false;
+	AddSText(0, 2, _("Witch's shack"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
+	AddSText(0, 9, _("You don't have enough gold."), UiFlags::ColorWhite | UiFlags::AlignCenter, false);
+	AddSText(0, 18, _("Leave"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSLine(3);
+	CurrentItemIndex = 20;
 }
 
 void StoreNoMoney()
@@ -1637,45 +1729,30 @@ void SmithRepairEnter()
 
 void WitchEnter()
 {
-	if (*GetOptions().Gameplay.storeUi == StoreUi::VisualGrid) {
-		switch (CurrentTextLine) {
-		case 12:
-			OldTextLine = 12;
-			TownerId = TOWN_WITCH;
-			OldActiveStore = TalkID::Witch;
-			StartStore(TalkID::Gossip);
-			break;
-		case 14:
-			ActiveStore = TalkID::None;
-			OpenVisualStore(VisualStoreVendor::Witch);
-			break;
-		case 16:
-			StartStore(TalkID::WitchRecharge);
-			break;
-		case 18:
-			ActiveStore = TalkID::None;
-			break;
-		}
-		return;
-	}
-
-	switch (CurrentTextLine) {
-	case 12:
+	switch (WitchActions[CurrentTextLine]) {
+	case WitchAction::Talk:
 		OldTextLine = 12;
 		TownerId = TOWN_WITCH;
 		OldActiveStore = TalkID::Witch;
 		StartStore(TalkID::Gossip);
 		break;
-	case 14:
+	case WitchAction::BuySell:
+		ActiveStore = TalkID::None;
+		OpenVisualStore(VisualStoreVendor::Witch);
+		break;
+	case WitchAction::Buy:
 		StartStore(TalkID::WitchBuy);
 		break;
-	case 16:
+	case WitchAction::Sell:
 		StartStore(TalkID::WitchSell);
 		break;
-	case 18:
+	case WitchAction::Recharge:
 		StartStore(TalkID::WitchRecharge);
 		break;
-	case 20:
+	case WitchAction::ResetAttributes:
+		StartStore(TalkID::WitchResetAttributes);
+		break;
+	case WitchAction::Leave:
 		ActiveStore = TalkID::None;
 		break;
 	}
@@ -2531,6 +2608,18 @@ void StartStore(TalkID s)
 	case TalkID::WitchRecharge:
 		StartWitchRecharge();
 		break;
+	case TalkID::WitchResetAttributes:
+		StartWitchResetAttributes();
+		break;
+	case TalkID::WitchResetDone:
+		StartWitchResetDone();
+		break;
+	case TalkID::WitchResetNoPoints:
+		StartWitchResetNoPoints();
+		break;
+	case TalkID::WitchResetNoGold:
+		StartWitchResetNoGold();
+		break;
 	case TalkID::NoMoney:
 		StoreNoMoney();
 		break;
@@ -2742,6 +2831,13 @@ void StoreESC()
 		StartStore(TalkID::Witch);
 		CurrentTextLine = *GetOptions().Gameplay.storeUi == StoreUi::VisualGrid ? 16 : 18;
 		break;
+	case TalkID::WitchResetAttributes:
+	case TalkID::WitchResetDone:
+	case TalkID::WitchResetNoPoints:
+	case TalkID::WitchResetNoGold:
+		StartStore(TalkID::Witch);
+		CurrentTextLine = WitchResetRow;
+		break;
 	case TalkID::HealerBuy:
 		StartStore(TalkID::Healer);
 		CurrentTextLine = 14;
@@ -2935,6 +3031,33 @@ void StoreEnter()
 		break;
 	case TalkID::WitchRecharge:
 		WitchRechargeEnter();
+		break;
+	case TalkID::WitchResetAttributes:
+		if (CurrentTextLine != 15) { // "No" (and ESC-like selections) goes back to the menu
+			StartStore(TalkID::Witch);
+			CurrentTextLine = WitchResetRow;
+			break;
+		}
+		if (!Ed3eHasSpentAttributePoints(*MyPlayer)) {
+			StartStore(TalkID::WitchResetNoPoints);
+			break;
+		}
+		if (!PlayerCanAfford(Ed3eAttributeResetCost)) {
+			StartStore(TalkID::WitchResetNoGold);
+			break;
+		}
+		if (Ed3eResetAttributes(*MyPlayer) != Ed3eAttributeResetResult::Done) {
+			StartStore(TalkID::WitchResetNoPoints);
+			break;
+		}
+		TakePlrsMoney(Ed3eAttributeResetCost);
+		StartStore(TalkID::WitchResetDone);
+		break;
+	case TalkID::WitchResetDone:
+	case TalkID::WitchResetNoPoints:
+	case TalkID::WitchResetNoGold:
+		// The result screens only have a "Leave" entry.
+		ActiveStore = TalkID::None;
 		break;
 	case TalkID::NoMoney:
 	case TalkID::NoRoom:
