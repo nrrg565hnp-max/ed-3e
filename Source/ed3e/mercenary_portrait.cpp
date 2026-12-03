@@ -209,6 +209,10 @@ bool FeedMercenaryPotionFromCursor()
 	const MercenaryPotionResult result = MercenaryDrinkPotion(player.HoldItem);
 	if (result == MercenaryPotionResult::NotDrinkable)
 		return false;
+	if (result == MercenaryPotionResult::NoMana) {
+		InitDiabloMsg(_("Your mercenary has no mana to restore."));
+		return true;
+	}
 	if (result == MercenaryPotionResult::NotHurt) {
 		InitDiabloMsg(_("Your mercenary is not hurt."));
 		return true;
@@ -224,6 +228,10 @@ bool FeedMercenaryPotionFromBelt(int beltSlot)
 		return false;
 	Player &player = *MyPlayer;
 	const Item &potion = player.SpdList[beltSlot];
+	if (IsAnyOf(potion._iMiscId, IMISC_MANA, IMISC_FULLMANA)) {
+		InitDiabloMsg(_("Your mercenary has no mana to restore."));
+		return true;
+	}
 	if (!MercenaryCanDrinkPotion(potion))
 		return false;
 

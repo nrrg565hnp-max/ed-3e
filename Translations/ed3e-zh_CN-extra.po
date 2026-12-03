@@ -577,3 +577,6 @@ msgstr "你还没有分配过属性点。"
 
 msgid "How many gold pieces do you want to deposit?"
 msgstr "你​想要​存入​多少​金币？"
+
+msgid "Your mercenary has no mana to restore."
+msgstr "你的佣兵没有法力，用不上法力药水。"

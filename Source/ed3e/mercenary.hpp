@@ -129,17 +129,20 @@ void MercenaryTakeDamage(int damage);
 enum class MercenaryPotionResult : uint8_t {
 	/** @brief The potion was drunk and hit points were restored. */
 	Drunk,
-	/** @brief The mercenary does not drink that item (only healing and rejuvenation potions). */
+	/** @brief The mercenary does not drink that item (only life restoring potions). */
 	NotDrinkable,
 	/** @brief The mercenary is not hurt, the potion was not used up. */
 	NotHurt,
+	/** @brief ed-3e: it is a mana potion, and the mercenary has no mana to restore. */
+	NoMana,
 };
 
 /**
  * @brief Whether the mercenary drinks the given item.
  *
- * ed-3e: only the red healing potion and the yellow rejuvenation potion are accepted; the
- * mercenary has no mana, so the rejuvenation potion simply restores more life.
+ * ed-3e: the mercenary has no mana, so it drinks the life restoring potions only - the red
+ * healing potion, the yellow rejuvenation potion and the full life potion. Rejuvenation simply
+ * restores more life than healing does.
  */
 bool MercenaryCanDrinkPotion(const Item &item);
 
