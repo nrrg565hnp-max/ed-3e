@@ -28,6 +28,7 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/size.hpp"
+#include "ed3e/gold_pile.hpp"
 #include "ed3e/gold_ui.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
@@ -1517,6 +1518,12 @@ int AddGoldToInventory(Player &player, int value)
 {
 	if (value <= 0)
 		return 0;
+
+	// ed-3e: gold never goes into the inventory grid. Make sure the hidden pile exists before the
+	// engine looks for piles to top off - otherwise the loops below would create a visible pile in
+	// an inventory slot (which is exactly what used to happen after a pile was spent empty).
+	if (&player == MyPlayer)
+		Ed3eEnsureGoldPile();
 
 	// Top off existing piles
 	for (int i = 0; i < player._pNumInv && value > 0; i++) {

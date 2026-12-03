@@ -18,6 +18,11 @@
   - 测试版加了 F4：城镇里直接打开女巫商店，测界面不用真跑到小屋
   - 实测：等级 16、魔法基础 85 的角色洗点后基础回到 10、+75 点退回（可分配 78）、金币按价格扣除
 - 修复存钱对话框变英文：`How many gold pieces do you want to deposit?` 这条文案一直没进 `ed3e-zh_CN-extra.po`（取钱那条是上游 `zh_CN.po` 自带的，所以只有存钱是英文），补上译文"你​想要​存入​多少​金币？"
+- 修复"金币堆又出现在背包格子"：洗点 / 存钱把金币花光时，`TakeGold()` 会把只剩 0 金币的金币堆**从背包列表里删掉**，之后捡金币时 `AddGoldToInventory()` 找不到可合并的堆，就按原版逻辑在背包格子里新建一个可见的金币堆。现在：
+  - `TakeGold()` 对玩家自己的金币堆只清零、不删条目（`stores.cpp`）
+  - `DropGold()` 丢光金币后补建一个空的隐藏金币堆（`player.cpp`）
+  - `AddGoldToInventory()` 加钱前先 `Ed3eEnsureGoldPile()` 保证隐藏堆存在，原版"在格子里新建金币堆"的分支再也走不到（`inv.cpp`）
+  - 已经被塞进格子的旧存档不用管：读档时 `Ed3eEnsureGoldPile()` 会清掉格子里的引用，进游戏就看不到那个金币堆了
 - `devilutionx.mpq` 的数据更新改成"原地替换"：`tools/repack_assets.py` 现在只把 `assets/txtdata` 下（归档里存在的）文件和 `zh_CN.gmo` 的内容换掉，其它所有块、哈希表、`(listfile)`/`(attributes)` 元数据都逐字节保留。以前是"按 CMake/Assets.cmake 清单重建归档"，而清单里没有 `ui_art/cursor.pcx`（来自 DIABDAT）和打包内置的 lua mod 之类文件，重建会把它们丢掉
 - 修复"已有角色闪退"（选择已有角色/读档时崩溃，`0xC0000005`）：根因就是上面那条——归档里缺了 `data/inv/objcurs-widths.txt`，而 `InitCursor()` → `ReadWidths()` 没有判空，直接对无效的资产句柄调 `SDL_RWsize` 崩溃（崩在 `SDL_RWsize_REAL` 里，栈上能看到 `ReadWidths` 和 `data\inv\objcurs-widths.txt` 字符串）。重新按"原地替换"打包后该文件（716 字节）回来了，用真实存档验证过：角色列表、进入游戏都正常
   - 排查方法记一下：`ed3e-crash.txt` 里的 `offset` 是相对模块基址的 RVA，配 link 时加的 `/MAP`（`-DCMAKE_EXE_LINKER_FLAGS=/MAP`）生成 `build/ed-3e.map` 就能把 RVA 和栈帧都还原成函数名

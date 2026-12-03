@@ -21,6 +21,7 @@
 #include "controls/plrctrls.h"
 #include "cursor.h"
 #include "dead.h"
+#include "ed3e/gold_pile.hpp"
 #include "ed3e/hardcore.hpp"
 #include "ed3e/mercenary.hpp"
 #ifdef _DEBUG
@@ -342,6 +343,11 @@ int DropGold(Player &player, int amount, bool skipFullStacks)
 		player.RemoveInvItem(i);
 		i = -1;
 	}
+
+	// ed-3e: dropping the whole pile leaves an (empty) hidden pile behind, so the next pickup
+	// tops it off instead of putting a visible pile into an inventory slot.
+	if (&player == MyPlayer)
+		Ed3eEnsureGoldPile();
 
 	return amount;
 }

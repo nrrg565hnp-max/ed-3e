@@ -5,6 +5,7 @@
  */
 #include "stores.h"
 
+#include "ed3e/gold_pile.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
@@ -2281,8 +2282,15 @@ int TakeGold(Player &player, int cost, bool skipMaxPiles)
 		}
 
 		cost -= item._ivalue;
-		player.RemoveInvItem(i);
-		i = -1;
+		// ed-3e: emptying the hero's single gold pile must not delete the pile item, otherwise the
+		// next picked up gold is created as a visible pile inside an inventory slot.
+		if (&player == MyPlayer) {
+			item._ivalue = 0;
+			SetPlrHandGoldCurs(item);
+		} else {
+			player.RemoveInvItem(i);
+			i = -1;
+		}
 	}
 
 	return cost;
