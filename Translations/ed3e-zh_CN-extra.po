@@ -574,3 +574,6 @@ msgstr "属性点已重置。"
 
 msgid "You have not spent any attribute points."
 msgstr "你还没有分配过属性点。"
+
+msgid "How many gold pieces do you want to deposit?"
+msgstr "你​想要​存入​多少​金币？"

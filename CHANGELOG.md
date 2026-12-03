@@ -11,11 +11,13 @@
 - 版本号显示为 `ed-3e v0.3`
 - 女巫（艾德莉亚）新增"重置属性点"：把力量 / 魔法 / 敏捷 / 活力洗回职业初始值，并把花掉的属性点全部退回可分配点数，每次 10000 金币
   - 流程：女巫菜单（"给魔杖重新充能"下面）→ 确认屏（显示价格和当前金币，是 / 否）→ 结果屏（属性点已重置 / 你还没有分配过属性点 / 金币不足）
-  - 只做单人：联机时属性的权威副本在主机那边，协议里 `CMD_ADDSTR` 等只接受正数、没有"改成某个值"的命令，客户端改完会不同步（重进关卡还会被主机旧数据覆盖），所以联机时菜单里不显示这一项
-  - 实现 `ed3e/respec.{hpp,cpp}`：只改 `_pBaseStr/_pBaseMag/_pBaseDex/_pBaseVit` 四项，把差额加回 `_pStatPts`（上限 255，50 级最多 245 点不会溢出），然后 `CalcPlrInv(player, true)` 让生命 / 法力 / 负重 / 物品需求 / 武器外观全部重算，生命和法力超出新上限时压回上限
+  - 联机也能用：属性变更是用引擎自己的 `ModifyPlrStr/Mag/Dex/Vit` 做的，它们会顺带用 `CMD_SETSTR/SETMAG/SETDEX/SETVIT` 把新数值广播给其他玩家（这几条命令本来就是"把属性设成某个值"，接收端只更新别人的副本），所以不会出现主机和客户端数值不一致
+  - 实现 `ed3e/respec.{hpp,cpp}`：用 `ModifyPlrStr/Mag/Dex/Vit` 传**负数**把四项退回去（就是角色面板加点的逆操作，物品需求、武器外观、生命/法力池都跟着走），再把差额加回 `_pStatPts`（上限 255，50 级最多 245 点不会溢出）
+  - 生命 / 法力基础值不能只靠"减回去"：第一版是直接改 `_pBase*`，结果每洗一次再把点加回去，`_pMaxHPBase/_pHPBase` 就越叠越高（生命 250 → 400 那种无限叠加）。现在洗完会用 `Player::calculateBaseLife()` / `calculateBaseMana()` 把 `_pMaxHPBase/_pMaxManaBase` 按职业公式（`adjLife + lvlLife × 等级 + chrLife × 活力`）**重算**一遍再 `CalcPlrInv(player, true)`，不但不会再叠加，之前已经叠出来的角色也会被拉回职业曲线
   - 扣钱用存档自带的 `TakePlrsMoney()`（背包 + 腰带 + 仓库，和商店一致），确认前用 `PlayerCanAfford()` 判断
   - 测试版加了 F4：城镇里直接打开女巫商店，测界面不用真跑到小屋
   - 实测：等级 16、魔法基础 85 的角色洗点后基础回到 10、+75 点退回（可分配 78）、金币按价格扣除
+- 修复存钱对话框变英文：`How many gold pieces do you want to deposit?` 这条文案一直没进 `ed3e-zh_CN-extra.po`（取钱那条是上游 `zh_CN.po` 自带的，所以只有存钱是英文），补上译文"你​想要​存入​多少​金币？"
 - `devilutionx.mpq` 的数据更新改成"原地替换"：`tools/repack_assets.py` 现在只把 `assets/txtdata` 下（归档里存在的）文件和 `zh_CN.gmo` 的内容换掉，其它所有块、哈希表、`(listfile)`/`(attributes)` 元数据都逐字节保留。以前是"按 CMake/Assets.cmake 清单重建归档"，而清单里没有 `ui_art/cursor.pcx`（来自 DIABDAT）和打包内置的 lua mod 之类文件，重建会把它们丢掉
 - 修复"已有角色闪退"（选择已有角色/读档时崩溃，`0xC0000005`）：根因就是上面那条——归档里缺了 `data/inv/objcurs-widths.txt`，而 `InitCursor()` → `ReadWidths()` 没有判空，直接对无效的资产句柄调 `SDL_RWsize` 崩溃（崩在 `SDL_RWsize_REAL` 里，栈上能看到 `ReadWidths` 和 `data\inv\objcurs-widths.txt` 字符串）。重新按"原地替换"打包后该文件（716 字节）回来了，用真实存档验证过：角色列表、进入游戏都正常
   - 排查方法记一下：`ed3e-crash.txt` 里的 `offset` 是相对模块基址的 RVA，配 link 时加的 `/MAP`（`-DCMAKE_EXE_LINKER_FLAGS=/MAP`）生成 `build/ed-3e.map` 就能把 RVA 和栈帧都还原成函数名

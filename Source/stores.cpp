@@ -776,15 +776,10 @@ void StartWitch()
 	AddWitchEntry(row, _("Recharge staves"), UiFlags::ColorWhite, WitchAction::Recharge);
 	entries++;
 	row += 2;
-	// ed-3e: the attribute reset is single player only. In multiplayer the host keeps its own
-	// copy of the hero's attributes and the network protocol has no command to change them from
-	// a client, so the reset would be lost on the next join/level change.
 	WitchResetRow = row;
-	if (!gbIsMultiplayer) {
-		AddWitchEntry(row, _("Reset attributes"), UiFlags::ColorWhite, WitchAction::ResetAttributes);
-		entries++;
-		row += 2;
-	}
+	AddWitchEntry(row, _("Reset attributes"), UiFlags::ColorWhite, WitchAction::ResetAttributes);
+	entries++;
+	row += 2;
 	AddWitchEntry(row, _("Leave the shack"), UiFlags::ColorWhite, WitchAction::Leave);
 	entries++;
 	AddSLine(static_cast<size_t>(entries));
