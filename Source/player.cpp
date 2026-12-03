@@ -1554,11 +1554,8 @@ bool Player::CanUseItem(const Item &item) const
 	if (!IsItemValid(*this, item))
 		return false;
 
-	// ed-3e: the mercenary has no attribute progression and the class rules are its only
-	// equipment requirement, so it uses whatever it wears.
-	if (!IsPlayerInSlotList(*this))
-		return true;
-
+	// ed-3e: this also covers the mercenary (a Player object outside Players[]): its attribute
+	// values are maintained by the mercenary code, so the same requirement check applies.
 	return _pStrength >= item._iMinStr
 	    && _pMagic >= item._iMinMag
 	    && _pDexterity >= item._iMinDex;

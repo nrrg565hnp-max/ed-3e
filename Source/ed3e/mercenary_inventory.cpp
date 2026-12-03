@@ -32,7 +32,12 @@ namespace devilution {
 
 namespace {
 
-/** @brief Sets the mercenary's attribute values so the engine's item code has something to work with. */
+/**
+ * @brief Sets the mercenary's attribute values so the engine's item code has something to work with.
+ *
+ * The values include the mercenary's automatic attribute growth, so the engine's own requirement
+ * check (CalcSelfItems()) marks the gear it can not wear exactly like it does for the player.
+ */
 void ApplyMercenaryAttributes(Player &merc)
 {
 	const MercenaryAttributes attributes = GetActiveMercenaryAttributes();
@@ -44,18 +49,6 @@ void ApplyMercenaryAttributes(Player &merc)
 	merc._pDexterity = attributes.dexterity;
 	merc._pBaseVit = attributes.vitality;
 	merc._pVitality = attributes.vitality;
-}
-
-/**
- * @brief ed-3e: the mercenary has no attribute progression, so gear requirements are
- * ignored - the class rules of MercenaryCanEquipItem() are what limits its equipment.
- */
-void MarkMercenaryItemsUsable(Player &merc)
-{
-	for (Item &item : merc.InvBody)
-		item._iStatFlag = !item.isEmpty();
-	for (Item &item : merc.InvList)
-		item._iStatFlag = !item.isEmpty();
 }
 
 } // namespace
@@ -72,12 +65,10 @@ void RefreshMercenaryStats()
 	const Fixed26_6 life = Fixed26_6::fromInt(std::max(1, MercenaryHitPoints()));
 	merc._pMaxHPBase = life;
 	merc._pHPBase = life;
+	// CalcPlrInv() runs CalcSelfItems() with the mercenary's attributes, so the gear it is not
+	// strong/magical/dextrous enough for is flagged unusable - and then gives no bonuses, exactly
+	// like the player's own sheet.
 	CalcPlrInv(merc, false);
-	// ed-3e: the engine's own requirement check (CalcSelfItems()) cleared the flags of the
-	// items the mercenary's class values are too low for. Its class rules are the only limit,
-	// so the flags are restored and the values calculated again with all of its gear counted.
-	MarkMercenaryItemsUsable(merc);
-	CalcPlrItemVals(merc, false);
 }
 
 bool MercenaryCanEquipItem(MercenaryClass cls, const Item &item)

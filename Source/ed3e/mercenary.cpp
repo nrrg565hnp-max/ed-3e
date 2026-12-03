@@ -111,9 +111,9 @@ MercenaryStats ComputeMercenaryStats()
 	stats.lightningResistance = 0;
 	stats.magicResistance = 0;
 
-	// Equipment bonuses.
+	// Equipment bonuses, but only from the gear the mercenary can actually use.
 	for (const Item &item : ActiveProfile().equipment) {
-		if (item.isEmpty())
+		if (item.isEmpty() || !item._iStatFlag)
 			continue;
 		stats.armor += item._iAC + item._iPLAC;
 		stats.toHit += item._iPLToHit;
@@ -164,12 +164,28 @@ int MercenaryLevel()
 MercenaryAttributes GetMercenaryAttributes(MercenaryClass cls)
 {
 	const ClassAttributes &attributes = GetClassAttributes(HeroClassFor(cls));
-	return {
-		.strength = attributes.baseStr,
+	// ed-3e: the mercenary spends its points automatically. Every level it gains 2 strength and
+	// 3 points of its class' main attribute (vitality for the warrior, dexterity for the rogue,
+	// magic for the sorcerer), starting from the class values on level 1.
+	const int levels = std::max(0, MercenaryLevel() - 1);
+	MercenaryAttributes result {
+		.strength = attributes.baseStr + 2 * levels,
 		.magic = attributes.baseMag,
 		.dexterity = attributes.baseDex,
 		.vitality = attributes.baseVit,
 	};
+	switch (cls) {
+	case MercenaryClass::Warrior:
+		result.vitality += 3 * levels;
+		break;
+	case MercenaryClass::Rogue:
+		result.dexterity += 3 * levels;
+		break;
+	case MercenaryClass::Sorcerer:
+		result.magic += 3 * levels;
+		break;
+	}
+	return result;
 }
 
 MercenaryAttributes GetActiveMercenaryAttributes()
@@ -181,7 +197,9 @@ MercenaryAttributes GetActiveMercenaryAttributesWithGear()
 {
 	MercenaryAttributes attributes = GetActiveMercenaryAttributes();
 	for (const Item &item : ActiveProfile().equipment) {
-		if (item.isEmpty())
+		// ed-3e: gear the mercenary's attributes do not cover gives nothing, exactly like the
+		// player's unusable items.
+		if (item.isEmpty() || !item._iStatFlag)
 			continue;
 		attributes.strength += item._iPLStr;
 		attributes.magic += item._iPLMag;
@@ -205,6 +223,12 @@ void SyncMercenaryLevel()
 		// restores the mercenary to full health.
 		profile.level = static_cast<uint8_t>(level);
 		profile.hitPoints = maxHitPoints;
+		// ed-3e: the attributes grow with the level, so gear that was too good before may be
+		// usable now (and the other way around when the player's level drops).
+		if (IsMercenarySpawned()) {
+			PullMercenaryInventory();
+			RefreshMercenaryStats();
+		}
 		return;
 	}
 

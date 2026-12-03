@@ -68,7 +68,12 @@ struct MercenaryAttributes {
 	int vitality = 0;
 };
 
-/** @brief Starting attributes of the given class, i.e. what a level 1 player of it has. */
+/**
+ * @brief The class' starting attributes plus the attribute points it gains automatically.
+ *
+ * ed-3e: the mercenary spends its points itself - 2 strength per level and 3 points of the class'
+ * main attribute (vitality for the warrior, dexterity for the rogue, magic for the sorcerer).
+ */
 MercenaryAttributes GetMercenaryAttributes(MercenaryClass cls);
 /** @brief Starting attributes of the hired mercenary's class. */
 MercenaryAttributes GetActiveMercenaryAttributes();
