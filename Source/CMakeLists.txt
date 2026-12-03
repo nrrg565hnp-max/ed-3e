@@ -24,6 +24,7 @@ set(libdevilutionx_SRCS
   ed3e/mercenary_portrait.cpp
   ed3e/mercenary_portrait_art.cpp
   ed3e/test_build.cpp
+  ed3e/weapon_swap.cpp
   gamemenu.cpp
   gmenu.cpp
   help.cpp

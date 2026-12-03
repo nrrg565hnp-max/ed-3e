@@ -56,6 +56,7 @@
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
 #include "ed3e/test_build.hpp"
+#include "ed3e/weapon_swap.hpp"
 #include "diablo_msg.hpp"
 #include "discord/discord.h"
 #include "doom.h"
@@ -2015,6 +2016,14 @@ void InitKeymapActions()
 	    N_("Toggle between walking and running."),
 	    SDLK_LALT,
 	    [] { gbRunMode = !gbRunMode; },
+	    nullptr,
+	    CanPlayerTakeAction);
+	options.Keymapper.AddAction(
+	    "SwapWeaponSet",
+	    N_("Swap weapon set"),
+	    N_("Switch to the other weapon set."),
+	    'W',
+	    [] { Ed3eSwapWeaponSet(); },
 	    nullptr,
 	    CanPlayerTakeAction);
 	options.Keymapper.AddAction(

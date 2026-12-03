@@ -216,6 +216,13 @@ struct Player {
 
 	char _pName[PlayerNameLength];
 	Item InvBody[NUM_INVLOC];
+	/**
+	 * @brief The hands of the weapon set that is not equipped right now.
+	 *
+	 * ed-3e: two weapon sets like Diablo II. Swapping exchanges the two hand slots with these,
+	 * so every piece of code that looks at InvBody sees the set that is actually equipped.
+	 */
+	Item altHands[2];
 	Item InvList[InventoryGridCells];
 	Item SpdList[MaxBeltItems];
 	Item HoldItem;

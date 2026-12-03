@@ -119,7 +119,7 @@ void DrawInv(const Surface &out);
  * @param player Player whose equipment and backpack are drawn.
  * @param highlightItem Item index to outline (INVITEM_*), or -1.
  */
-void DrawInvAt(const Surface &out, Point panelPosition, const Player &player, int8_t highlightItem);
+void DrawInvAt(const Surface &out, Point panelPosition, const Player &player, int8_t highlightItem, bool drawWeaponSets = false);
 
 /**
  * @brief Places the player's held item into the equipment/backpack drawn at the given panel position.

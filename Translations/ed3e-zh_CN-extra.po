@@ -558,3 +558,8 @@ msgstr "专家模式 (死亡后无法复活)"
 
 msgid "This hero died in expert mode and can no longer be played."
 msgstr "这个专家模式角色已经阵亡，无法再继续游戏。"
+msgid "Swap weapon set"
+msgstr "切换武器栏"
+
+msgid "Switch to the other weapon set."
+msgstr "在两套武器栏之间切换。"

@@ -79,6 +79,13 @@ struct PlayerPack {
 	uint32_t pDifficulty;
 	uint32_t pDamAcFlags;  // `ItemSpecialEffectHf` is 1 byte but this is 4 bytes.
 	uint8_t reserved3[20]; // For future use
+	/**
+	 * @brief ed-3e: the hands of the inactive weapon set.
+	 *
+	 * Appended after the vanilla record. Saves written before this existed are two item records
+	 * shorter; ReadHero() accepts both sizes and zero-fills the tail.
+	 */
+	ItemPack altHands[2];
 };
 
 union ItemNetPack {

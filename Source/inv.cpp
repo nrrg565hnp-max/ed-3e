@@ -32,6 +32,7 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
+#include "ed3e/weapon_swap.hpp"
 #include "hwcursor.hpp"
 #include "inv_iterators.hpp"
 #include "levels/tile_properties.hpp"
@@ -1194,12 +1195,12 @@ void InitInv()
 
 void DrawInv(const Surface &out)
 {
-	DrawInvAt(out, GetPanelPosition(UiPanels::Inventory, { 0, 0 }), *InspectPlayer, pcursinvitem);
+	DrawInvAt(out, GetPanelPosition(UiPanels::Inventory, { 0, 0 }), *InspectPlayer, pcursinvitem, /*drawWeaponSets=*/true);
 	// ed-3e: gold is shown in its own field; the pile itself stays out of the grid.
 	DrawInventoryGoldField(out);
 }
 
-void DrawInvAt(const Surface &out, Point panelPosition, const Player &invPlayer, int8_t highlightItem)
+void DrawInvAt(const Surface &out, Point panelPosition, const Player &invPlayer, int8_t highlightItem, bool drawWeaponSets)
 {
 	ClxDraw(out, panelPosition + Displacement { 0, 351 }, (*pInvCels)[0]);
 
@@ -1285,6 +1286,11 @@ void DrawInvAt(const Surface &out, Point panelPosition, const Player &invPlayer,
 			DrawItem(myPlayer.InvList[ii], out, position, sprite);
 		}
 	}
+
+	// ed-3e: the hands of the weapon set that is not equipped (swapped with the hotkey). Only the
+	// local hero has a second set, and mercenaries never get one.
+	if (drawWeaponSets && &invPlayer == MyPlayer)
+		Ed3eDrawWeaponSets(out, panelPosition);
 }
 
 void DrawInvBelt(const Surface &out)

@@ -164,13 +164,23 @@ bool ReadHero(SaveReader &archive, PlayerPack *pPack)
 	if (buf == nullptr)
 		return false;
 
-	bool ret = false;
-	if (read == sizeof(*pPack)) {
-		memcpy(pPack, buf.get(), sizeof(*pPack));
-		ret = true;
-	}
+	// ed-3e: the record grew by the two hands of the second weapon set. Both the current size
+	// and the size used before that feature are accepted, so older saves keep loading (their
+	// missing tail reads as an empty weapon set).
+	constexpr size_t AltHandsSize = 2 * sizeof(ItemPack);
+	static_assert(sizeof(PlayerPack) > AltHandsSize);
+	if (read != sizeof(*pPack) && read != sizeof(*pPack) - AltHandsSize)
+		return false;
 
-	return ret;
+	memset(pPack, 0, sizeof(*pPack));
+	memcpy(pPack, buf.get(), read);
+	if (read != sizeof(*pPack)) {
+		// The tail of an older record has no weapon set. A zeroed ItemPack would unpack as a
+		// gold pile (item index 0), so both slots are marked as empty explicitly.
+		for (ItemPack &item : pPack->altHands)
+			item.idx = 0xFFFF;
+	}
+	return true;
 }
 
 void EncodeHero(SaveWriter &saveWriter, const PlayerPack *pack)

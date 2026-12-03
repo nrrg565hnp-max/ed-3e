@@ -205,6 +205,9 @@ void PackPlayer(PlayerPack &packed, const Player &player)
 	// this existed reads back as a normal, living hero.
 	packed.reserved3[0] = player.pHardcore ? 1 : 0;
 	packed.reserved3[1] = player.pDead ? 1 : 0;
+	// ed-3e: the hands of the inactive weapon set.
+	for (size_t i = 0; i < 2; i++)
+		PackItem(packed.altHands[i], player.altHands[i], gbIsHellfire);
 }
 
 void PackNetItem(const Item &item, ItemNetPack &packedItem)
@@ -422,6 +425,10 @@ void UnPackPlayer(const PlayerPack &packed, Player &player)
 
 	for (int i = 0; i < NUM_INVLOC; i++)
 		UnPackItem(packed.InvBody[i], player, player.InvBody[i], isHellfire);
+
+	// ed-3e: the hands of the inactive weapon set.
+	for (size_t i = 0; i < 2; i++)
+		UnPackItem(packed.altHands[i], player, player.altHands[i], isHellfire);
 
 	player._pNumInv = packed._pNumInv;
 	for (int i = 0; i < player._pNumInv; i++)
