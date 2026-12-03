@@ -251,6 +251,33 @@ std::expected<item_cursor_graphic, std::string> ParseItemCursorGraphic(std::stri
 	if (value == "BLITZEN") return ICURS_BLITZEN;
 	if (value == "DEMON_PLATE_ARMOR") return ICURS_DEMON_PLATE_ARMOR;
 	if (value == "BOVINE") return ICURS_BOVINE;
+	// ed-3e: the gem graphics (magic_enum cannot see values above 127).
+	if (value == "GEM_CHIPPED_RUBY") return ICURS_GEM_CHIPPED_RUBY;
+	if (value == "GEM_CHIPPED_TOPAZ") return ICURS_GEM_CHIPPED_TOPAZ;
+	if (value == "GEM_CHIPPED_AMETHYST") return ICURS_GEM_CHIPPED_AMETHYST;
+	if (value == "GEM_CHIPPED_DIAMOND") return ICURS_GEM_CHIPPED_DIAMOND;
+	if (value == "GEM_CHIPPED_SKULL") return ICURS_GEM_CHIPPED_SKULL;
+	if (value == "GEM_CRACKED_RUBY") return ICURS_GEM_CRACKED_RUBY;
+	if (value == "GEM_CRACKED_TOPAZ") return ICURS_GEM_CRACKED_TOPAZ;
+	if (value == "GEM_CRACKED_AMETHYST") return ICURS_GEM_CRACKED_AMETHYST;
+	if (value == "GEM_CRACKED_DIAMOND") return ICURS_GEM_CRACKED_DIAMOND;
+	if (value == "GEM_CRACKED_SKULL") return ICURS_GEM_CRACKED_SKULL;
+	if (value == "GEM_RUBY") return ICURS_GEM_RUBY;
+	if (value == "GEM_TOPAZ") return ICURS_GEM_TOPAZ;
+	if (value == "GEM_AMETHYST") return ICURS_GEM_AMETHYST;
+	if (value == "GEM_DIAMOND") return ICURS_GEM_DIAMOND;
+	if (value == "GEM_SKULL") return ICURS_GEM_SKULL;
+	if (value == "GEM_FLAWLESS_RUBY") return ICURS_GEM_FLAWLESS_RUBY;
+	if (value == "GEM_FLAWLESS_TOPAZ") return ICURS_GEM_FLAWLESS_TOPAZ;
+	if (value == "GEM_FLAWLESS_AMETHYST") return ICURS_GEM_FLAWLESS_AMETHYST;
+	if (value == "GEM_FLAWLESS_DIAMOND") return ICURS_GEM_FLAWLESS_DIAMOND;
+	if (value == "GEM_FLAWLESS_SKULL") return ICURS_GEM_FLAWLESS_SKULL;
+	if (value == "GEM_PERFECT_RUBY") return ICURS_GEM_PERFECT_RUBY;
+	if (value == "GEM_PERFECT_TOPAZ") return ICURS_GEM_PERFECT_TOPAZ;
+	if (value == "GEM_PERFECT_AMETHYST") return ICURS_GEM_PERFECT_AMETHYST;
+	if (value == "GEM_PERFECT_DIAMOND") return ICURS_GEM_PERFECT_DIAMOND;
+	if (value == "GEM_PERFECT_SKULL") return ICURS_GEM_PERFECT_SKULL;
+
 	if (value == "") return ICURS_DEFAULT;
 
 	// also support providing the item cursor icon frame number directly

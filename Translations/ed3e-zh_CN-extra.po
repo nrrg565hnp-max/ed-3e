@@ -580,3 +580,78 @@ msgstr "你​想要​存入​多少​金币？"
 
 msgid "Your mercenary has no mana to restore."
 msgstr "你的佣兵没有法力，用不上法力药水。"
+
+msgid "Chipped Ruby"
+msgstr "碎裂的红宝石"
+
+msgid "Chipped Topaz"
+msgstr "碎裂的黄宝石"
+
+msgid "Chipped Amethyst"
+msgstr "碎裂的紫宝石"
+
+msgid "Chipped Diamond"
+msgstr "碎裂的钻石"
+
+msgid "Chipped Skull"
+msgstr "碎裂的骷髅"
+
+msgid "Cracked Ruby"
+msgstr "裂开的红宝石"
+
+msgid "Cracked Topaz"
+msgstr "裂开的黄宝石"
+
+msgid "Cracked Amethyst"
+msgstr "裂开的紫宝石"
+
+msgid "Cracked Diamond"
+msgstr "裂开的钻石"
+
+msgid "Cracked Skull"
+msgstr "裂开的骷髅"
+
+msgid "Ruby"
+msgstr "红宝石"
+
+msgid "Topaz"
+msgstr "黄宝石"
+
+msgid "Amethyst"
+msgstr "紫宝石"
+
+msgid "Diamond"
+msgstr "钻石"
+
+msgid "Skull"
+msgstr "骷髅"
+
+msgid "Flawless Ruby"
+msgstr "无瑕疵的红宝石"
+
+msgid "Flawless Topaz"
+msgstr "无瑕疵的黄宝石"
+
+msgid "Flawless Amethyst"
+msgstr "无瑕疵的紫宝石"
+
+msgid "Flawless Diamond"
+msgstr "无瑕疵的钻石"
+
+msgid "Flawless Skull"
+msgstr "无瑕疵的骷髅"
+
+msgid "Perfect Ruby"
+msgstr "完美的红宝石"
+
+msgid "Perfect Topaz"
+msgstr "完美的黄宝石"
+
+msgid "Perfect Amethyst"
+msgstr "完美的紫宝石"
+
+msgid "Perfect Diamond"
+msgstr "完美的钻石"
+
+msgid "Perfect Skull"
+msgstr "完美的骷髅"

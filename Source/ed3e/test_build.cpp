@@ -19,6 +19,7 @@
 #include "ed3e/build_flags.hpp"
 #include "ed3e/ending.hpp"
 #include "interfac.h"
+#include "inv.h"
 #include "levels/gendung.h"
 #include "monster.h"
 #include "player.h"
@@ -30,6 +31,8 @@ namespace {
 
 /** @brief Armed by F9: level 16 is prepared as soon as it is loaded. */
 bool TestWarpArmed = false;
+/** @brief ed-3e test: the gems were handed out for this session. */
+bool TestGemsGranted = false;
 /** @brief True once Diablo was weakened for this test run. */
 bool TestDiabloPrepared = false;
 
@@ -87,7 +90,25 @@ void Ed3eTestBuildTick()
 {
 	if (!Ed3eTestBuild)
 		return;
-	if (!TestWarpArmed || MyPlayer == nullptr || !MyPlayer->isOnLevel(16))
+	if (MyPlayer == nullptr)
+		return;
+
+	// ed-3e test: hand out one of every gem once per session so their artwork can be checked.
+	if (!TestGemsGranted && leveltype == DTYPE_TOWN) {
+		TestGemsGranted = true;
+		Player &player = *MyPlayer;
+		for (int i = 0; i < 25; i++) {
+			Item item;
+			InitializeItem(item, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + i));
+			item._iCreateInfo = 0;
+			item.updateRequiredStatsCacheForPlayer(player);
+			AutoPlaceItemInInventory(player, item, true);
+		}
+		CalcPlrInv(player, true);
+		return;
+	}
+
+	if (!TestWarpArmed || !MyPlayer->isOnLevel(16))
 		return;
 
 	// ed-3e test: the countdown has to behave exactly like the real game. The engine skips the

@@ -225,7 +225,10 @@ set(devilutionx_assets
 
 if(NOT UNPACKED_MPQS)
   list(APPEND devilutionx_assets
-    data/inv/objcurs-widths.txt)
+    data/inv/objcurs-widths.txt
+    # ed-3e: the extra item graphics sheet (the gem icons), frame 0 == ICURS 168.
+    data/inv/objcurs2.cel
+    data/inv/objcurs2-widths.txt)
 endif()
 
 if(NOT USE_SDL1 AND NOT VITA)
