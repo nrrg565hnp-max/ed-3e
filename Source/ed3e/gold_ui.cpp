@@ -71,7 +71,11 @@ bool CheckInventoryGoldFieldClick(Point mousePosition)
 	if (!GetInventoryGoldFieldRect().contains(mousePosition))
 		return false;
 
-	// ed-3e: the gold field opens the amount dialog for moving gold into the stash.
+	// ed-3e: depositing only makes sense while the stash is open - the gold goes into it and the
+	// amount dialog is drawn over the stash panel. Without it the click is simply swallowed.
+	if (!IsStashOpen)
+		return true;
+
 	StartGoldDeposit();
 	return true;
 }
