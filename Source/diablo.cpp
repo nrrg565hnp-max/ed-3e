@@ -49,6 +49,7 @@
 #include "diablo.h"
 #include "ed3e/ending.hpp"
 #include "ed3e/gold_ui.hpp"
+#include "ed3e/hardcore.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_inventory.hpp"
@@ -209,6 +210,10 @@ void StartGame(interface_mode uMsg)
 	music_stop();
 	InitMonsterHealthBar();
 	InitXPBar();
+	// ed-3e: the expert (hardcore) state belongs to the hero record, not to the game data,
+	// so it is restored for every single player game before anything is saved again.
+	if (!gbIsMultiplayer && MyPlayer != nullptr)
+		pfile_apply_hero_flags(*MyPlayer, gSaveNumber);
 	ShowProgress(uMsg);
 	gmenu_init_menu();
 	InitLevelCursor();
@@ -551,6 +556,8 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 			// Multiplayer still has to tell the other clients.
 			if (gbIsMultiplayer)
 				NetSendCmd(true, CMD_RETOWN);
+			else if (Ed3eIsHardcoreHero(*MyPlayer))
+				Ed3eEndHardcoreRun();
 			else
 				RestartInTown();
 			return;
@@ -593,7 +600,8 @@ void PressKey(SDL_Keycode vkey, uint16_t modState)
 		return;
 	}
 
-	// ed-3e test build: F9 / F10 warp to Diablo and prepare the ending test.
+	// ed-3e test build: F9 / F10 warp to Diablo and prepare the ending test, F11 drops the
+	// god mode so the death handling (expert mode) can be tested.
 	if (Ed3eTestBuildHandleKey(static_cast<uint32_t>(vkey)))
 		return;
 

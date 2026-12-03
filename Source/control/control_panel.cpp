@@ -7,6 +7,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/modifier_hints.h"
 #include "diablo_msg.hpp"
+#include "ed3e/hardcore.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
 #include "engine/backbuffer_state.hpp"
@@ -588,6 +589,8 @@ void CheckMainPanelButtonUp()
 				// ed-3e: dying sends you back to town in single player too.
 				if (gbIsMultiplayer)
 					NetSendCmd(true, CMD_RETOWN);
+				else if (Ed3eIsHardcoreHero(*MyPlayer))
+					Ed3eEndHardcoreRun();
 				else
 					RestartInTown();
 				break;
@@ -797,6 +800,12 @@ void DrawDeathText(const Surface &out)
 		.flags = UiFlags::FontSize30 | UiFlags::ColorGold | UiFlags::AlignCenter | UiFlags::VerticalCenter,
 		.spacing = 2
 	};
+	const TextRenderOptions finalTextOptions {
+		.flags = UiFlags::FontSize24 | UiFlags::ColorGold | UiFlags::AlignCenter | UiFlags::VerticalCenter,
+		.spacing = 2
+	};
+	// ed-3e: an expert (hardcore) hero is gone for good, so the death screen says so.
+	const bool hardcore = MyPlayer != nullptr && Ed3eIsHardcoreHero(*MyPlayer);
 	std::string text;
 	const int verticalPadding = 42;
 	Point linePosition { 0, (gnScreenHeight / 2) - (verticalPadding * 2) };
@@ -819,6 +828,16 @@ void DrawDeathText(const Surface &out)
 		break;
 	default:
 		break;
+	}
+
+	if (hardcore) {
+		// ed-3e: Diablo II's hardcore death screen.
+		text = FormatRuntime(_("Press {} to continue."), buttonText);
+		DrawString(out, text, linePosition, smallTextOptions);
+		linePosition.y += verticalPadding;
+		text = _("Your deeds of valor will be remembered.");
+		DrawString(out, text, linePosition, finalTextOptions);
+		return;
 	}
 
 	// ed-3e: death always restarts in town.

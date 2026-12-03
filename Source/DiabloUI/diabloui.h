@@ -69,6 +69,10 @@ struct _uiheroinfo {
 	uint16_t vitality;
 	bool hassaved;
 	bool spawned;
+	/** ed-3e: expert (hardcore) hero. */
+	bool hardcore;
+	/** ed-3e: the hero died in expert mode, the save can no longer be played. */
+	bool dead;
 };
 
 extern OptionalOwnedClxSpriteList ArtLogo;

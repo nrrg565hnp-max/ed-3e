@@ -226,6 +226,10 @@ void Game2UiPlayer(const Player &player, _uiheroinfo *heroinfo, bool bHasSaveFil
 	heroinfo->hassaved = bHasSaveFile;
 	heroinfo->herorank = player.pDiabloKillLevel;
 	heroinfo->spawned = gbIsSpawn;
+	// ed-3e: the hero selection screen has to know whether a hero is an expert one and
+	// whether it already died.
+	heroinfo->hardcore = player.pHardcore;
+	heroinfo->dead = player.pDead;
 }
 
 bool GetFileName(uint8_t lvl, char *dst)
@@ -835,6 +839,9 @@ bool pfile_ui_save_create(_uiheroinfo *heroinfo)
 	Player &player = Players[0];
 	CreatePlayer(player, heroinfo->heroclass);
 	CopyUtf8(player._pName, heroinfo->name, PlayerNameLength);
+	// ed-3e: a freshly created expert hero starts alive; the flag is part of the save.
+	player.pHardcore = heroinfo->hardcore;
+	player.pDead = false;
 	PackPlayer(pkplr, player);
 	EncodeHero(saveWriter, &pkplr);
 	Game2UiPlayer(player, heroinfo, false);
@@ -875,6 +882,25 @@ void pfile_read_player_from_save(uint32_t saveNum, Player &player)
 	LoadHeroItems(player);
 	RemoveAllInvalidItems(player);
 	CalcPlrInv(player, false);
+}
+
+void pfile_apply_hero_flags(Player &player, uint32_t saveNum)
+{
+	// ed-3e: the expert state is part of the hero record, but the single player game data
+	// block does not carry it. The live player has to match the save, otherwise the next
+	// save would write the flag away.
+	player.pHardcore = false;
+	player.pDead = false;
+
+	std::optional<SaveReader> archive = OpenSaveArchive(saveNum);
+	if (!archive)
+		return;
+	PlayerPack pkplr;
+	if (!ReadHero(*archive, &pkplr))
+		return;
+
+	player.pHardcore = pkplr.reserved3[0] != 0;
+	player.pDead = pkplr.reserved3[1] != 0;
 }
 
 void pfile_save_level()

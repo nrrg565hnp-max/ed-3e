@@ -200,6 +200,11 @@ void PackPlayer(PlayerPack &packed, const Player &player)
 	packed.pDamAcFlags = Swap32LE(static_cast<uint32_t>(player.pDamAcFlags));
 	packed.pDiabloKillLevel = Swap32LE(player.pDiabloKillLevel);
 	packed.bIsHellfire = gbIsHellfire ? 1 : 0;
+	// ed-3e: the expert (hardcore) state travels in the reserved trailer of the hero
+	// record. PackPlayer() zeroes the whole struct first, so every save written before
+	// this existed reads back as a normal, living hero.
+	packed.reserved3[0] = player.pHardcore ? 1 : 0;
+	packed.reserved3[1] = player.pDead ? 1 : 0;
 }
 
 void PackNetItem(const Item &item, ItemNetPack &packedItem)
@@ -433,6 +438,8 @@ void UnPackPlayer(const PlayerPack &packed, Player &player)
 	CalcPlrInv(player, false);
 	player.wReflections = Swap16LE(packed.wReflections);
 	player.pDiabloKillLevel = Swap32LE(packed.pDiabloKillLevel);
+	player.pHardcore = packed.reserved3[0] != 0;
+	player.pDead = packed.reserved3[1] != 0;
 }
 
 bool UnPackNetItem(const Player &player, const ItemNetPack &packedItem, Item &item)

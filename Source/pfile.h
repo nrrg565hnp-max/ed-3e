@@ -139,6 +139,13 @@ uint32_t pfile_ui_get_first_unused_save_num();
 bool pfile_ui_save_create(_uiheroinfo *heroinfo);
 bool pfile_delete_save(_uiheroinfo *heroInfo);
 void pfile_read_player_from_save(uint32_t saveNum, Player &player);
+/**
+ * @brief ed-3e: copies the expert/hardcore state of a save onto the live player.
+ *
+ * The single player game data block does not carry the flag (it lives in the hero record),
+ * so a game has to read it back before the hero can be saved again.
+ */
+void pfile_apply_hero_flags(Player &player, uint32_t saveNum);
 void pfile_save_level();
 std::expected<void, std::string> pfile_convert_levels();
 void pfile_remove_temp_files();

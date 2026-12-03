@@ -63,6 +63,13 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		if (Monster *diablo = FindTestDiablo(); diablo != nullptr)
 			M_StartKill(*diablo, *MyPlayer);
 		return true;
+	case SDLK_F11:
+		// ed-3e test: drop the god mode F9 establishes, so the hero can actually die and the
+		// expert (hardcore) death handling can be tested.
+		TestWarpArmed = false;
+		TestDiabloPrepared = false;
+		MyPlayer->_pInvincible = false;
+		return true;
 	default:
 		return false;
 	}

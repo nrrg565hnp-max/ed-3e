@@ -27,6 +27,8 @@
 #include "controls/control_mode.hpp"
 #include "engine/assets.hpp"
 #include "engine/point.hpp"
+#include "engine/render/primitive_render.hpp"
+#include "engine/surface.hpp"
 #include "game_mode.hpp"
 #include "levels/gendung.h"
 #include "options.h"
@@ -60,6 +62,21 @@ _selhero_selections selhero_result;
 bool selhero_navigateYesNo;
 bool selhero_isSavegame;
 
+/**
+ * @brief ed-3e: expert (hardcore) checkbox of the hero creation screens.
+ *
+ * The box is drawn by RenderHardcoreCheckbox() and the label plus the clickable area are
+ * regular dialog items, so the checkbox sits below the OK / Cancel buttons.
+ */
+bool selhero_hardcore;
+bool selhero_hardcoreVisible;
+
+constexpr int HardcoreCheckboxX = 282;
+constexpr int HardcoreCheckboxY = 464;
+constexpr int HardcoreCheckboxSize = 13;
+/** @brief Palette entry of the gold text colour used by the dialog. */
+constexpr uint8_t HardcoreCheckboxColor = 192;
+
 std::vector<std::unique_ptr<UiItemBase>> vecSelHeroDialog;
 std::vector<std::unique_ptr<UiListItem>> vecSelHeroDlgItems;
 std::vector<std::unique_ptr<UiItemBase>> vecSelDlgItems;
@@ -76,6 +93,9 @@ void SelheroNameEsc();
 void SelheroClassSelectorFocus(size_t value);
 void SelheroClassSelectorSelect(size_t value);
 void SelheroClassSelectorEsc();
+void SelheroToggleHardcore();
+void AddSelHeroBackground();
+void RemoveSelHeroBackground();
 const char *SelheroGenerateName(HeroClass heroClass);
 
 void SelheroUiFocusNavigationYesNo()
@@ -104,6 +124,48 @@ void SelheroSetStats()
 	CopyUtf8(textStats[3], StrCat(selhero_heroInfo.dexterity), sizeof(textStats[3]));
 	CopyUtf8(textStats[4], StrCat(selhero_heroInfo.vitality), sizeof(textStats[4]));
 	CopyUtf8(textStats[5], StrCat(selhero_heroInfo.saveNumber), sizeof(textStats[5]));
+}
+
+void SelheroToggleHardcore()
+{
+	selhero_hardcore = !selhero_hardcore;
+}
+
+/**
+ * @brief ed-3e: draws the expert (hardcore) checkbox of the hero creation screens.
+ *
+ * The box itself is not a UI item (there is no checkbox element in the dialog system), so it
+ * is drawn directly onto the palette surface every frame. The clickable area and the label are
+ * regular dialog items added by AddHardcoreCheckbox().
+ */
+void RenderHardcoreCheckbox()
+{
+	if (!selhero_hardcoreVisible || selhero_isMultiPlayer)
+		return;
+	const Point uiPosition = GetUIRectangle().position;
+	const int x = uiPosition.x + HardcoreCheckboxX;
+	const int y = uiPosition.y + HardcoreCheckboxY;
+	const Surface out = Surface(DiabloUiSurface());
+	UnsafeDrawBorder2px(out, { { x, y }, { HardcoreCheckboxSize, HardcoreCheckboxSize } }, HardcoreCheckboxColor);
+	if (selhero_hardcore)
+		FillRect(out, x + 3, y + 3, HardcoreCheckboxSize - 6, HardcoreCheckboxSize - 6, HardcoreCheckboxColor);
+}
+
+void AddHardcoreCheckbox(std::vector<std::unique_ptr<UiItemBase>> &items)
+{
+	selhero_hardcoreVisible = !selhero_isMultiPlayer;
+	if (!selhero_hardcoreVisible)
+		return;
+
+	const Point uiPosition = GetUIRectangle().position;
+	// ed-3e: the checkbox sits below the OK / Cancel row.
+	// Invisible button that makes the box itself clickable (the label is a separate item).
+	const SDL_Rect clickRect = { (Sint16)(uiPosition.x + HardcoreCheckboxX - 3), (Sint16)(uiPosition.y + HardcoreCheckboxY), 300, 15 };
+	items.push_back(std::make_unique<UiArtTextButton>(" ", &SelheroToggleHardcore, clickRect));
+	// The Chinese small font is 16 pixels tall, so the label is centred on the box rather than
+	// aligned to its top edge.
+	const SDL_Rect labelRect = { (Sint16)(uiPosition.x + HardcoreCheckboxX + HardcoreCheckboxSize + 6), (Sint16)(uiPosition.y + HardcoreCheckboxY - 3), 300, 18 };
+	items.push_back(std::make_unique<UiArtText>(_("Hardcore (death is permanent)").data(), labelRect, UiFlags::FontSize12 | UiFlags::ColorUiSilver | UiFlags::VerticalCenter));
 }
 
 void RenderDifficultyIndicators()
@@ -167,6 +229,8 @@ void SelheroListSelect(size_t value)
 
 	if (static_cast<std::size_t>(value) == selhero_SaveCount) {
 		vecSelDlgItems.clear();
+		// ed-3e: every new hero starts as a normal one, the expert checkbox defaults to off.
+		selhero_hardcore = false;
 
 		const SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
 		vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Choose Class").data(), rect1, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
@@ -202,12 +266,24 @@ void SelheroListSelect(size_t value)
 		const SDL_Rect rect3 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 429), 144, 35 };
 		vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("Cancel"), &UiFocusNavigationEsc, rect3, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
 
+		AddHardcoreCheckbox(vecSelDlgItems);
+
 		UiInitList(SelheroClassSelectorFocus, SelheroClassSelectorSelect, SelheroClassSelectorEsc, vecSelDlgItems, true);
 		memset(&selhero_heroInfo.name, 0, sizeof(selhero_heroInfo.name));
 		selhero_heroInfo.saveNumber = pfile_ui_get_first_unused_save_num();
 		SelheroSetStats();
 		title = selhero_isMultiPlayer ? _("New Multi Player Hero").data() : _("New Single Player Hero").data();
 		selhero_isSavegame = false;
+		return;
+	}
+
+	// ed-3e: an expert (hardcore) hero that died can never be played again. The save is kept
+	// so the character stays visible (and deletable) in the list.
+	if (selhero_heroInfo.dead) {
+		RemoveSelHeroBackground();
+		UiSelOkDialog(title, _("This hero died in expert mode and can no longer be played.").data(), false);
+		AddSelHeroBackground();
+		selhero_List_Init();
 		return;
 	}
 
@@ -297,6 +373,8 @@ void SelheroClassSelectorSelect(size_t value)
 	const SDL_Rect rect4 = { (Sint16)(uiPosition.x + 429), (Sint16)(uiPosition.y + 429), 144, 35 };
 	vecSelDlgItems.push_back(std::make_unique<UiArtTextButton>(_("Cancel"), &UiFocusNavigationEsc, rect4, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiGold));
 
+	AddHardcoreCheckbox(vecSelDlgItems);
+
 	UiInitList(nullptr, SelheroNameSelect, SelheroNameEsc, vecSelDlgItems);
 }
 
@@ -321,6 +399,9 @@ void SelheroNameSelect(size_t /*value*/)
 		UiSelOkDialog(title, _("Invalid name. A name cannot contain spaces, reserved characters, or reserved words.\n").data(), false);
 		AddSelHeroBackground();
 	} else {
+		// ed-3e: the expert flag belongs to the hero that is about to be created.
+		selhero_heroInfo.hardcore = selhero_hardcore;
+		selhero_heroInfo.dead = false;
 		if (gfnHeroCreate(&selhero_heroInfo)) {
 			SelheroLoadSelect(1);
 			return;
@@ -498,13 +579,20 @@ void selhero_List_Init()
 
 	size_t selectedItem = 0;
 	vecSelDlgItems.clear();
+	selhero_hardcoreVisible = false;
 
 	const SDL_Rect rect1 = { (Sint16)(uiPosition.x + 242), (Sint16)(uiPosition.y + 211), 365, 33 };
 	vecSelDlgItems.push_back(std::make_unique<UiArtText>(_("Select Hero").data(), rect1, UiFlags::AlignCenter | UiFlags::FontSize30 | UiFlags::ColorUiSilver, 3));
 
 	vecSelHeroDlgItems.clear();
 	for (std::size_t i = 0; i < selhero_SaveCount; i++) {
-		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(std::string_view(selhero_heros[i].name), static_cast<int>(i)));
+		// ed-3e: expert heroes and dead heroes are marked in the list.
+		std::string displayName = selhero_heros[i].name;
+		if (selhero_heros[i].hardcore)
+			StrAppend(displayName, " ", _("[Hardcore]"));
+		if (selhero_heros[i].dead)
+			StrAppend(displayName, " ", _("[Dead]"));
+		vecSelHeroDlgItems.push_back(std::make_unique<UiListItem>(std::move(displayName), static_cast<int>(i)));
 		if (selhero_heros[i].saveNumber == selhero_heroInfo.saveNumber)
 			selectedItem = i;
 	}
@@ -571,9 +659,11 @@ static void UiSelHeroDialog(
 			UiClearScreen();
 			UiRenderItems(vecSelHeroDialog);
 			RenderDifficultyIndicators();
+			RenderHardcoreCheckbox();
 			UiPollAndRender();
 		}
 		SelheroFree();
+		selhero_hardcoreVisible = false;
 
 		if (selhero_navigateYesNo) {
 			char dialogTitle[128];

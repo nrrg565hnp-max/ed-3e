@@ -21,6 +21,7 @@
 #include "controls/plrctrls.h"
 #include "cursor.h"
 #include "dead.h"
+#include "ed3e/hardcore.hpp"
 #include "ed3e/mercenary.hpp"
 #ifdef _DEBUG
 #include "debug.h"
@@ -1046,6 +1047,8 @@ bool DoDeath(Player &player)
 			dFlags[player.position.tile.x][player.position.tile.y] |= DungeonFlag::DeadPlayer;
 		} else if (&player == MyPlayer && player.AnimInfo.tickCounterOfCurrentFrame == 30) {
 			MyPlayerIsDead = true;
+			// ed-3e: an expert (hardcore) hero dies permanently, the save is marked right away.
+			Ed3eOnHeroDied();
 		}
 	}
 

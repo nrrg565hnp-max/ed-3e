@@ -360,6 +360,10 @@ public:
 	bool pManaShield;
 	uint8_t pDungMsgs2;
 	bool pOriginalCathedral;
+	/** @brief ed-3e: expert (hardcore) character, dying is permanent. */
+	bool pHardcore;
+	/** @brief ed-3e: a hardcore character that has died; the save can no longer be played. */
+	bool pDead;
 	uint8_t pDiabloKillLevel;
 	uint16_t wReflections;
 	ItemSpecialEffectHf pDamAcFlags;

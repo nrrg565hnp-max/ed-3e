@@ -18,7 +18,7 @@ msgstr ""
 "X-Poedit-SourceCharset: UTF-8\n"
 
 msgid "You have died"
-msgstr "你已死亡"
+msgstr "你挂了"
 
 msgid "Menu Button"
 msgstr "菜单按钮"
@@ -540,3 +540,21 @@ msgstr "Shift + 1 - 8：把腰带上的药水喂给佣兵"
 
 msgid "Drag a potion onto the mercenary portrait to heal your mercenary"
 msgstr "把药水拖到佣兵头像上可以给佣兵回血"
+
+msgid "Press {} to continue."
+msgstr "按 {} 继续"
+
+msgid "Your deeds of valor will be remembered."
+msgstr "你的英勇事迹将被铭记"
+
+msgid "[Hardcore]"
+msgstr "[专家]"
+
+msgid "[Dead]"
+msgstr "[已阵亡]"
+
+msgid "Hardcore (death is permanent)"
+msgstr "专家模式 (死亡后无法复活)"
+
+msgid "This hero died in expert mode and can no longer be played."
+msgstr "这个专家模式角色已经阵亡，无法再继续游戏。"
