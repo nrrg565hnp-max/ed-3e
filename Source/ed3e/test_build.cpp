@@ -18,8 +18,13 @@
 #include "diablo.h"
 #include "ed3e/build_flags.hpp"
 #include "ed3e/ending.hpp"
+#include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
+#include "ed3e/mercenary_inventory.hpp"
+#include "engine/backbuffer_state.hpp"
 #include "interfac.h"
 #include "inv.h"
+#include "items.h"
 #include "levels/gendung.h"
 #include "monster.h"
 #include "player.h"
@@ -31,8 +36,6 @@ namespace {
 
 /** @brief Armed by F9: level 16 is prepared as soon as it is loaded. */
 bool TestWarpArmed = false;
-/** @brief ed-3e test: the gems were handed out for this session. */
-bool TestGemsGranted = false;
 /** @brief True once Diablo was weakened for this test run. */
 bool TestDiabloPrepared = false;
 
@@ -46,6 +49,54 @@ Monster *FindTestDiablo()
 			return &monster;
 	}
 	return nullptr;
+}
+
+/** @brief Arms F6: the gem items are reset to one of each on the next tick. */
+bool TestGemResetArmed = false;
+
+/** @brief True when the item is one of the ed-3e gems. */
+bool IsTestGemItem(const Item &item)
+{
+	return static_cast<int>(item.IDidx) >= static_cast<int>(IDI_GEM_CHIPPED_RUBY)
+	    && static_cast<int>(item.IDidx) <= static_cast<int>(IDI_GEM_PERFECT_SKULL);
+}
+
+/** @brief Removes every gem from the backpack and the belt, returning how many were dropped. */
+int RemoveTestGems(Player &player)
+{
+	int removed = 0;
+	for (int i = player._pNumInv - 1; i >= 0; i--) {
+		if (IsTestGemItem(player.InvList[i])) {
+			player.RemoveInvItem(i);
+			removed++;
+		}
+	}
+	for (Item &item : player.SpdList) {
+		if (IsTestGemItem(item)) {
+			item.clear();
+			removed++;
+		}
+	}
+	return removed;
+}
+
+/** @brief Replaces the messy gem pile with one gem of every kind. */
+void ResetTestGems()
+{
+	Player &player = *MyPlayer;
+	RemoveTestGems(player);
+	if (MercenaryStateData.hired && IsMercenarySpawned()) {
+		RemoveTestGems(GetMercenaryPlayer());
+		PushMercenaryInventory();
+	}
+	for (int i = 0; i < 25; i++) {
+		Item item;
+		InitializeItem(item, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + i));
+		item.updateRequiredStatsCacheForPlayer(player);
+		AutoPlaceItemInInventory(player, item, true);
+	}
+	CalcPlrInv(player, true);
+	RedrawComponent(PanelDrawComponent::Belt);
 }
 
 } // namespace
@@ -81,6 +132,11 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		if (MyPlayer != nullptr && leveltype == DTYPE_TOWN)
 			StartStore(TalkID::Witch);
 		return true;
+	case SDLK_F6:
+		// ed-3e test: remove the duplicated gems from the backpack and hand out one of each.
+		if (MyPlayer != nullptr)
+			TestGemResetArmed = true;
+		return true;
 	default:
 		return false;
 	}
@@ -93,19 +149,9 @@ void Ed3eTestBuildTick()
 	if (MyPlayer == nullptr)
 		return;
 
-	// ed-3e test: hand out one of every gem once per session so their artwork can be checked.
-	if (!TestGemsGranted && leveltype == DTYPE_TOWN) {
-		TestGemsGranted = true;
-		Player &player = *MyPlayer;
-		for (int i = 0; i < 25; i++) {
-			Item item;
-			InitializeItem(item, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + i));
-			item._iCreateInfo = 0;
-			item.updateRequiredStatsCacheForPlayer(player);
-			AutoPlaceItemInInventory(player, item, true);
-		}
-		CalcPlrInv(player, true);
-		return;
+	if (TestGemResetArmed && leveltype == DTYPE_TOWN) {
+		TestGemResetArmed = false;
+		ResetTestGems();
 	}
 
 	if (!TestWarpArmed || !MyPlayer->isOnLevel(16))

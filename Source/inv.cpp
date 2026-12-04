@@ -530,6 +530,10 @@ bool ChangeInvItem(Player &player, int slot, Size itemSize)
 void ChangeBeltItem(Player &player, int slot)
 {
 	const int ii = slot - SLOTXY_BELT_FIRST;
+	// ed-3e: only usable items belong on the belt. Without this check an item that cannot be
+	// used from the belt (the gem items, for example) would be stuck there forever.
+	if (!player.HoldItem.isEmpty() && !CanBePlacedOnBelt(player, player.HoldItem))
+		return;
 	if (player.SpdList[ii].isEmpty()) {
 		player.SpdList[ii] = player.HoldItem.pop();
 	} else {

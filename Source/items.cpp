@@ -132,7 +132,31 @@ int8_t ItemCAnimTbl[] = {
 	6, 8, 1, 6, 6, 17, 40, 0, 0
 };
 
-/** Maps of drop sounds effect of placing the item in the inventory. */
+namespace {
+
+/**
+ * ed-3e: gives the gem item graphics the ring's ground animation and pickup sound.
+ *
+ * The gems live in item cursor graphics that no vanilla item uses, so the table above has
+ * arbitrary values there (a few slots only by coincidence the ring value). Using the ring entry
+ * makes a dropped gem look like a ring and play the ring sound, which is what the artwork wants.
+ */
+struct GemItemAnimInitializer {
+	GemItemAnimInitializer()
+	{
+		for (const item_cursor_graphic gem : GemCursorGraphics)
+			ItemCAnimTbl[gem] = ItemCAnimTbl[ICURS_RING];
+	}
+};
+
+const GemItemAnimInitializer GemItemAnimInit;
+
+} // namespace
+
+
+/**
+ * Maps of drop sounds effect of placing the item in the inventory.
+ */
 SfxID ItemInvSnds[] = {
 	SfxID::ItemArmor,
 	SfxID::ItemAxe,
