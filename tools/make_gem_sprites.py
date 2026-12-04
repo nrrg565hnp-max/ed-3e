@@ -101,9 +101,13 @@ def load_gem(colors, name):
 
 
 def encode_frame(width, height, transparent, indices):
-    """A CEL frame: the 10 byte frame header followed by one RLE encoded line per row."""
+    """A CEL frame: the 10 byte frame header followed by one RLE encoded line per row.
+
+    The lines of a Diablo CEL are stored bottom to top (the first line of the frame data is the
+    lowest row of the picture), so they are emitted in reverse here.
+    """
     out = bytearray(struct.pack('<HHHI', 10, width, height, 0))
-    for y in range(height):
+    for y in reversed(range(height)):
         run_start = 0
         run_transparent = transparent[y][0]
         for x in range(1, width + 1):
