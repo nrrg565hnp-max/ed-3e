@@ -503,6 +503,9 @@ bool ChangeInvItem(Player &player, int slot, Size itemSize)
 		}
 	} else {
 		if (prevItemId == 0) {
+			// ed-3e: see AutoPlaceItemInInventory(); the list can be full while a cell looks free.
+			if (player._pNumInv >= InventoryGridCells)
+				return false;
 			player.InvList[player._pNumInv] = player.HoldItem.pop();
 			player._pNumInv++;
 			prevItemId = player._pNumInv;
@@ -1124,7 +1127,7 @@ void StartGoldDrop()
 
 int CreateGoldItemInInventorySlot(Player &player, int slotIndex, int value)
 {
-	if (player.InvGrid[slotIndex] != 0) {
+	if (player.InvGrid[slotIndex] != 0 || player._pNumInv >= InventoryGridCells) {
 		return value;
 	}
 
@@ -1431,6 +1434,12 @@ bool AutoPlaceItemInInventory(Player &player, const Item &item, bool sendNetwork
 	const Size itemSize = GetInventorySize(item);
 	std::optional<int> targetSlot = FindSlotForItem(player, itemSize);
 
+	// ed-3e: the inventory list holds one entry per grid cell and one of them is the gold pile,
+	// so the free-cell search can still find a cell while the list is full. Writing there would
+	// spill into the belt (SpdList), which is the "ghost item in the first belt slot" bug.
+	if (targetSlot && player._pNumInv >= InventoryGridCells)
+		targetSlot.reset();
+
 	if (targetSlot) {
 		player.InvList[player._pNumInv] = item;
 		player._pNumInv++;
@@ -1523,11 +1532,14 @@ int AddGoldToInventory(Player &player, int value)
 	if (value <= 0)
 		return 0;
 
-	// ed-3e: gold never goes into the inventory grid. Make sure the hidden pile exists before the
-	// engine looks for piles to top off - otherwise the loops below would create a visible pile in
-	// an inventory slot (which is exactly what used to happen after a pile was spent empty).
-	if (&player == MyPlayer)
+	// ed-3e: gold never goes into the inventory grid. It all goes into the hidden pile, which
+	// lives outside the item list - the loops below only know about items in the list, so they
+	// would create a visible gold pile in a backpack cell.
+	if (&player == MyPlayer) {
 		Ed3eEnsureGoldPile();
+		Ed3eAddGoldToPile(value);
+		return 0;
+	}
 
 	// Top off existing piles
 	for (int i = 0; i < player._pNumInv && value > 0; i++) {
@@ -2328,6 +2340,10 @@ int CalculateGold(Player &player)
 		if (player.InvList[i]._itype == ItemType::Gold)
 			gold += player.InvList[i]._ivalue;
 	}
+
+	// ed-3e: the gold pile lives in its own slot just past the item list.
+	if (player.InvList[InventoryGridCells]._itype == ItemType::Gold)
+		gold += player.InvList[InventoryGridCells]._ivalue;
 
 	return gold;
 }

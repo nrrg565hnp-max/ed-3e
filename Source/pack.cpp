@@ -44,6 +44,39 @@ namespace devilution {
 
 namespace {
 
+/**
+ * @brief Packs the item list and the grid, leaving out the hidden gold pile.
+ *
+ * ed-3e: the pile lives past the list (see ed3e/gold_pile.cpp) and gold items that still sit
+ * inside the list are carried by the packed gold value instead, so neither is packed. The grid
+ * references are remapped onto the compacted list; references to entries that no longer exist
+ * (an old save with a ghost cell) are dropped.
+ */
+template <typename PackItemFn>
+void PackInventoryList(int8_t *packedGrid, uint8_t &packedCount, const Player &player, PackItemFn pack)
+{
+	int8_t remap[InventoryGridCells + 1] = {};
+	int8_t next = 0;
+	packedCount = 0;
+	for (int i = 0; i < player._pNumInv; i++) {
+		if (player.InvList[i]._itype == ItemType::Gold)
+			continue;
+		remap[i] = ++next;
+		pack(static_cast<size_t>(packedCount), player.InvList[i]);
+		packedCount++;
+	}
+	for (int i = 0; i < InventoryGridCells; i++) {
+		const int8_t cell = player.InvGrid[i];
+		const int index = std::abs(cell) - 1;
+		if (cell == 0 || index < 0 || index >= player._pNumInv) {
+			packedGrid[i] = 0;
+			continue;
+		}
+		const int8_t mapped = remap[index];
+		packedGrid[i] = cell < 0 ? static_cast<int8_t>(-mapped) : mapped;
+	}
+}
+
 void EventFailedJoinAttempt(const char *playerName)
 {
 	const std::string message = std::format("Player '{}' sent invalid player data during attempt to join the game.", playerName);
@@ -187,12 +220,9 @@ void PackPlayer(PlayerPack &packed, const Player &player)
 	for (int i = 0; i < NUM_INVLOC; i++)
 		PackItem(packed.InvBody[i], player.InvBody[i], gbIsHellfire);
 
-	packed._pNumInv = player._pNumInv;
-	for (int i = 0; i < packed._pNumInv; i++)
-		PackItem(packed.InvList[i], player.InvList[i], gbIsHellfire);
-
-	for (int i = 0; i < InventoryGridCells; i++)
-		packed.InvGrid[i] = player.InvGrid[i];
+	PackInventoryList(packed.InvGrid, packed._pNumInv, player, [&](size_t index, const Item &item) {
+		PackItem(packed.InvList[index], item, gbIsHellfire);
+	});
 
 	for (int i = 0; i < MaxBeltItems; i++)
 		PackItem(packed.SpdList[i], player.SpdList[i], gbIsHellfire);
@@ -253,12 +283,9 @@ void PackNetPlayer(PlayerNetPack &packed, const Player &player)
 	for (int i = 0; i < NUM_INVLOC; i++)
 		PackNetItem(player.InvBody[i], packed.InvBody[i]);
 
-	packed._pNumInv = player._pNumInv;
-	for (int i = 0; i < packed._pNumInv; i++)
-		PackNetItem(player.InvList[i], packed.InvList[i]);
-
-	for (int i = 0; i < InventoryGridCells; i++)
-		packed.InvGrid[i] = player.InvGrid[i];
+	PackInventoryList(packed.InvGrid, packed._pNumInv, player, [&](size_t index, const Item &item) {
+		PackNetItem(item, packed.InvList[index]);
+	});
 
 	for (int i = 0; i < MaxBeltItems; i++)
 		PackNetItem(player.SpdList[i], packed.SpdList[i]);

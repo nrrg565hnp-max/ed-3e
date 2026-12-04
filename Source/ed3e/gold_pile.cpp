@@ -1,14 +1,15 @@
-/**
- * @file gold_pile.cpp
+/** @file gold_pile.cpp
  *
  * ed-3e gold pile. Gold keeps using the engine's gold item so none of the money handling has
- * to change, but the pile lives outside the inventory grid: it takes no visible slot, can not
- * be grabbed and is shown in a field at the bottom of the inventory panel instead.
+ * to change, but the pile lives outside the inventory: it takes no grid cell and does not count
+ * towards _pNumInv, it can not be grabbed, and the inventory panel shows the amount in its own
+ * field instead.
  */
 #include "ed3e/gold_pile.hpp"
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 
 #include "inv.h"
 #include "player.h"
@@ -16,6 +17,15 @@
 namespace devilution {
 
 namespace {
+
+/**
+ * @brief Inventory list slot that holds the pile.
+ *
+ * Player::InvList has one slot per grid cell plus this one, so a full backpack still has room
+ * for the pile and every grid cell stays usable. The pile must never be part of _pNumInv, or
+ * the engine could place an item into its slot.
+ */
+constexpr int GoldPileSlot = InventoryGridCells;
 
 /** @brief Drops every grid reference to the given inventory list index. */
 void ClearGridReferences(Player &player, int invIndex)
@@ -31,10 +41,13 @@ void ClearGridReferences(Player &player, int invIndex)
 int Ed3eGoldPileIndex()
 {
 	Player &player = *MyPlayer;
+	// A save written by an older build may still carry the pile inside the item list.
 	for (int i = 0; i < player._pNumInv; i++) {
 		if (player.InvList[i]._itype == ItemType::Gold)
 			return i;
 	}
+	if (player.InvList[GoldPileSlot]._itype == ItemType::Gold)
+		return GoldPileSlot;
 	return -1;
 }
 
@@ -50,45 +63,37 @@ void Ed3eEnsureGoldPile()
 {
 	Player &player = *MyPlayer;
 
-	// Keep the first pile, merge every other one into it. Removing an entry shifts the list, so
-	// the loop always restarts from the merged index.
-	int pileIndex = -1;
+	// Gold that still sits in the item list (vanilla saves, saves from older ed-3e builds) is
+	// collected into the pile slot and removed, so it never occupies a grid cell.
+	int64_t listGold = 0;
 	for (int i = 0; i < player._pNumInv;) {
 		if (player.InvList[i]._itype != ItemType::Gold) {
 			i++;
 			continue;
 		}
-		if (pileIndex < 0) {
-			pileIndex = i;
-			i++;
-			continue;
-		}
-		const int64_t merged = static_cast<int64_t>(player.InvList[pileIndex]._ivalue) + player.InvList[i]._ivalue;
-		player.InvList[pileIndex]._ivalue = static_cast<int>(std::min<int64_t>(merged, Ed3eGoldPileLimit));
+		listGold += player.InvList[i]._ivalue;
 		player.RemoveInvItem(i, /*calcScrolls=*/false);
 	}
 
-	if (pileIndex < 0) {
-		// No pile at all (a save from before gold was an item, or a fresh character): create one
-		// that carries the player's gold so nothing is lost.
-		pileIndex = player._pNumInv;
-		if (pileIndex < InventoryGridCells) {
-			Item &pile = player.InvList[pileIndex];
-			MakeGoldStack(pile, 0);
-			player._pNumInv++;
-			player.InvList[pileIndex]._ivalue = player._pGold;
-			SetPlrHandGoldCurs(player.InvList[pileIndex]);
-		}
-	}
+	// The packed gold value and the gold items describe the same money, so take the larger of
+	// the two instead of adding them: a save written with the pile outside the list has no gold
+	// items at all, and its money only exists in _pGold.
+	const int64_t total = std::max<int64_t>(player._pGold, listGold);
+	MakeGoldStack(player.InvList[GoldPileSlot], static_cast<int>(std::min<int64_t>(total, Ed3eGoldPileLimit)));
 
-	if (pileIndex >= 0) {
-		// The pile never sits in the grid, whichever save it came from.
-		ClearGridReferences(player, pileIndex);
-		// Repair a pile that a broken transfer left negative.
-		if (player.InvList[pileIndex]._ivalue < 0) {
-			player.InvList[pileIndex]._ivalue = 0;
-			SetPlrHandGoldCurs(player.InvList[pileIndex]);
-		}
+	Item &pile = player.InvList[GoldPileSlot];
+	if (pile._ivalue < 0)
+		pile._ivalue = 0;
+	SetPlrHandGoldCurs(pile);
+
+	// Repair a save written by a build that let the item list overflow into the belt: the count
+	// can not legitimately exceed the number of grid cells, and no cell may point past the list.
+	while (player._pNumInv > InventoryGridCells)
+		player.RemoveInvItem(player._pNumInv - 1, /*calcScrolls=*/false);
+	for (int8_t &cell : player.InvGrid) {
+		const int index = std::abs(cell) - 1;
+		if (cell != 0 && (index < 0 || index >= player._pNumInv))
+			cell = 0;
 	}
 
 	player._pGold = CalculateGold(player);
@@ -99,16 +104,14 @@ void Ed3eAddGoldToPile(int amount)
 	if (amount <= 0)
 		return;
 	Player &player = *MyPlayer;
-	int index = Ed3eGoldPileIndex();
-	if (index < 0) {
+	if (Ed3eGoldPileIndex() < 0)
 		Ed3eEnsureGoldPile();
-		index = Ed3eGoldPileIndex();
-		if (index < 0)
-			return; // the inventory list itself is full, nothing sensible to do
-	}
-	const int64_t total = static_cast<int64_t>(player.InvList[index]._ivalue) + amount;
-	player.InvList[index]._ivalue = static_cast<int>(std::min<int64_t>(total, Ed3eGoldPileLimit));
-	SetPlrHandGoldCurs(player.InvList[index]);
+	Item &pile = player.InvList[GoldPileSlot];
+	if (pile._itype != ItemType::Gold)
+		return;
+	const int64_t total = static_cast<int64_t>(pile._ivalue) + amount;
+	pile._ivalue = static_cast<int>(std::min<int64_t>(total, Ed3eGoldPileLimit));
+	SetPlrHandGoldCurs(pile);
 	player._pGold = CalculateGold(player);
 }
 
@@ -120,11 +123,12 @@ int Ed3eTakeGoldFromPile(int amount)
 	const int index = Ed3eGoldPileIndex();
 	if (index < 0)
 		return 0;
-	if (player.InvList[index]._ivalue <= 0)
+	Item &pile = player.InvList[index];
+	if (pile._ivalue <= 0)
 		return 0;
-	const int taken = std::min(amount, player.InvList[index]._ivalue);
-	player.InvList[index]._ivalue -= taken;
-	SetPlrHandGoldCurs(player.InvList[index]);
+	const int taken = std::min(amount, pile._ivalue);
+	pile._ivalue -= taken;
+	SetPlrHandGoldCurs(pile);
 	player._pGold = CalculateGold(player);
 	return taken;
 }

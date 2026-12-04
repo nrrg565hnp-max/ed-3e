@@ -223,7 +223,10 @@ struct Player {
 	 * so every piece of code that looks at InvBody sees the set that is actually equipped.
 	 */
 	Item altHands[2];
-	Item InvList[InventoryGridCells];
+	// ed-3e: one extra slot past the grid holds the hidden gold pile (see
+	// ed3e/gold_pile.cpp); items never use it, so keeping it out of _pNumInv leaves all
+	// InventoryGridCells grid cells usable.
+	Item InvList[InventoryGridCells + 1];
 	Item SpdList[MaxBeltItems];
 	Item HoldItem;
 
