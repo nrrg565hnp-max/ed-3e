@@ -4,6 +4,7 @@
  * Implementation of save game functionality.
  */
 #include "loadsave.h"
+#include "ed3e/sockets.hpp"
 
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
@@ -1119,6 +1120,9 @@ void LoadMatchingItems(LoadHelper &file, const Player &player, const int n, Item
 			}
 		} else {
 			unpackedItem = heroItem;
+			// ed-3e: the item file carries dwBuff but not the socket state, which the pack path
+			// derived from the seed. Restore it from the saved bits.
+			Ed3eLoadSockets(unpackedItem, unpackedItem.dwBuff);
 		}
 	}
 }
