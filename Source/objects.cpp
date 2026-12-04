@@ -2433,14 +2433,21 @@ void OperateShrineOfGems(DiabloGenerator &rng, Player &player, Point spawnPositi
 	if (&player != MyPlayer)
 		return;
 
+	// Every gem kind has a five step chain (chipped -> cracked -> normal -> flawless -> perfect,
+	// which are five item table rows apart), the skull included.
 	std::vector<int> gems;
+	std::vector<int> upgradable;
 	for (int i = 0; i < player._pNumInv; i++) {
-		if (IsEd3eGemItem(player.InvList[i]))
-			gems.push_back(i);
+		if (!IsEd3eGemItem(player.InvList[i]))
+			continue;
+		gems.push_back(i);
+		const int tier = (static_cast<int>(player.InvList[i].IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY)) / 5;
+		if (tier < 4)
+			upgradable.push_back(i);
 	}
 
-	if (gems.empty()) {
-		// No gem yet: hand out one of the five chipped gems.
+	if (gems.empty() || upgradable.empty()) {
+		// No gem yet (or every gem is already perfect): hand out one of the five chipped gems.
 		const int chipped = static_cast<int>(IDI_GEM_CHIPPED_RUBY) + rng.generateRnd(5);
 		Item item;
 		InitializeItem(item, static_cast<_item_indexes>(chipped));
@@ -2449,17 +2456,12 @@ void OperateShrineOfGems(DiabloGenerator &rng, Player &player, Point spawnPositi
 		if (!AutoPlaceItemInInventory(player, item, true))
 			PlaceItemInWorld(std::move(item), spawnPosition);
 	} else {
-		// Otherwise raise a random gem by one quality tier (chipped -> cracked -> normal ->
-		// flawless -> perfect; within one kind the tiers are five item table rows apart).
-		const int index = gems[static_cast<size_t>(rng.generateRnd(static_cast<int>(gems.size())))];
+		const int index = upgradable[static_cast<size_t>(rng.generateRnd(static_cast<int>(upgradable.size())))];
 		const int current = static_cast<int>(player.InvList[index].IDidx);
-		const int tier = (current - static_cast<int>(IDI_GEM_CHIPPED_RUBY)) / 5;
-		if (tier < 4) {
-			const uint32_t seed = player.InvList[index]._iSeed;
-			InitializeItem(player.InvList[index], static_cast<_item_indexes>(current + 5));
-			player.InvList[index]._iSeed = seed;
-			player.InvList[index]._iStatFlag = true;
-		}
+		const uint32_t seed = player.InvList[index]._iSeed;
+		InitializeItem(player.InvList[index], static_cast<_item_indexes>(current + 5));
+		player.InvList[index]._iSeed = seed;
+		player.InvList[index]._iStatFlag = true;
 	}
 
 	RedrawEverything();
