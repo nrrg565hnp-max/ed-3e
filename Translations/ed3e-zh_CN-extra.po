@@ -655,3 +655,87 @@ msgstr "完美的钻石"
 
 msgid "Perfect Skull"
 msgstr "完美的骷髅"
+
+msgid "Shrine of Mana"
+msgstr "魔力神殿"
+
+msgid "Shrine of Stone"
+msgstr "岩石神殿"
+
+msgid "Shrine of Teaching"
+msgstr "教法神殿"
+
+msgid "Shrine of Power"
+msgstr "强化神殿"
+
+msgid "Shrine of Sealing"
+msgstr "奇幻神殿"
+
+msgid "Shrine of Secrets"
+msgstr "奥秘神殿"
+
+msgid "Shrine of Wonders"
+msgstr "奇异神殿"
+
+msgid "Shrine of Divinity"
+msgstr "神灵神殿"
+
+msgid "Shrine of Sanctuary"
+msgstr "圣佑神殿"
+
+msgid "Shrine of Spirit"
+msgstr "精魂神殿"
+
+msgid "Shrine of Beyond"
+msgstr "隔世神殿"
+
+msgid "Shrine of Experience"
+msgstr "经验神殿"
+
+msgid "Shrine of Return"
+msgstr "城镇神殿"
+
+msgid "Shrine of Gems"
+msgstr "宝石神殿"
+
+msgid "The noble man is diligent all day; watchful as if in danger, he comes to no harm."
+msgstr "君子终日乾乾夕惕若厉无咎"
+
+msgid "The power of magic flows without end."
+msgstr "法力的能量奔流不息"
+
+msgid "Even time cannot weaken the strength of steel."
+msgstr "时间也无法削弱钢铁之力"
+
+msgid "Magic is not always what it appears to be."
+msgstr "魔法并不总是看起来的那样"
+
+msgid "What was opened is now closed again."
+msgstr "曾经开启的，如今却关上了"
+
+msgid "Mysterious forces bring destruction."
+msgstr "神秘力量带来毁灭"
+
+msgid "Crimson and azure, like sun and sky."
+msgstr "深红和湛蓝如太阳和天空"
+
+msgid "Drink deeply, and be satisfied."
+msgstr "一饮而尽，酣畅淋漓"
+
+msgid "Where the body is, there the heart is."
+msgstr "身在，心在"
+
+msgid "A careless act bears unexpected fruit."
+msgstr "无心插柳柳成荫"
+
+msgid "The onlooker sees what the player cannot."
+msgstr "当局者迷，旁观者清"
+
+msgid "At a touch, the truth is understood."
+msgstr "身受其触，乃悟其理"
+
+msgid "The wanderer a thousand miles out thinks of home."
+msgstr "游子千里，终念其庐"
+
+msgid "Little stones make jade; sand gathers into a tower."
+msgstr "积石成玉，聚沙成塔"

@@ -120,6 +120,20 @@ const char *const MsgStrings[] = {
 	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. :) */ "You feel wiser."),
 	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. :) */ "You feel refreshed."),
 	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. :) */ "That which can break will."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "The noble man is diligent all day; watchful as if in danger, he comes to no harm."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "The power of magic flows without end."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Even time cannot weaken the strength of steel."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Magic is not always what it appears to be."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "What was opened is now closed again."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Mysterious forces bring destruction."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Crimson and azure, like sun and sky."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Drink deeply, and be satisfied."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Where the body is, there the heart is."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "A careless act bears unexpected fruit."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "The onlooker sees what the player cannot."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "At a touch, the truth is understood."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "The wanderer a thousand miles out thinks of home."),
+	N_(/* TRANSLATORS: Shrine Text. Keep atmospheric. */ "Little stones make jade; sand gathers into a tower."),
 };
 
 void InitDiabloMsg(diablo_message e, uint32_t duration /*= 3500*/)

@@ -883,7 +883,7 @@ std::vector<OptionEntryBase *> GameplayOptions::GetEntries()
 		&numRejuPotionPickup,
 		&numFullRejuPotionPickup,
 		&autoPickupInTown,
-		&disableCripplingShrines,
+		// ed-3e: the crippling shrines were replaced, so this option is gone from the menu.
 		&grabInput,
 		&pauseOnFocusLoss,
 		&skipLoadingScreenThresholdMs,

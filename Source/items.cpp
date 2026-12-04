@@ -2948,6 +2948,12 @@ void CalcPlrInv(Player &player, bool loadgfx)
 	}
 }
 
+bool IsEd3eGemItem(const Item &item)
+{
+	const int index = static_cast<int>(item.IDidx);
+	return index >= static_cast<int>(IDI_GEM_CHIPPED_RUBY) && index <= static_cast<int>(IDI_GEM_PERFECT_SKULL);
+}
+
 void InitializeItem(Item &item, _item_indexes itemData)
 {
 	auto &pAllItem = AllItemsList[static_cast<size_t>(itemData)];

@@ -22,6 +22,7 @@
 #include "diablo_msg.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/load_cel.hpp"
+#include "ed3e/gold_pile.hpp"
 #include "ed3e/progress.hpp"
 #include "engine/load_file.hpp"
 #include "engine/points_in_rectangle_range.hpp"
@@ -64,40 +65,20 @@ int NaKrulTomeSequence;
 namespace {
 
 enum shrine_type : uint8_t {
-	ShrineMysterious,
-	ShrineHidden,
-	ShrineGloomy,
-	ShrineWeird,
-	ShrineMagical,
-	ShrineStone,
-	ShrineReligious,
-	ShrineEnchanted,
-	ShrineThaumaturgic,
-	ShrineFascinating,
-	ShrineCryptic,
-	ShrineMagicaL2,
-	ShrineEldritch,
-	ShrineEerie,
-	ShrineDivine,
-	ShrineHoly,
-	ShrineSacred,
-	ShrineSpiritual,
-	ShrineSpooky,
-	ShrineAbandoned,
-	ShrineCreepy,
-	ShrineQuiet,
-	ShrineSecluded,
-	ShrineOrnate,
-	ShrineGlimmering,
-	ShrineTainted,
-	ShrineOily,
-	ShrineGlowing,
-	ShrineMendicant,
-	ShrineSparkling,
-	ShrineTown,
-	ShrineShimmering,
-	ShrineSolar,
-	ShrineMurphys,
+	ShrineOfMana,       // 魔力神殿 - mana shield
+	ShrineOfStone,      // 岩石神殿 - recharge every staff
+	ShrineOfTeaching,   // 教法神殿 - repair every item
+	ShrineOfPower,      // 强化神殿 - shuffle spell levels
+	ShrineOfSealing,    // 奇幻神殿 - seal the opened chests again
+	ShrineOfSecrets,    // 奥秘神殿 - nova, mana refilled
+	ShrineOfWonders,    // 奇异神殿 - upgrade potions
+	ShrineOfDivinity,   // 神灵神殿 - full life and mana, drops potions
+	ShrineOfSanctuary,  // 圣佑神殿 - phasing
+	ShrineOfSpirit,     // 精魂神殿 - 200 gold
+	ShrineOfBeyond,     // 隔世神殿 - reveal the map
+	ShrineOfExperience, // 经验神殿 - experience
+	ShrineOfReturn,     // 城镇神殿 - town portal
+	ShrineOfGems,       // 宝石神殿 - gem for the gem system
 	NumberOfShrineTypes
 };
 
@@ -124,41 +105,21 @@ int byadd[8] = { -1, -1, -1, 0, 0, 1, 1, 1 };
 /** Maps from shrine_id to shrine name. */
 const char *const ShrineNames[] = {
 	// TRANSLATORS: Shrine Name Block
-	N_("Mysterious"),
-	N_("Hidden"),
-	N_("Gloomy"),
-	N_("Weird"),
-	N_("Magical"),
-	N_("Stone"),
-	N_("Religious"),
-	N_("Enchanted"),
-	N_("Thaumaturgic"),
-	N_("Fascinating"),
-	N_("Cryptic"),
-	N_("Magical"),
-	N_("Eldritch"),
-	N_("Eerie"),
-	N_("Divine"),
-	N_("Holy"),
-	N_("Sacred"),
-	N_("Spiritual"),
-	N_("Spooky"),
-	N_("Abandoned"),
-	N_("Creepy"),
-	N_("Quiet"),
-	N_("Secluded"),
-	N_("Ornate"),
-	N_("Glimmering"),
-	N_("Tainted"),
-	N_("Oily"),
-	N_("Glowing"),
-	N_("Mendicant's"),
-	N_("Sparkling"),
-	N_("Town"),
-	N_("Shimmering"),
-	N_("Solar"),
+	N_("Shrine of Mana"),
+	N_("Shrine of Stone"),
+	N_("Shrine of Teaching"),
+	N_("Shrine of Power"),
+	N_("Shrine of Sealing"),
+	N_("Shrine of Secrets"),
+	N_("Shrine of Wonders"),
+	N_("Shrine of Divinity"),
+	N_("Shrine of Sanctuary"),
+	N_("Shrine of Spirit"),
+	N_("Shrine of Beyond"),
+	N_("Shrine of Experience"),
+	N_("Shrine of Return"),
 	// TRANSLATORS: Shrine Name Block end
-	N_("Murphy's"),
+	N_("Shrine of Gems"),
 };
 
 /**
@@ -174,40 +135,20 @@ enum shrine_gametype : uint8_t {
 };
 
 shrine_gametype shrineavail[] = {
-	ShrineTypeAny,    // Mysterious
-	ShrineTypeAny,    // Hidden
-	ShrineTypeSingle, // Gloomy
-	ShrineTypeSingle, // Weird
-	ShrineTypeAny,    // Magical
-	ShrineTypeAny,    // Stone
-	ShrineTypeAny,    // Religious
-	ShrineTypeAny,    // Enchanted
-	ShrineTypeSingle, // Thaumaturgic
-	ShrineTypeAny,    // Fascinating
-	ShrineTypeAny,    // Cryptic
-	ShrineTypeAny,    // Magical
-	ShrineTypeAny,    // Eldritch
-	ShrineTypeAny,    // Eerie
-	ShrineTypeAny,    // Divine
-	ShrineTypeAny,    // Holy
-	ShrineTypeAny,    // Sacred
-	ShrineTypeAny,    // Spiritual
-	ShrineTypeMulti,  // Spooky
-	ShrineTypeAny,    // Abandoned
-	ShrineTypeAny,    // Creepy
-	ShrineTypeAny,    // Quiet
-	ShrineTypeAny,    // Secluded
-	ShrineTypeAny,    // Ornate
-	ShrineTypeAny,    // Glimmering
-	ShrineTypeMulti,  // Tainted
-	ShrineTypeAny,    // Oily
-	ShrineTypeAny,    // Glowing
-	ShrineTypeAny,    // Mendicant's
-	ShrineTypeAny,    // Sparkling
-	ShrineTypeAny,    // Town
-	ShrineTypeAny,    // Shimmering
-	ShrineTypeSingle, // Solar,
-	ShrineTypeAny,    // Murphy's
+	ShrineTypeAny, // 1
+	ShrineTypeAny, // 2
+	ShrineTypeAny, // 3
+	ShrineTypeAny, // 4
+	ShrineTypeAny, // 5
+	ShrineTypeAny, // 6
+	ShrineTypeAny, // 7
+	ShrineTypeAny, // 8
+	ShrineTypeAny, // 9
+	ShrineTypeAny, // 10
+	ShrineTypeAny, // 11
+	ShrineTypeAny, // 12
+	ShrineTypeAny, // 13
+	ShrineTypeAny, // 14
 };
 /** Maps from book_id to book name. */
 const char *const StoryBookName[] = {
@@ -1303,30 +1244,8 @@ void AddShrine(Object &shrine)
 	shrine._oRndSeed = AdvanceRndSeed();
 	shrine._oPreFlag = true;
 
-	const int shrineCount = gbIsHellfire ? NumberOfShrineTypes : 26;
-	bool slist[NumberOfShrineTypes] = {};
-
-	for (int i = 0; i < shrineCount; i++) {
-		bool isShrineAvailable = true;
-
-		if (gbIsMultiplayer) {
-			isShrineAvailable = (shrineavail[i] != ShrineTypeSingle);
-		} else {
-			isShrineAvailable = (shrineavail[i] != ShrineTypeMulti);
-		}
-
-		const bool isEnchantedShrine = (i == ShrineEnchanted);
-		const bool isCorrectLevelType = IsAnyOf(leveltype, DTYPE_CATHEDRAL, DTYPE_CATACOMBS);
-
-		slist[i] = isShrineAvailable && (!isEnchantedShrine || isCorrectLevelType);
-	}
-
-	int selectedIndex;
-	do {
-		selectedIndex = GenerateRnd(shrineCount);
-	} while (!slist[selectedIndex]);
-
-	shrine._oVar1 = selectedIndex;
+	// ed-3e: every shrine is one of the fourteen new ones.
+	shrine._oVar1 = GenerateRnd(NumberOfShrineTypes);
 
 	if (!FlipCoin()) {
 		shrine._oAnimFrame = 12;
@@ -2251,150 +2170,19 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 	}
 }
 
-void OperateShrineMysterious(DiabloGenerator &rng, Player &player)
+/** The fourteen ed-3e shrines.
+ *
+ * The vanilla shrines are gone: every shrine placed in a level is one of these, and the two
+ * random altars (goat shrine, cauldron) hand out one of these as well. The four objects that
+ * only look like altars (blood fountain, purifying spring, goat shrine, cauldron) are untouched.
+ */
+
+void OperateShrineOfMana(Player &player)
 {
 	if (&player != MyPlayer)
 		return;
 
-	ModifyPlrStr(player, -1);
-	ModifyPlrMag(player, -1);
-	ModifyPlrDex(player, -1);
-	ModifyPlrVit(player, -1);
-
-	switch (static_cast<CharacterAttribute>(rng.generateRnd(4))) {
-	case CharacterAttribute::Strength:
-		ModifyPlrStr(player, 6);
-		break;
-	case CharacterAttribute::Magic:
-		ModifyPlrMag(player, 6);
-		break;
-	case CharacterAttribute::Dexterity:
-		ModifyPlrDex(player, 6);
-		break;
-	case CharacterAttribute::Vitality:
-		ModifyPlrVit(player, 6);
-		break;
-	}
-
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_MYSTERIOUS);
-}
-
-void OperateShrineHidden(DiabloGenerator &rng, Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	int cnt = 0;
-	for (const auto &item : player.InvBody) {
-		if (!item.isEmpty())
-			cnt++;
-	}
-	if (cnt > 0) {
-		for (auto &item : player.InvBody) {
-			if (!item.isEmpty()
-			    && item._iMaxDur != DUR_INDESTRUCTIBLE
-			    && item._iMaxDur != 0) {
-				item._iDurability += 10;
-				item._iMaxDur += 10;
-				if (item._iDurability > item._iMaxDur)
-					item._iDurability = item._iMaxDur;
-			}
-		}
-		while (true) {
-			cnt = 0;
-			for (auto &item : player.InvBody) {
-				if (!item.isEmpty() && item._iMaxDur != DUR_INDESTRUCTIBLE && item._iMaxDur != 0) {
-					cnt++;
-				}
-			}
-			if (cnt == 0)
-				break;
-			const int r = rng.generateRnd(NUM_INVLOC);
-			if (player.InvBody[r].isEmpty() || player.InvBody[r]._iMaxDur == DUR_INDESTRUCTIBLE || player.InvBody[r]._iMaxDur == 0)
-				continue;
-
-			player.InvBody[r]._iDurability -= 20;
-			player.InvBody[r]._iMaxDur -= 20;
-			if (player.InvBody[r]._iDurability <= 0)
-				player.InvBody[r]._iDurability = 1;
-			if (player.InvBody[r]._iMaxDur <= 0)
-				player.InvBody[r]._iMaxDur = 1;
-			break;
-		}
-	}
-
-	InitDiabloMsg(EMSG_SHRINE_HIDDEN);
-}
-
-void OperateShrineGloomy(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	// Increment armor class by 2 and decrements max damage by 1.
-	for (Item &item : PlayerItemsRange(player)) {
-		switch (item._itype) {
-		case ItemType::Sword:
-		case ItemType::Axe:
-		case ItemType::Bow:
-		case ItemType::Mace:
-		case ItemType::Staff:
-			item._iMaxDam--;
-			if (item._iMaxDam < item._iMinDam)
-				item._iMaxDam = item._iMinDam;
-			break;
-		case ItemType::Shield:
-		case ItemType::Helm:
-		case ItemType::LightArmor:
-		case ItemType::MediumArmor:
-		case ItemType::HeavyArmor:
-			item._iAC += 2;
-			break;
-		default:
-			break;
-		}
-	}
-
-	CalcPlrInv(player, true);
-
-	InitDiabloMsg(EMSG_SHRINE_GLOOMY);
-}
-
-void OperateShrineWeird(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	if (!player.InvBody[INVLOC_HAND_LEFT].isEmpty() && player.InvBody[INVLOC_HAND_LEFT]._itype != ItemType::Shield)
-		player.InvBody[INVLOC_HAND_LEFT]._iMaxDam++;
-	if (!player.InvBody[INVLOC_HAND_RIGHT].isEmpty() && player.InvBody[INVLOC_HAND_RIGHT]._itype != ItemType::Shield)
-		player.InvBody[INVLOC_HAND_RIGHT]._iMaxDam++;
-
-	for (Item &item : InventoryPlayerItemsRange { player }) {
-		switch (item._itype) {
-		case ItemType::Sword:
-		case ItemType::Axe:
-		case ItemType::Bow:
-		case ItemType::Mace:
-		case ItemType::Staff:
-			item._iMaxDam++;
-			break;
-		default:
-			break;
-		}
-	}
-
-	CalcPlrInv(player, true);
-
-	InitDiabloMsg(EMSG_SHRINE_WEIRD);
-}
-
-void OperateShrineMagical(const Player &player)
-{
+	// Mana shield on the player, without the spell's mana cost.
 	AddMissile(
 	    player.position.tile,
 	    player.position.tile,
@@ -2403,93 +2191,78 @@ void OperateShrineMagical(const Player &player)
 	    TARGET_MONSTERS,
 	    player,
 	    0,
-	    2 * leveltype);
-
-	if (&player != MyPlayer)
-		return;
-
-	InitDiabloMsg(EMSG_SHRINE_MAGICAL);
-}
-
-void OperateShrineStone(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	for (Item &item : PlayerItemsRange { player }) {
-		if (item._itype == ItemType::Staff)
-			item._iCharges = item._iMaxCharges;
-	}
-
-	CalcPlrInv(player, true);
+	    std::max<int>(1, player.GetSpellLevel(SpellID::ManaShield)));
 
 	RedrawEverything();
 
-	InitDiabloMsg(EMSG_SHRINE_STONE);
+	InitDiabloMsg(EMSG_SHRINE_OF_MANA);
 }
 
-void OperateShrineReligious(Player &player)
+void OperateShrineOfStone(Player &player)
 {
 	if (&player != MyPlayer)
 		return;
 
 	for (Item &item : PlayerItemsRange { player }) {
-		item._iDurability = item._iMaxDur;
+		if (item._iMiscId == IMISC_STAFF && item._iMaxCharges > 0) {
+			item._iCharges = item._iMaxCharges;
+		}
 	}
 
-	InitDiabloMsg(EMSG_SHRINE_RELIGIOUS);
+	RedrawEverything();
+
+	InitDiabloMsg(EMSG_SHRINE_OF_STONE);
 }
 
-void OperateShrineEnchanted(DiabloGenerator &rng, Player &player)
+void OperateShrineOfTeaching(Player &player)
 {
 	if (&player != MyPlayer)
 		return;
 
-	int cnt = 0;
-	uint64_t spell = 1;
-	const uint64_t spells = player._pMemSpells;
-	for (uint16_t j = 0; j < SpellsData.size(); j++) {
-		if ((spell & spells) != 0)
-			cnt++;
-		spell *= 2;
-	}
-	if (cnt > 1) {
-		int spellToReduce;
-		do {
-			spellToReduce = rng.generateRnd(static_cast<int32_t>(SpellsData.size())) + 1;
-		} while ((player._pMemSpells & GetSpellBitmask(static_cast<SpellID>(spellToReduce))) == 0);
-
-		spell = 1;
-		for (auto j = static_cast<uint8_t>(SpellID::Firebolt); j < SpellsData.size(); j++) {
-			if ((player._pMemSpells & spell) != 0 && player._pSplLvl[j] < MaxSpellLevel && j != spellToReduce) {
-				const auto newSpellLevel = static_cast<uint8_t>(player._pSplLvl[j] + 1);
-				player._pSplLvl[j] = newSpellLevel;
-				NetSendCmdParam2(true, CMD_CHANGE_SPELL_LEVEL, j, newSpellLevel);
-			}
-			spell *= 2;
-		}
-
-		if (player._pSplLvl[spellToReduce] > 0) {
-			const auto newSpellLevel = static_cast<uint8_t>(player._pSplLvl[spellToReduce] - 1);
-			player._pSplLvl[spellToReduce] = newSpellLevel;
-			NetSendCmdParam2(true, CMD_CHANGE_SPELL_LEVEL, spellToReduce, newSpellLevel);
-		}
-
-		if (&player == MyPlayer) {
-			for (Item &item : InventoryPlayerItemsRange { player }) {
-				item.updateRequiredStatsCacheForPlayer(player);
-			}
-			if (IsStashOpen) {
-				Stash.RefreshItemStatFlags();
-			}
+	for (Item &item : PlayerItemsRange { player }) {
+		if (item._iMaxDur != DUR_INDESTRUCTIBLE && item._iMaxDur != 0) {
+			item._iDurability = item._iMaxDur;
 		}
 	}
 
-	InitDiabloMsg(EMSG_SHRINE_ENCHANTED);
+	RedrawEverything();
+
+	InitDiabloMsg(EMSG_SHRINE_OF_TEACHING);
 }
 
-void OperateShrineThaumaturgic(DiabloGenerator &rng, const Player &player)
+void OperateShrineOfPower(DiabloGenerator &rng, Player &player)
 {
+	if (&player != MyPlayer)
+		return;
+
+	// One random spell above level one loses a level, every other learned spell gains one.
+	int chosen = -1;
+	int candidates = 0;
+	for (int spell = 0; spell < MAX_SPELLS; spell++) {
+		if (player._pSplLvl[spell] <= 1)
+			continue;
+		candidates++;
+		if (rng.generateRnd(candidates) == 0)
+			chosen = spell;
+	}
+	if (chosen >= 0)
+		player._pSplLvl[chosen]--;
+
+	for (int spell = 0; spell < MAX_SPELLS; spell++) {
+		if (player._pSplLvl[spell] == 0 || spell == chosen)
+			continue;
+		if (player._pSplLvl[spell] < 15)
+			player._pSplLvl[spell]++;
+	}
+
+	RedrawEverything();
+
+	InitDiabloMsg(EMSG_SHRINE_OF_POWER);
+}
+
+void OperateShrineOfSealing(DiabloGenerator &rng, const Player &player)
+{
+	// Seal every opened chest on this level again, with fresh loot.
 	for (int j = 0; j < ActiveObjectCount; j++) {
 		Object &object = Objects[ActiveObjects[j]];
 		if (object.IsChest() && !object.canInteractWith()) {
@@ -2502,52 +2275,10 @@ void OperateShrineThaumaturgic(DiabloGenerator &rng, const Player &player)
 	if (&player != MyPlayer)
 		return;
 
-	InitDiabloMsg(EMSG_SHRINE_THAUMATURGIC);
+	InitDiabloMsg(EMSG_SHRINE_OF_SEALING);
 }
 
-void OperateShrineCostOfWisdom(Player &player, SpellID spellId, diablo_message message)
-{
-	if (&player != MyPlayer)
-		return;
-
-	player._pMemSpells |= GetSpellBitmask(spellId);
-
-	const uint8_t curSpellLevel = player._pSplLvl[static_cast<int8_t>(spellId)];
-	if (curSpellLevel < MaxSpellLevel) {
-		const uint8_t newSpellLevel = std::min(static_cast<uint8_t>(curSpellLevel + 2), MaxSpellLevel);
-		player._pSplLvl[static_cast<int8_t>(spellId)] = newSpellLevel;
-		NetSendCmdParam2(true, CMD_CHANGE_SPELL_LEVEL, static_cast<uint16_t>(spellId), newSpellLevel);
-	}
-
-	if (&player == MyPlayer) {
-		for (Item &item : InventoryPlayerItemsRange { player }) {
-			item.updateRequiredStatsCacheForPlayer(player);
-		}
-		if (IsStashOpen) {
-			Stash.RefreshItemStatFlags();
-		}
-	}
-
-	int maxBase = player._pMaxManaBase.raw();
-
-	if (maxBase < 0) {
-		// Fix bugged state; do not turn this into a "negative penalty" mana boost.
-		player._pMaxManaBase = Fixed26_6::fromInt(0);
-		maxBase = 0;
-	}
-
-	const Fixed26_6 penalty = Fixed26_6::fromRaw(maxBase / 10); // 10% of max base mana (>= 0)
-
-	player._pMaxManaBase -= penalty; // will remain >= 0
-	player._pManaBase -= penalty;    // may go negative, allowed
-	player._pMaxMana -= penalty;     // may go negative, allowed
-	player._pMana -= penalty;        // may go negative, allowed
-
-	RedrawEverything();
-	InitDiabloMsg(message);
-}
-
-void OperateShrineCryptic(Player &player)
+void OperateShrineOfSecrets(const Player &player)
 {
 	AddMissile(
 	    player.position.tile,
@@ -2562,15 +2293,15 @@ void OperateShrineCryptic(Player &player)
 	if (&player != MyPlayer)
 		return;
 
-	player._pMana = player._pMaxMana;
-	player._pManaBase = player._pMaxManaBase;
-
-	InitDiabloMsg(EMSG_SHRINE_CRYPTIC);
+	MyPlayer->_pMana = MyPlayer->_pMaxMana;
+	MyPlayer->_pManaBase = MyPlayer->_pMaxManaBase;
 
 	RedrawEverything();
+
+	InitDiabloMsg(EMSG_SHRINE_OF_SECRETS);
 }
 
-void OperateShrineEldritch(Player &player)
+void OperateShrineOfWonders(Player &player)
 {
 	if (&player != MyPlayer)
 		return;
@@ -2580,49 +2311,28 @@ void OperateShrineEldritch(Player &player)
 			continue;
 		}
 		if (IsAnyOf(item._iMiscId, IMISC_HEAL, IMISC_MANA)) {
-			// Reinitializing the item zeroes out the seed, we save and restore here to avoid triggering false
-			// positives on duplicated item checks (e.g. when picking up the item).
-			auto seed = item._iSeed;
+			// Reinitializing the item zeroes out the seed, we save and restore here to avoid
+			// triggering false positives on duplicated item checks (e.g. when picking it up).
+			const uint32_t seed = item._iSeed;
 			InitializeItem(item, ItemMiscIdIdx(IMISC_REJUV));
 			item._iSeed = seed;
 			item._iStatFlag = true;
 			continue;
 		}
 		if (IsAnyOf(item._iMiscId, IMISC_FULLHEAL, IMISC_FULLMANA)) {
-			// As above.
-			auto seed = item._iSeed;
+			const uint32_t seed = item._iSeed;
 			InitializeItem(item, ItemMiscIdIdx(IMISC_FULLREJUV));
 			item._iSeed = seed;
 			item._iStatFlag = true;
-			continue;
 		}
 	}
 
 	RedrawEverything();
 
-	InitDiabloMsg(EMSG_SHRINE_ELDRITCH);
+	InitDiabloMsg(EMSG_SHRINE_OF_WONDERS);
 }
 
-void OperateShrineEerie(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	ModifyPlrMag(player, 2);
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_EERIE);
-}
-
-/**
- * @brief Fully restores HP and Mana of the active player and spawns a pair of potions
- *        in response to the player activating a Divine shrine
- * @param player The player who activated the shrine
- * @param spawnPosition The map tile where the potions will be spawned
- */
-void OperateShrineDivine(Player &player, Point spawnPosition)
+void OperateShrineOfDivinity(Player &player, Point spawnPosition)
 {
 	if (&player != MyPlayer)
 		return;
@@ -2642,273 +2352,65 @@ void OperateShrineDivine(Player &player, Point spawnPosition)
 
 	RedrawEverything();
 
-	InitDiabloMsg(EMSG_SHRINE_DIVINE);
+	InitDiabloMsg(EMSG_SHRINE_OF_DIVINITY);
 }
 
-void OperateShrineHoly(const Player &player)
+void OperateShrineOfSanctuary(const Player &player)
 {
-	AddMissile(player.position.tile, { 0, 0 }, Direction::South, MissileID::Phasing, TARGET_MONSTERS, player, 0, 2 * leveltype);
+	AddMissile(
+	    player.position.tile,
+	    { 0, 0 },
+	    Direction::South,
+	    MissileID::Phasing,
+	    TARGET_MONSTERS,
+	    player,
+	    0,
+	    2 * leveltype);
 
 	if (&player != MyPlayer)
 		return;
 
-	InitDiabloMsg(EMSG_SHRINE_HOLY);
+	InitDiabloMsg(EMSG_SHRINE_OF_SANCTUARY);
 }
 
-void OperateShrineSpiritual(DiabloGenerator &rng, Player &player)
+void OperateShrineOfSpirit(Player &player)
 {
 	if (&player != MyPlayer)
 		return;
 
-	for (int8_t &itemIndex : player.InvGrid) {
-		if (itemIndex == 0) {
-			Item &goldItem = player.InvList[player._pNumInv];
-			MakeGoldStack(goldItem, (5 * leveltype) + rng.generateRnd(10 * leveltype));
-			player._pNumInv++;
-			itemIndex = player._pNumInv;
-
-			player._pGold += goldItem._ivalue;
-		}
-	}
-
-	InitDiabloMsg(EMSG_SHRINE_SPIRITUAL);
-}
-
-void OperateShrineSpooky(const Player &player)
-{
-	if (&player == MyPlayer) {
-		InitDiabloMsg(EMSG_SHRINE_SPOOKY1);
-		return;
-	}
-
-	Player &myPlayer = *MyPlayer;
-
-	myPlayer._pHitPoints = myPlayer._pMaxHP;
-	myPlayer._pHPBase = myPlayer._pMaxHPBase;
-	myPlayer._pMana = myPlayer._pMaxMana;
-	myPlayer._pManaBase = myPlayer._pMaxManaBase;
+	Ed3eAddGoldToPile(200);
 
 	RedrawEverything();
 
-	InitDiabloMsg(EMSG_SHRINE_SPOOKY2);
+	InitDiabloMsg(EMSG_SHRINE_OF_SPIRIT);
 }
 
-void OperateShrineAbandoned(Player &player)
+void OperateShrineOfBeyond(const Player &player)
 {
 	if (&player != MyPlayer)
 		return;
 
-	ModifyPlrDex(player, 2);
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_ABANDONED);
-}
-
-void OperateShrineCreepy(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	ModifyPlrStr(player, 2);
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_CREEPY);
-}
-
-void OperateShrineQuiet(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	ModifyPlrVit(player, 2);
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_QUIET);
-}
-
-void OperateShrineSecluded(const Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	for (int x = 0; x < DMAXX; x++)
+	for (int x = 0; x < DMAXX; x++) {
 		for (int y = 0; y < DMAXY; y++)
 			UpdateAutomapExplorer({ x, y }, MAP_EXP_SHRINE);
-
-	InitDiabloMsg(EMSG_SHRINE_SECLUDED);
-}
-
-void OperateShrineGlimmering(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	for (Item &item : PlayerItemsRange { player }) {
-		if (item._iMagical != ITEM_QUALITY_NORMAL && !item._iIdentified) {
-			item._iIdentified = true;
-		}
 	}
 
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_GLIMMERING);
+	InitDiabloMsg(EMSG_SHRINE_OF_BEYOND);
 }
 
-void OperateShrineTainted(DiabloGenerator &rng, const Player &player)
-{
-	if (&player == MyPlayer) {
-		InitDiabloMsg(EMSG_SHRINE_TAINTED1);
-		return;
-	}
-
-	const int r = rng.generateRnd(4);
-
-	const int v1 = r == 0 ? 1 : -1;
-	const int v2 = r == 1 ? 1 : -1;
-	const int v3 = r == 2 ? 1 : -1;
-	const int v4 = r == 3 ? 1 : -1;
-
-	Player &myPlayer = *MyPlayer;
-
-	ModifyPlrStr(myPlayer, v1);
-	ModifyPlrMag(myPlayer, v2);
-	ModifyPlrDex(myPlayer, v3);
-	ModifyPlrVit(myPlayer, v4);
-
-	CheckStats(myPlayer);
-	CalcPlrInv(myPlayer, true);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_TAINTED2);
-}
-
-/**
- * @brief Oily shrines increase the players primary stat(s) by a total of two, but spawn a
- *        firewall near the shrine that will spread towards the player
- * @param player The player that will be affected by the shrine
- * @param spawnPosition Start location for the firewall
- */
-void OperateShrineOily(Player &player, Point spawnPosition)
+void OperateShrineOfExperience(Player &player)
 {
 	if (&player != MyPlayer)
 		return;
 
-	switch (player._pClass) {
-	case HeroClass::Warrior:
-		ModifyPlrStr(player, 2);
-		break;
-	case HeroClass::Rogue:
-		ModifyPlrDex(player, 2);
-		break;
-	case HeroClass::Sorcerer:
-		ModifyPlrMag(player, 2);
-		break;
-	case HeroClass::Barbarian:
-		ModifyPlrVit(player, 2);
-		break;
-	case HeroClass::Monk:
-		ModifyPlrStr(player, 1);
-		ModifyPlrDex(player, 1);
-		break;
-	case HeroClass::Bard:
-		ModifyPlrDex(player, 1);
-		ModifyPlrMag(player, 1);
-		break;
-	default:
-		break;
-	}
-
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-
-	AddMissile(
-	    spawnPosition,
-	    player.position.tile,
-	    player._pdir,
-	    MissileID::FireWall,
-	    TARGET_PLAYERS,
-	    -1,
-	    (2 * currlevel) + 2,
-	    0);
-
-	InitDiabloMsg(EMSG_SHRINE_OILY);
-}
-
-void OperateShrineGlowing(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	// Add 0-5 points to Magic (0.1% of the players XP)
-	ModifyPlrMag(player, static_cast<int>(std::min<uint32_t>(player._pExperience / 1000, 5)));
-
-	// Take 5% of the players experience to offset the bonus, unless they're very low level in which case take all their experience.
-	if (player._pExperience > 5000)
-		player._pExperience = static_cast<uint32_t>(player._pExperience * 0.95);
-	else
-		player._pExperience = 0;
-
-	CheckStats(player);
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_GLOWING);
-}
-
-void OperateShrineMendicant(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	const int gold = player._pGold / 2;
-	player.addExperience(gold);
-	TakePlrsMoney(gold);
+	player.addExperience(static_cast<uint32_t>(1000 * std::max(1, static_cast<int>(currlevel))));
 
 	RedrawEverything();
 
-	InitDiabloMsg(EMSG_SHRINE_MENDICANT);
+	InitDiabloMsg(EMSG_SHRINE_OF_EXPERIENCE);
 }
 
-/**
- * @brief Grants experience to the player based on the current dungeon level while also triggering a magic trap
- * @param player The player that will be affected by the shrine
- * @param spawnPosition The trap results in casting flash from this location targeting the player
- */
-void OperateShrineSparkling(Player &player, Point spawnPosition)
-{
-	if (&player != MyPlayer)
-		return;
-
-	player.addExperience(1000 * currlevel);
-
-	AddMissile(
-	    spawnPosition,
-	    player.position.tile,
-	    player._pdir,
-	    MissileID::FlashBottom,
-	    TARGET_PLAYERS,
-	    -1,
-	    (3 * currlevel) + 2,
-	    0);
-
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_SPARKLING);
-}
-
-/**
- * @brief Spawns a town portal near the active player
- * @param pnum The player that activated the shrine
- * @param spawnPosition The position of the shrine, the portal will be placed on the side closest to the player
- */
-void OperateShrineTown(const Player &player, Point spawnPosition)
+void OperateShrineOfReturn(const Player &player, Point spawnPosition)
 {
 	if (&player != MyPlayer)
 		return;
@@ -2923,71 +2425,46 @@ void OperateShrineTown(const Player &player, Point spawnPosition)
 	    0,
 	    0);
 
-	InitDiabloMsg(EMSG_SHRINE_TOWN);
+	InitDiabloMsg(EMSG_SHRINE_OF_RETURN);
 }
 
-void OperateShrineShimmering(Player &player)
+void OperateShrineOfGems(DiabloGenerator &rng, Player &player, Point spawnPosition)
 {
 	if (&player != MyPlayer)
 		return;
 
-	player._pMana = player._pMaxMana;
-	player._pManaBase = player._pMaxManaBase;
-
-	RedrawEverything();
-
-	InitDiabloMsg(EMSG_SHRINE_SHIMMERING);
-}
-
-void OperateShrineSolar(Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	const time_t timeResult = time(nullptr);
-	const std::tm *localtimeResult = localtime(&timeResult);
-	const int hour = localtimeResult != nullptr ? localtimeResult->tm_hour : 20;
-	if (hour >= 20 || hour < 4) {
-		InitDiabloMsg(EMSG_SHRINE_SOLAR4);
-		ModifyPlrVit(player, 2);
-	} else if (hour >= 18) {
-		InitDiabloMsg(EMSG_SHRINE_SOLAR3);
-		ModifyPlrMag(player, 2);
-	} else if (hour >= 12) {
-		InitDiabloMsg(EMSG_SHRINE_SOLAR2);
-		ModifyPlrStr(player, 2);
-	} else /* 4:00 to 11:59 */ {
-		InitDiabloMsg(EMSG_SHRINE_SOLAR1);
-		ModifyPlrDex(player, 2);
+	std::vector<int> gems;
+	for (int i = 0; i < player._pNumInv; i++) {
+		if (IsEd3eGemItem(player.InvList[i]))
+			gems.push_back(i);
 	}
 
-	CheckStats(player);
-	CalcPlrInv(player, true);
-	RedrawEverything();
-}
-
-void OperateShrineMurphys(DiabloGenerator &rng, Player &player)
-{
-	if (&player != MyPlayer)
-		return;
-
-	bool broke = false;
-	for (auto &item : player.InvBody) {
-		if (!item.isEmpty() && rng.flipCoin(3)) {
-			if (item._iDurability != DUR_INDESTRUCTIBLE) {
-				if (item._iDurability > 0) {
-					item._iDurability /= 2;
-					broke = true;
-					break;
-				}
-			}
+	if (gems.empty()) {
+		// No gem yet: hand out one of the five chipped gems.
+		const int chipped = static_cast<int>(IDI_GEM_CHIPPED_RUBY) + rng.generateRnd(5);
+		Item item;
+		InitializeItem(item, static_cast<_item_indexes>(chipped));
+		item._iCreateInfo = 0;
+		item.updateRequiredStatsCacheForPlayer(player);
+		if (!AutoPlaceItemInInventory(player, item, true))
+			PlaceItemInWorld(std::move(item), spawnPosition);
+	} else {
+		// Otherwise raise a random gem by one quality tier (chipped -> cracked -> normal ->
+		// flawless -> perfect; within one kind the tiers are five item table rows apart).
+		const int index = gems[static_cast<size_t>(rng.generateRnd(static_cast<int>(gems.size())))];
+		const int current = static_cast<int>(player.InvList[index].IDidx);
+		const int tier = (current - static_cast<int>(IDI_GEM_CHIPPED_RUBY)) / 5;
+		if (tier < 4) {
+			const uint32_t seed = player.InvList[index]._iSeed;
+			InitializeItem(player.InvList[index], static_cast<_item_indexes>(current + 5));
+			player.InvList[index]._iSeed = seed;
+			player.InvList[index]._iStatFlag = true;
 		}
 	}
-	if (!broke) {
-		TakePlrsMoney(player._pGold / 3);
-	}
 
-	InitDiabloMsg(EMSG_SHRINE_MURPHYS);
+	RedrawEverything();
+
+	InitDiabloMsg(EMSG_SHRINE_OF_GEMS);
 }
 
 void OperateShrine(Player &player, Object &shrine, SfxID sType)
@@ -3005,105 +2482,47 @@ void OperateShrine(Player &player, Object &shrine, SfxID sType)
 	shrine._oAnimDelay = 1;
 
 	switch (shrine._oVar1) {
-	case ShrineMysterious:
-		OperateShrineMysterious(rng, player);
+	case ShrineOfMana:
+		OperateShrineOfMana(player);
 		break;
-	case ShrineHidden:
-		OperateShrineHidden(rng, player);
+	case ShrineOfStone:
+		OperateShrineOfStone(player);
 		break;
-	case ShrineGloomy:
-		OperateShrineGloomy(player);
+	case ShrineOfTeaching:
+		OperateShrineOfTeaching(player);
 		break;
-	case ShrineWeird:
-		OperateShrineWeird(player);
+	case ShrineOfPower:
+		OperateShrineOfPower(rng, player);
 		break;
-	case ShrineMagical:
-	case ShrineMagicaL2:
-		OperateShrineMagical(player);
+	case ShrineOfSealing:
+		OperateShrineOfSealing(rng, player);
 		break;
-	case ShrineStone:
-		OperateShrineStone(player);
+	case ShrineOfSecrets:
+		OperateShrineOfSecrets(player);
 		break;
-	case ShrineReligious:
-		OperateShrineReligious(player);
+	case ShrineOfWonders:
+		OperateShrineOfWonders(player);
 		break;
-	case ShrineEnchanted:
-		OperateShrineEnchanted(rng, player);
+	case ShrineOfDivinity:
+		OperateShrineOfDivinity(player, shrine.position);
 		break;
-	case ShrineThaumaturgic:
-		OperateShrineThaumaturgic(rng, player);
+	case ShrineOfSanctuary:
+		OperateShrineOfSanctuary(player);
 		break;
-	case ShrineFascinating:
-		OperateShrineCostOfWisdom(player, SpellID::Firebolt, EMSG_SHRINE_FASCINATING);
+	case ShrineOfSpirit:
+		OperateShrineOfSpirit(player);
 		break;
-	case ShrineCryptic:
-		OperateShrineCryptic(player);
+	case ShrineOfBeyond:
+		OperateShrineOfBeyond(player);
 		break;
-	case ShrineEldritch:
-		OperateShrineEldritch(player);
+	case ShrineOfExperience:
+		OperateShrineOfExperience(player);
 		break;
-	case ShrineEerie:
-		OperateShrineEerie(player);
+	case ShrineOfReturn:
+		OperateShrineOfReturn(player, shrine.position);
 		break;
-	case ShrineDivine:
-		OperateShrineDivine(player, shrine.position);
-		break;
-	case ShrineHoly:
-		OperateShrineHoly(player);
-		break;
-	case ShrineSacred:
-		OperateShrineCostOfWisdom(player, SpellID::ChargedBolt, EMSG_SHRINE_SACRED);
-		break;
-	case ShrineSpiritual:
-		OperateShrineSpiritual(rng, player);
-		break;
-	case ShrineSpooky:
-		OperateShrineSpooky(player);
-		break;
-	case ShrineAbandoned:
-		OperateShrineAbandoned(player);
-		break;
-	case ShrineCreepy:
-		OperateShrineCreepy(player);
-		break;
-	case ShrineQuiet:
-		OperateShrineQuiet(player);
-		break;
-	case ShrineSecluded:
-		OperateShrineSecluded(player);
-		break;
-	case ShrineOrnate:
-		OperateShrineCostOfWisdom(player, SpellID::HolyBolt, EMSG_SHRINE_ORNATE);
-		break;
-	case ShrineGlimmering:
-		OperateShrineGlimmering(player);
-		break;
-	case ShrineTainted:
-		OperateShrineTainted(rng, player);
-		break;
-	case ShrineOily:
-		OperateShrineOily(player, shrine.position);
-		break;
-	case ShrineGlowing:
-		OperateShrineGlowing(player);
-		break;
-	case ShrineMendicant:
-		OperateShrineMendicant(player);
-		break;
-	case ShrineSparkling:
-		OperateShrineSparkling(player, shrine.position);
-		break;
-	case ShrineTown:
-		OperateShrineTown(player, shrine.position);
-		break;
-	case ShrineShimmering:
-		OperateShrineShimmering(player);
-		break;
-	case ShrineSolar:
-		OperateShrineSolar(player);
-		break;
-	case ShrineMurphys:
-		OperateShrineMurphys(rng, player);
+	case ShrineOfGems:
+		OperateShrineOfGems(rng, player, shrine.position);
 		break;
 	}
 
@@ -3194,16 +2613,8 @@ void OperateArmorStand(Object &armorStand, bool sendmsg, bool sendLootMsg)
 
 int FindValidShrine()
 {
-	for (;;) {
-		const int rv = GenerateRnd(gbIsHellfire ? NumberOfShrineTypes : 26);
-		if ((rv == ShrineEnchanted && !IsAnyOf(leveltype, DTYPE_CATHEDRAL, DTYPE_CATACOMBS)) || rv == ShrineThaumaturgic)
-			continue;
-		if (gbIsMultiplayer && shrineavail[rv] == ShrineTypeSingle)
-			continue;
-		if (!gbIsMultiplayer && shrineavail[rv] == ShrineTypeMulti)
-			continue;
-		return rv;
-	}
+	// ed-3e: only the fourteen new shrines exist, so there is no level restriction any more.
+	return GenerateRnd(NumberOfShrineTypes);
 }
 
 void OperateGoatShrine(Player &player, Object &object, SfxID sType)
@@ -3632,16 +3043,8 @@ unsigned int Object::GetId() const
 
 bool Object::IsDisabled() const
 {
-	if (!*GetOptions().Gameplay.disableCripplingShrines) {
-		return false;
-	}
-	if (IsAnyOf(_otype, _object_id::OBJ_GOATSHRINE, _object_id::OBJ_CAULDRON)) {
-		return true;
-	}
-	if (!IsShrine()) {
-		return false;
-	}
-	return IsAnyOf(static_cast<shrine_type>(_oVar1), shrine_type::ShrineFascinating, shrine_type::ShrineOrnate, shrine_type::ShrineSacred, shrine_type::ShrineMurphys);
+	// ed-3e: the shrines were replaced, so nothing is "crippling" any more.
+	return false;
 }
 
 Object *FindObjectAtPosition(Point position, bool considerLargeObjects)
@@ -4860,7 +4263,7 @@ StringOrView Object::name() const
 		return _("Urn");
 	case OBJ_SHRINEL:
 	case OBJ_SHRINER:
-		return FormatRuntime(_(/* TRANSLATORS: {:s} will be a name from the Shrine block above */ "{:s} Shrine"), _(ShrineNames[_oVar1]));
+		return _(ShrineNames[_oVar1]);
 	case OBJ_SKELBOOK:
 		return _("Skeleton Tome");
 	case OBJ_BOOKSTAND:
