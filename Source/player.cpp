@@ -1421,19 +1421,10 @@ void ValidatePlayer()
 		}
 	}
 
-	int64_t gt = 0;
-	for (int i = 0; i < myPlayer._pNumInv; i++) {
-		if (myPlayer.InvList[i]._itype == ItemType::Gold) {
-			// ed-3e: one pile holds all of the player's gold, so the vanilla 5000 pieces per pile
-			// limit must not be used here - it ran every frame and silently ate everything above
-			// 5000 (which is what swallowed the gold that was just withdrawn from the stash).
-			if (myPlayer.InvList[i]._ivalue > MaxGold) {
-				myPlayer.InvList[i]._ivalue = MaxGold;
-			}
-			gt += myPlayer.InvList[i]._ivalue;
-		}
-	}
-	const int gold = static_cast<int>(std::min<int64_t>(gt, std::numeric_limits<int>::max()));
+	// ed-3e: the gold pile lives outside the item list (see ed3e/gold_pile.cpp), so the total has
+	// to come from CalculateGold(). Summing InvList alone, as this used to, zeroed the cached
+	// total every frame - which is why gold withdrawn from the stash never showed up.
+	const int gold = CalculateGold(myPlayer);
 	if (gold != myPlayer._pGold)
 		myPlayer._pGold = gold;
 
