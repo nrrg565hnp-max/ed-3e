@@ -343,90 +343,28 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 	return true;
 }
 
-namespace {
-
-/**
- * @brief Finds the bottom edge and the horizontal centre of the drawn pixels of a CLX frame.
- *
- * The frame is as tall as the inventory cells of the item, but the artwork inside it usually
- * ends well above the bottom edge, so the socket holes have to follow the pixels, not the frame.
- */
-bool ClxArtworkBounds(const ClxSprite &sprite, int &top, int &bottom, int &left, int &right)
-{
-	const uint8_t *data = sprite.pixelData();
-	const uint32_t size = sprite.pixelDataSize();
-	const int width = sprite.width();
-	const int height = sprite.height();
-
-	uint32_t offset = 0;
-	int firstRow = -1;
-	int lastRow = -1;
-	int minX = width;
-	int maxX = -1;
-	for (int y = 0; y < height && offset < size; y++) {
-		int x = 0;
-		while (x < width && offset < size) {
-			const uint8_t control = data[offset];
-			if (!IsClxOpaque(control)) {
-				x += control;
-				offset += 1;
-				continue;
-			}
-			int runWidth;
-			if (IsClxOpaqueFill(control)) {
-				runWidth = GetClxOpaqueFillWidth(control);
-				offset += 2;
-			} else {
-				runWidth = GetClxOpaquePixelsWidth(control);
-				offset += 1 + static_cast<uint32_t>(runWidth);
-			}
-			if (firstRow < 0)
-				firstRow = y;
-			lastRow = y;
-			minX = std::min(minX, x);
-			maxX = std::max(maxX, x + runWidth - 1);
-			x += runWidth;
-		}
-	}
-	if (firstRow < 0)
-		return false;
-
-	// CLX rows are stored bottom up: the first line of the frame is its lowest screen row.
-	bottom = height - 1 - firstRow;
-	top = height - 1 - lastRow;
-	left = minX;
-	right = maxX;
-	return true;
-}
-
-} // namespace
-
 void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const Item &item)
 {
 	if (item._iSockets == 0)
 		return;
 
-	int top = 0;
-	int bottom = sprite.height() - 1;
-	int left = 0;
-	int right = sprite.width() - 1;
-	if (!ClxArtworkBounds(sprite, top, bottom, left, right))
-		return;
+	// Inventory sprites are drawn with `position` as their bottom left corner, so the drawn area
+	// spans [position.y - height + 1, position.y]. The holes sit in the middle of that area, in a
+	// column from top to bottom.
+	const int centreX = position.x + sprite.width() / 2;
+	const int centreY = position.y - sprite.height() / 2;
 
-	// A column of holes in the middle of the artwork, the first hole at the top.
-	const int centreX = position.x + (left + right + 1) / 2;
-	const int centreY = position.y + (top + bottom + 1) / 2;
-
-	constexpr int DotSize = 5;
-	constexpr int Spacing = 8;
+	constexpr int DotSize = 8;
+	constexpr int Spacing = 10;
 	const int totalHeight = item._iSockets * Spacing - (Spacing - DotSize);
 	int y = centreY - totalHeight / 2;
+	const int x = centreX - DotSize / 2;
 
 	for (int i = 0; i < item._iSockets; i++, y += Spacing) {
 		const uint8_t color = item._iSockGems[i] == 0 ? 0 : PAL16_GRAY + 10;
 		for (int dy = 0; dy < DotSize; dy++) {
 			for (int dx = 0; dx < DotSize; dx++)
-				out.SetPixel({ centreX - DotSize / 2 + dx, y + dy }, color);
+				out.SetPixel({ x + dx, y + dy }, color);
 		}
 	}
 }
