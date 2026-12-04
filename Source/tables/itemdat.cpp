@@ -277,6 +277,35 @@ std::expected<item_cursor_graphic, std::string> ParseItemCursorGraphic(std::stri
 	if (value == "GEM_PERFECT_AMETHYST") return ICURS_GEM_PERFECT_AMETHYST;
 	if (value == "GEM_PERFECT_DIAMOND") return ICURS_GEM_PERFECT_DIAMOND;
 	if (value == "GEM_PERFECT_SKULL") return ICURS_GEM_PERFECT_SKULL;
+	// ed-3e: the reserved artwork slots (see ICURS_EXTRA_* in itemdat.h).
+	if (value == "EXTRA_1") return ICURS_EXTRA_1;
+	if (value == "EXTRA_2") return ICURS_EXTRA_2;
+	if (value == "EXTRA_3") return ICURS_EXTRA_3;
+	if (value == "EXTRA_4") return ICURS_EXTRA_4;
+	if (value == "EXTRA_5") return ICURS_EXTRA_5;
+	if (value == "EXTRA_6") return ICURS_EXTRA_6;
+	if (value == "EXTRA_7") return ICURS_EXTRA_7;
+	if (value == "EXTRA_8") return ICURS_EXTRA_8;
+	if (value == "EXTRA_9") return ICURS_EXTRA_9;
+	if (value == "EXTRA_10") return ICURS_EXTRA_10;
+	if (value == "EXTRA_11") return ICURS_EXTRA_11;
+	if (value == "EXTRA_12") return ICURS_EXTRA_12;
+	if (value == "EXTRA_13") return ICURS_EXTRA_13;
+	if (value == "EXTRA_14") return ICURS_EXTRA_14;
+	if (value == "EXTRA_15") return ICURS_EXTRA_15;
+	if (value == "EXTRA_16") return ICURS_EXTRA_16;
+	if (value == "EXTRA_17") return ICURS_EXTRA_17;
+	if (value == "EXTRA_18") return ICURS_EXTRA_18;
+	if (value == "EXTRA_19") return ICURS_EXTRA_19;
+	if (value == "EXTRA_20") return ICURS_EXTRA_20;
+	if (value == "EXTRA_21") return ICURS_EXTRA_21;
+	if (value == "EXTRA_22") return ICURS_EXTRA_22;
+	if (value == "EXTRA_23") return ICURS_EXTRA_23;
+	if (value == "EXTRA_24") return ICURS_EXTRA_24;
+	if (value == "EXTRA_25") return ICURS_EXTRA_25;
+	if (value == "EXTRA_26") return ICURS_EXTRA_26;
+	if (value == "EXTRA_27") return ICURS_EXTRA_27;
+	if (value == "EXTRA_28") return ICURS_EXTRA_28;
 
 	if (value == "") return ICURS_DEFAULT;
 

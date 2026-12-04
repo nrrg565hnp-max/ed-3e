@@ -5,8 +5,8 @@ The 25 gem icons (5 kinds x 5 quality tiers) are 28x28 pixels, the size of one i
 cell. The game draws item icons from `data/inv/objcurs.cel`, which only covers the vanilla
 items of the retail game (it lives in DIABDAT.MPQ, so ed-3e must not modify it). The engine
 supports a second sheet for exactly this case: `data/inv/objcurs2.cel` plus its width list.
-Frame 0 of that sheet is item cursor graphic ICURS 168, so this script emits 57 frames and
-only fills the ones no vanilla item uses (169, 171, 172, ...), one per gem.
+Frame 0 of that sheet is item cursor graphic ICURS 168, so this script emits 87 frames
+(covering ICURS 168..254) and only fills the ones the gem items use (169, 171, 172, ...), one per gem.
 
 The source images are JPGs with a white background; the background is flood filled away from
 the border and every remaining pixel is mapped onto the closest colour of the game palette
@@ -33,7 +33,7 @@ PALETTE = os.path.join(SRC_DIR, 'gems_palette.bin')
 
 CEL_SIZE = 28
 ICURS_BASE = 168
-FRAME_COUNT = 57
+FRAME_COUNT = 87
 
 # The item cursor graphics that no vanilla item uses, in the order the gems are listed below.
 UNUSED_ICURS = [169, 171, 172, 174, 175, 178, 182, 185, 201, 202, 207, 208,
