@@ -384,8 +384,7 @@ void UnPackItem(const ItemPack &packedItem, const Player &player, Item &item, bo
 		// ed-3e: the inserted gems live in spare dwBuff bits; the sockets themselves are derived
 		// from the item seed by SetupItem().
 		const uint32_t socketBuff = Swap32LE(packedItem.dwBuff);
-		if (item._iSockets > 0)
-			Ed3eLoadSockets(item, socketBuff);
+		Ed3eLoadSockets(item, socketBuff);
 	}
 }
 

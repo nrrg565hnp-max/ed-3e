@@ -44,6 +44,9 @@ uint16_t Ed3eGemItemIndex(int gemIndex);
  */
 void Ed3eRollSockets(Item &item);
 
+/** @brief Writes the rolled socket count into the item dwBuff, so it survives a reload. */
+void Ed3eStoreSocketCount(Item &item);
+
 /** @brief Restores the inserted gems from a packed dwBuff and applies their bonuses. */
 void Ed3eLoadSockets(Item &item, uint32_t dwBuff);
 

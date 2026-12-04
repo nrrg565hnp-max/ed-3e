@@ -39,7 +39,9 @@ constexpr int GemKindCount = 5;
 constexpr int GemTierCount = 5;
 constexpr int GemCount = GemKindCount * GemTierCount;
 
-/** dwBuff layout: bits 0..4 belong to the engine, 5..6 would be free, 7..21 hold three gems. */
+/** dwBuff layout: bits 0..4 belong to the engine, 5..6 the socket count, 7..21 three gems. */
+constexpr uint32_t SocketCountShift = 5;
+constexpr uint32_t SocketCountMask = 0x3;
 constexpr uint32_t GemShift = 7;
 constexpr uint32_t GemMask = 0x1F;
 
@@ -207,8 +209,21 @@ void Ed3eRollSockets(Item &item)
 	item._iSockets = static_cast<uint8_t>(roll < 3 ? 1 : (roll < 5 ? 2 : 3));
 }
 
+void Ed3eStoreSocketCount(Item &item)
+{
+	item.dwBuff = Ed3eSaveSockets(item, item.dwBuff);
+}
+
 void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 {
+	// The count is rolled from the item seed, but not every recreation path runs SetupItem(), so
+	// the saved value wins when the item can carry sockets.
+	if (Ed3eIsSocketable(item) && item._iMagical == ITEM_QUALITY_NORMAL) {
+		const int stored = static_cast<int>((dwBuff >> SocketCountShift) & SocketCountMask);
+		if (stored > 0 && stored <= 3)
+			item._iSockets = static_cast<uint8_t>(stored);
+	}
+
 	item._iSockGems[0] = static_cast<uint8_t>((dwBuff >> GemShift) & GemMask);
 	item._iSockGems[1] = static_cast<uint8_t>((dwBuff >> (GemShift + 5)) & GemMask);
 	item._iSockGems[2] = static_cast<uint8_t>((dwBuff >> (GemShift + 10)) & GemMask);
@@ -226,7 +241,8 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 
 uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
 {
-	dwBuff &= ~((GemMask << GemShift) | (GemMask << (GemShift + 5)) | (GemMask << (GemShift + 10)));
+	dwBuff &= ~((SocketCountMask << SocketCountShift) | (GemMask << GemShift) | (GemMask << (GemShift + 5)) | (GemMask << (GemShift + 10)));
+	dwBuff |= (static_cast<uint32_t>(item._iSockets) & SocketCountMask) << SocketCountShift;
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[0]) & GemMask) << GemShift;
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[1]) & GemMask) << (GemShift + 5);
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[2]) & GemMask) << (GemShift + 10);

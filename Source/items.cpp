@@ -3255,6 +3255,7 @@ void SetupItem(Item &item)
 	item._iIdentified = false;
 	// ed-3e: a third of the normal gear rolls sockets, derived from the item seed.
 	Ed3eRollSockets(item);
+	Ed3eStoreSocketCount(item);
 }
 
 Item *SpawnUnique(_unique_items uid, Point position, std::optional<int> level /*= std::nullopt*/, bool sendmsg /*= true*/, bool exactPosition /*= false*/)
