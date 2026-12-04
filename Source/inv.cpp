@@ -36,6 +36,7 @@
 #include "ed3e/weapon_swap.hpp"
 #include "hwcursor.hpp"
 #include "inv_iterators.hpp"
+#include "ed3e/sockets.hpp"
 #include "levels/tile_properties.hpp"
 #include "levels/town.h"
 #include "minitext.h"
@@ -579,6 +580,30 @@ void CheckInvPaste(Player &player, Point cursorPosition, Point panelPosition)
 	const int slot = FindTargetSlotUnderItemCursor(cursorPosition, itemSize, panelPosition);
 	if (slot == NUM_XY_SLOTS)
 		return;
+
+	// ed-3e: a gem dropped onto a socketed item goes into a socket instead of swapping.
+	if (&player == MyPlayer && !player.HoldItem.isEmpty() && IsEd3eGemItem(player.HoldItem)) {
+		Item *target = nullptr;
+		if (slot >= SLOTXY_INV_FIRST && slot <= SLOTXY_INV_LAST) {
+			const int inventoryIndex = std::abs(player.InvGrid[slot - SLOTXY_INV_FIRST]) - 1;
+			if (inventoryIndex >= 0 && inventoryIndex < player._pNumInv)
+				target = &player.InvList[inventoryIndex];
+		} else {
+			inv_body_loc bodyLocation = NUM_INVLOC;
+			if (slot == SLOTXY_HEAD)
+				bodyLocation = INVLOC_HEAD;
+			else if (slot == SLOTXY_CHEST)
+				bodyLocation = INVLOC_CHEST;
+			else if (slot == SLOTXY_HAND_LEFT)
+				bodyLocation = INVLOC_HAND_LEFT;
+			else if (slot == SLOTXY_HAND_RIGHT)
+				bodyLocation = INVLOC_HAND_RIGHT;
+			if (bodyLocation != NUM_INVLOC)
+				target = &player.InvBody[bodyLocation];
+		}
+		if (target != nullptr && Ed3eTryInsertGem(player, *target))
+			return;
+	}
 
 	const item_equip_type desiredLocation = player.GetItemLocation(player.HoldItem);
 	const item_equip_type location = GetItemEquipType(slot, desiredLocation);

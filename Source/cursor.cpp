@@ -28,6 +28,7 @@
 #include "engine/backbuffer_state.hpp"
 #include "engine/demomode.h"
 #include "engine/point.hpp"
+#include "ed3e/sockets.hpp"
 #include "engine/points_in_rectangle_range.hpp"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/primitive_render.hpp"
@@ -560,6 +561,7 @@ void DrawItem(const Item &item, const Surface &out, Point position, ClxSprite cl
 	} else {
 		ClxDrawTRN(out, position, clx, GetInfravisionTRN());
 	}
+	Ed3eDrawSockets(out, position, item);
 }
 
 void ResetCursor()

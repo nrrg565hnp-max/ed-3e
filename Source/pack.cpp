@@ -13,6 +13,7 @@
 #include "game_mode.hpp"
 #include "items/validation.h"
 #include "loadsave.h"
+#include "ed3e/sockets.hpp"
 #include "plrmsg.h"
 #include "stores.h"
 #include "tables/playerdat.hpp"
@@ -178,7 +179,7 @@ void PackItem(ItemPack &packedItem, const Item &item, bool isHellfire)
 			packedItem.bMCh = item._iMaxCharges;
 			if (item.IDidx == IDI_GOLD)
 				packedItem.wValue = Swap16LE(item._ivalue);
-			packedItem.dwBuff = item.dwBuff;
+			packedItem.dwBuff = Swap32LE(Ed3eSaveSockets(item, item.dwBuff));
 		}
 	}
 }
@@ -380,6 +381,11 @@ void UnPackItem(const ItemPack &packedItem, const Player &player, Item &item, bo
 		item._iDurability = ClampDurability(item, packedItem.bDur);
 		item._iMaxCharges = std::clamp<int>(packedItem.bMCh, 0, item._iMaxCharges);
 		item._iCharges = std::clamp<int>(packedItem.bCh, 0, item._iMaxCharges);
+		// ed-3e: the inserted gems live in spare dwBuff bits; the sockets themselves are derived
+		// from the item seed by SetupItem().
+		const uint32_t socketBuff = Swap32LE(packedItem.dwBuff);
+		if (item._iSockets > 0)
+			Ed3eLoadSockets(item, socketBuff);
 	}
 }
 

@@ -31,6 +31,7 @@
 #include "controls/controller_buttons.h"
 #include "cursor.h"
 #include "ed3e/gold_pile.hpp"
+#include "ed3e/sockets.hpp"
 #include "cursor_defs.hpp"
 #include "diablo.h"
 #include "doom.h"
@@ -2135,6 +2136,7 @@ void RecreateSmithItem(const Player &player, Item &item, int lvl, int iseed)
 	GetItemAttrs(item, itype, lvl);
 
 	item._iSeed = iseed;
+	Ed3eRollSockets(item); // ed-3e: shop gear can have sockets too
 	item._iCreateInfo = lvl | CF_SMITH;
 	item._iIdentified = true;
 }
@@ -2147,6 +2149,7 @@ void RecreatePremiumItem(const Player &player, Item &item, int plvl, int iseed)
 	GetItemBonus(player, item, plvl / 2, plvl, true, !gbIsHellfire);
 
 	item._iSeed = iseed;
+	Ed3eRollSockets(item); // ed-3e: shop gear can have sockets too
 	item._iCreateInfo = plvl | CF_SMITHPREMIUM;
 	item._iIdentified = true;
 }
@@ -2159,6 +2162,7 @@ void RecreateBoyItem(const Player &player, Item &item, int lvl, int iseed)
 	GetItemBonus(player, item, lvl, 2 * lvl, true, true);
 
 	item._iSeed = iseed;
+	Ed3eRollSockets(item); // ed-3e: shop gear can have sockets too
 	item._iCreateInfo = lvl | CF_BOY;
 	item._iIdentified = true;
 }
@@ -2185,6 +2189,7 @@ void RecreateWitchItem(const Player &player, Item &item, _item_indexes idx, int 
 	}
 
 	item._iSeed = iseed;
+	Ed3eRollSockets(item); // ed-3e: shop gear can have sockets too
 	item._iCreateInfo = lvl | CF_WITCH;
 	item._iIdentified = true;
 }
@@ -2200,6 +2205,7 @@ void RecreateHealerItem(const Player &player, Item &item, _item_indexes idx, int
 	}
 
 	item._iSeed = iseed;
+	Ed3eRollSockets(item); // ed-3e: shop gear can have sockets too
 	item._iCreateInfo = lvl | CF_HEALER;
 	item._iIdentified = true;
 }
@@ -3247,6 +3253,8 @@ void SetupItem(Item &item)
 {
 	item.setNewAnimation(MyPlayer != nullptr && MyPlayer->pLvlLoad == 0);
 	item._iIdentified = false;
+	// ed-3e: a third of the normal gear rolls sockets, derived from the item seed.
+	Ed3eRollSockets(item);
 }
 
 Item *SpawnUnique(_unique_items uid, Point position, std::optional<int> level /*= std::nullopt*/, bool sendmsg /*= true*/, bool exactPosition /*= false*/)
@@ -3881,6 +3889,10 @@ void GetItemStr(Item &item)
 	if (item._itype != ItemType::Gold) {
 		InfoString = item.getName();
 		InfoColor = item.getTextColor();
+		if (item._iSockets > 0) {
+			// ed-3e: show the opened sockets in the info line of the hovered item.
+			InfoString = StrCat(InfoString.str(), _(" (Sockets)"));
+		}
 	} else {
 		const int nGold = item._ivalue;
 		InfoString = FormatRuntime(ngettext("{:s} gold piece", "{:s} gold pieces", nGold), FormatInteger(nGold));

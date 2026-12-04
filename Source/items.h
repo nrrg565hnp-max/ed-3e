@@ -208,6 +208,11 @@ struct Item {
 	item_equip_type _iLoc = ILOC_NONE;
 	item_class _iClass = ICLASS_NONE;
 	uint8_t _iCurs = 0;
+
+	/** ed-3e: number of sockets the item has (0 = none). */
+	uint8_t _iSockets = 0;
+	/** ed-3e: gem index + 1 for every socket, 0 = empty. */
+	uint8_t _iSockGems[3] = {};
 	int _ivalue = 0;
 	int _iIvalue = 0;
 	uint8_t _iMinDam = 0;

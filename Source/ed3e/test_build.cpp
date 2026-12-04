@@ -21,7 +21,9 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
+#include "ed3e/sockets.hpp"
 #include "engine/backbuffer_state.hpp"
+#include "engine/random.hpp"
 #include "interfac.h"
 #include "inv.h"
 #include "items.h"
@@ -29,6 +31,7 @@
 #include "monster.h"
 #include "player.h"
 #include "stores.h"
+#include "tables/itemdat.h"
 
 namespace devilution {
 
@@ -131,6 +134,31 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		// without walking to the shack.
 		if (MyPlayer != nullptr && leveltype == DTYPE_TOWN)
 			StartStore(TalkID::Witch);
+		return true;
+	case SDLK_F7:
+		// ed-3e test: give a socketed white item and a gem, so the socket system can be tested.
+		if (MyPlayer != nullptr) {
+			Item item;
+			for (uint32_t seed = AdvanceRndSeed();;) {
+				InitializeItem(item, IDI_WARRIOR);
+				item._iSeed = seed;
+				SetupItem(item);
+				if (item._iSockets > 0)
+					break;
+				seed = AdvanceRndSeed();
+			}
+			item._iIdentified = true;
+			item.updateRequiredStatsCacheForPlayer(*MyPlayer);
+			AutoPlaceItemInInventory(*MyPlayer, item, true);
+
+			Item gem;
+			InitializeItem(gem, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + AdvanceRndSeed() % 25));
+			gem._iIdentified = true;
+			gem.updateRequiredStatsCacheForPlayer(*MyPlayer);
+			AutoPlaceItemInInventory(*MyPlayer, gem, true);
+			CalcPlrInv(*MyPlayer, true);
+			RedrawEverything();
+		}
 		return true;
 	case SDLK_F6:
 		// ed-3e test: remove the duplicated gems from the backpack and hand out one of each.

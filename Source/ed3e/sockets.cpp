@@ -1,0 +1,355 @@
+/**
+ * @file sockets.cpp
+ *
+ * ed-3e socketed items.
+ *
+ * A third of the normal (white) swords, axes, staves, shields and armour pieces carry one to
+ * three sockets, helmets one or two. A gem can be pushed into a socket; its bonus is added to
+ * the item's own bonuses, exactly like a prefix would be, so the whole stat system keeps working
+ * unchanged.
+ *
+ * Which sockets an item has follows from the item seed (so a save reload rebuilds the same item),
+ * only the inserted gems are stored, in spare bits of the item's dwBuff.
+ */
+#include "ed3e/sockets.hpp"
+
+#include <cstring>
+#include <string>
+
+#include "engine/random.hpp"
+#include "inv.h"
+#include "items.h"
+#include "panels/ui_panels.hpp"
+#include "player.h"
+#include "tables/itemdat.h"
+#include "utils/format.hpp"
+#include "utils/language.h"
+#include "utils/str_cat.hpp"
+#include "utils/utf8.hpp"
+
+namespace devilution {
+
+namespace {
+
+/** Gem count per item table row: chipped ruby .. perfect skull. */
+constexpr int GemKindCount = 5;
+constexpr int GemTierCount = 5;
+constexpr int GemCount = GemKindCount * GemTierCount;
+
+/** dwBuff layout: bits 0..4 belong to the engine, 5..6 would be free, 7..21 hold three gems. */
+constexpr uint32_t GemShift = 7;
+constexpr uint32_t GemMask = 0x1F;
+
+int GemKind(int gemIndex)
+{
+	return gemIndex % GemKindCount;
+}
+
+int GemTier(int gemIndex)
+{
+	return gemIndex / GemKindCount;
+}
+
+/** Per tier values for one gem family, one column per equipment slot. */
+struct GemFamily {
+	/** Weapon: flat damage / to hit / damage percent. */
+	int weaponFlat;
+	int weaponToHit;
+	int weaponDamagePercent;
+	/** Weapon: percent life and mana steal. */
+	int stealLife;
+	int stealMana;
+	/** Helm and armour: attribute and hit point / mana bonus. */
+	int attribute;
+	int life;
+	int mana;
+	/** Shield: armour class, resistances and (for the skull) magic. */
+	int ac;
+	int resistFire;
+	int resistLightning;
+	int resistMagic;
+	int magic;
+};
+
+constexpr GemFamily GemFamilies[GemKindCount] = {
+	// Ruby: fire damage, life, fire resistance
+	{ 2, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0 },
+	// Topaz: lightning damage, mana, lightning resistance
+	{ 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0 },
+	// Amethyst: to hit, strength, armour class
+	{ 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0 },
+	// Diamond: damage percent, dexterity, magic resistance
+	{ 0, 0, 20, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0 },
+	// Skull: life and mana steal, vitality, magic
+	{ 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1 },
+};
+
+/** Per tier multiplier for the values above (the tables in the design document). */
+constexpr int TierScale[GemTierCount] = { 1, 2, 3, 4, 5 };
+
+GemFamily GemEffect(int gemIndex)
+{
+	GemFamily family = GemFamilies[GemKind(gemIndex)];
+	const int tier = GemTier(gemIndex);
+	switch (GemKind(gemIndex)) {
+	case 0: // ruby: damage 1-2, 2-3, 3-4, 4-5, 5-6; life and fire resistance 5..25
+		family.weaponFlat = tier + 2;
+		family.life = 5 * TierScale[tier];
+		family.resistFire = 5 * TierScale[tier];
+		break;
+	case 1: // topaz: lightning damage; mana and lightning resistance
+		family.weaponFlat = tier + 2;
+		family.mana = 5 * TierScale[tier];
+		family.resistLightning = 5 * TierScale[tier];
+		break;
+	case 2: // amethyst: to hit 5/10/15/20/30; strength; armour class 5/8/13/17/25
+		family.weaponToHit = (tier == 4) ? 30 : 5 * TierScale[tier];
+		family.attribute = (tier == 0) ? 1 : (tier == 1 ? 3 : (tier == 2 ? 5 : (tier == 3 ? 7 : 10)));
+		family.ac = (tier == 0) ? 5 : (tier == 1 ? 8 : (tier == 2 ? 13 : (tier == 3 ? 17 : 25)));
+		break;
+	case 3: // diamond: damage against undead; dexterity; magic resistance
+		family.weaponDamagePercent = 20 * TierScale[tier];
+		family.attribute = (tier == 0) ? 1 : (tier == 1 ? 3 : (tier == 2 ? 5 : (tier == 3 ? 7 : 10)));
+		family.resistMagic = 5 * TierScale[tier];
+		break;
+	default: // skull: life and mana steal; vitality; magic
+		family.stealLife = (tier < 2) ? 2 : (tier < 4 ? 3 : 4);
+		family.stealMana = (tier == 0) ? 1 : (tier < 3 ? 2 : 3);
+		family.attribute = (tier == 0) ? 1 : (tier == 1 ? 3 : (tier == 2 ? 5 : (tier == 3 ? 7 : 10)));
+		family.magic = (tier == 0) ? 1 : (tier == 1 ? 3 : (tier == 2 ? 5 : (tier == 3 ? 7 : 10)));
+		break;
+	}
+	return family;
+}
+
+bool IsWeaponType(ItemType type)
+{
+	return IsAnyOf(type, ItemType::Sword, ItemType::Axe, ItemType::Staff);
+}
+
+bool IsArmourType(ItemType type)
+{
+	return IsAnyOf(type, ItemType::Helm, ItemType::LightArmor, ItemType::MediumArmor, ItemType::HeavyArmor);
+}
+
+} // namespace
+
+bool Ed3eIsSocketable(const Item &item)
+{
+	if (item.isEmpty() || item._itype == ItemType::Gold)
+		return false;
+	return IsWeaponType(item._itype) || item._itype == ItemType::Shield || IsArmourType(item._itype);
+}
+
+int Ed3eSocketCount(const Item &item)
+{
+	return item._iSockets;
+}
+
+int Ed3eFreeSocketCount(const Item &item)
+{
+	int free = 0;
+	for (int i = 0; i < item._iSockets; i++) {
+		if (item._iSockGems[i] == 0)
+			free++;
+	}
+	return free;
+}
+
+int Ed3eSocketGem(const Item &item, int socket)
+{
+	if (socket < 0 || socket >= item._iSockets)
+		return -1;
+	const int gem = item._iSockGems[socket];
+	return gem > 0 ? gem - 1 : -1;
+}
+
+uint16_t Ed3eGemItemIndex(int gemIndex)
+{
+	return static_cast<uint16_t>(IDI_GEM_CHIPPED_RUBY) + static_cast<uint16_t>(gemIndex);
+}
+
+void Ed3eRollSockets(Item &item)
+{
+	item._iSockets = 0;
+	std::memset(item._iSockGems, 0, sizeof(item._iSockGems));
+
+	if (!Ed3eIsSocketable(item) || item._iMagical != ITEM_QUALITY_NORMAL)
+		return;
+
+	// Deterministic hash of the item seed: the same save reload must give the same item.
+	uint32_t h = item._iSeed * 2654435761u;
+	h ^= h >> 15;
+	h *= 0x9E3779B1u;
+	h ^= h >> 13;
+
+	if (h % 3 != 0) // one white item in three gets sockets
+		return;
+	h /= 3;
+
+	if (item._itype == ItemType::Helm) {
+		item._iSockets = static_cast<uint8_t>((h % 3 == 0) ? 2 : 1); // 2/3 one, 1/3 two
+		return;
+	}
+	const uint32_t roll = h % 6; // 3/6 one, 2/6 two, 1/6 three
+	item._iSockets = static_cast<uint8_t>(roll < 3 ? 1 : (roll < 5 ? 2 : 3));
+}
+
+void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
+{
+	item._iSockGems[0] = static_cast<uint8_t>((dwBuff >> GemShift) & GemMask);
+	item._iSockGems[1] = static_cast<uint8_t>((dwBuff >> (GemShift + 5)) & GemMask);
+	item._iSockGems[2] = static_cast<uint8_t>((dwBuff >> (GemShift + 10)) & GemMask);
+
+	// Only keep the gems the item can actually hold.
+	for (int i = 0; i < 3; i++) {
+		const int gem = item._iSockGems[i];
+		if (i >= item._iSockets || gem < 1 || gem > GemCount)
+			item._iSockGems[i] = 0;
+	}
+
+	Ed3eUpdateSocketName(item);
+	Ed3eApplySocketBonuses(item);
+}
+
+uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
+{
+	dwBuff &= ~((GemMask << GemShift) | (GemMask << (GemShift + 5)) | (GemMask << (GemShift + 10)));
+	dwBuff |= (static_cast<uint32_t>(item._iSockGems[0]) & GemMask) << GemShift;
+	dwBuff |= (static_cast<uint32_t>(item._iSockGems[1]) & GemMask) << (GemShift + 5);
+	dwBuff |= (static_cast<uint32_t>(item._iSockGems[2]) & GemMask) << (GemShift + 10);
+	return dwBuff;
+}
+
+void Ed3eApplySocketBonuses(Item &item)
+{
+	if (item._iSockets == 0)
+		return;
+
+	const bool weapon = IsWeaponType(item._itype);
+	const bool armour = IsArmourType(item._itype);
+	const bool shield = item._itype == ItemType::Shield;
+
+	for (int socket = 0; socket < item._iSockets; socket++) {
+		const int gemIndex = Ed3eSocketGem(item, socket);
+		if (gemIndex < 0)
+			continue;
+		const GemFamily gem = GemEffect(gemIndex);
+
+		if (weapon) {
+			item._iPLDam += gem.weaponFlat;
+			item._iPLToHit += gem.weaponToHit;
+			item._iPLDamMod += gem.weaponDamagePercent;
+			if (gem.stealLife >= 3) // the engine only knows fixed steal values
+				item._iFlags |= ItemSpecialEffect::StealLife3;
+			else if (gem.stealLife > 0)
+				item._iFlags |= ItemSpecialEffect::RandomStealLife;
+			if (gem.stealMana >= 5)
+				item._iFlags |= ItemSpecialEffect::StealMana5;
+			else if (gem.stealMana > 0)
+				item._iFlags |= ItemSpecialEffect::StealMana3;
+			continue;
+		}
+
+		if (armour) {
+			switch (GemKind(gemIndex)) {
+			case 0: // ruby: life
+				item._iPLHP += Fixed10_6::fromInt(gem.life);
+				break;
+			case 1: // topaz: mana
+				item._iPLMana += Fixed10_6::fromInt(gem.mana);
+				break;
+			case 2: // amethyst: strength
+				item._iPLStr = static_cast<int16_t>(item._iPLStr + gem.attribute);
+				break;
+			case 3: // diamond: dexterity
+				item._iPLDex = static_cast<int16_t>(item._iPLDex + gem.attribute);
+				break;
+			default: // skull: vitality
+				item._iPLVit = static_cast<int16_t>(item._iPLVit + gem.attribute);
+				break;
+			}
+			continue;
+		}
+
+		if (shield) {
+			item._iPLAC = static_cast<int16_t>(item._iPLAC + gem.ac);
+			item._iPLFR = static_cast<int16_t>(item._iPLFR + gem.resistFire);
+			item._iPLLR = static_cast<int16_t>(item._iPLLR + gem.resistLightning);
+			item._iPLMR = static_cast<int16_t>(item._iPLMR + gem.resistMagic);
+			item._iPLMag = static_cast<int16_t>(item._iPLMag + gem.magic);
+		}
+	}
+}
+
+void Ed3eUpdateSocketName(Item &item)
+{
+	if (item._iSockets == 0)
+		return;
+
+	bool hasGem = false;
+	for (int i = 0; i < item._iSockets; i++)
+		hasGem = hasGem || item._iSockGems[i] != 0;
+	if (!hasGem)
+		return;
+
+	CopyUtf8(item._iIName, FormatRuntime(_("Gemmed {:s}"), _(item._iName)), ItemNameLength);
+	item._iIdentified = true;
+}
+
+bool Ed3eTryInsertGem(Player &player, Item &target)
+{
+	if (&player != MyPlayer || player.HoldItem.isEmpty() || !IsEd3eGemItem(player.HoldItem))
+		return false;
+	if (target.isEmpty() || target.IDidx == IDI_GOLD)
+		return false;
+	if (target._iMagical != ITEM_QUALITY_NORMAL || target._iSockets == 0)
+		return false;
+
+	int freeSocket = -1;
+	for (int i = 0; i < target._iSockets; i++) {
+		if (target._iSockGems[i] == 0) {
+			freeSocket = i;
+			break;
+		}
+	}
+	if (freeSocket < 0)
+		return false;
+
+	const int gemIndex = static_cast<int>(player.HoldItem.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+	if (gemIndex < 0 || gemIndex >= GemCount)
+		return false;
+
+	target._iSockGems[freeSocket] = static_cast<uint8_t>(gemIndex + 1);
+	target._iIdentified = true;
+	Ed3eUpdateSocketName(target);
+	Ed3eApplySocketBonuses(target);
+	player.HoldItem.clear();
+	NewCursor(CURSOR_HAND);
+	CalcPlrInv(player, true);
+	PlaySFX(ItemInvSnds[ItemCAnimTbl[target._iCurs]]);
+	return true;
+}
+
+void Ed3eDrawSockets(const Surface &out, Point position, const Item &item)
+{
+	if (item._iSockets == 0)
+		return;
+
+	constexpr int DotSize = 3;
+	constexpr int Spacing = 4;
+	const int totalWidth = item._iSockets * Spacing;
+	const int startX = position.x + (InventorySlotSizeInPixels.width - totalWidth) / 2 + 1;
+	const int y = position.y + InventorySlotSizeInPixels.height - 5;
+
+	for (int i = 0; i < item._iSockets; i++) {
+		const uint8_t color = item._iSockGems[i] == 0 ? 0 : PAL16_GRAY + 10;
+		const int x = startX + i * Spacing;
+		for (int dy = 0; dy < DotSize; dy++) {
+			for (int dx = 0; dx < DotSize; dx++)
+				out.SetPixel({ x + dx, y + dy }, color);
+		}
+	}
+}
+
+} // namespace devilution

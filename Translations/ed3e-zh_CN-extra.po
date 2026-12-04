@@ -739,3 +739,9 @@ msgstr "游子千里，终念其庐"
 
 msgid "Little stones make jade; sand gathers into a tower."
 msgstr "积石成玉，聚沙成塔"
+
+msgid " (Sockets)"
+msgstr "（有凹槽）"
+
+msgid "Gemmed {:s}"
+msgstr "镶上宝石的{:s}"
