@@ -75,13 +75,15 @@ void Ed3eEnsureGoldPile()
 		player.RemoveInvItem(i, /*calcScrolls=*/false);
 	}
 
-	// The packed gold value and the gold items describe the same money, so take the larger of
-	// the two instead of adding them: a save written with the pile outside the list has no gold
-	// items at all, and its money only exists in _pGold.
-	const int64_t total = std::max<int64_t>(player._pGold, listGold);
-	MakeGoldStack(player.InvList[GoldPileSlot], static_cast<int>(std::min<int64_t>(total, Ed3eGoldPileLimit)));
-
+	// The packed gold value, the gold items and the pile all describe the same money, so take the
+	// largest of them instead of adding them: a save written with the pile outside the list has no
+	// gold items at all, and its money only exists in _pGold. Never taking a smaller value also
+	// means a stale _pGold can not wipe the pile.
 	Item &pile = player.InvList[GoldPileSlot];
+	const int64_t pileGold = pile._itype == ItemType::Gold ? pile._ivalue : 0;
+	const int64_t total = std::max<int64_t>({ static_cast<int64_t>(player._pGold), listGold, pileGold });
+	MakeGoldStack(pile, static_cast<int>(std::min<int64_t>(total, Ed3eGoldPileLimit)));
+
 	if (pile._ivalue < 0)
 		pile._ivalue = 0;
 	SetPlrHandGoldCurs(pile);

@@ -266,12 +266,11 @@ void WithdrawGold(Player &player, int amount)
 	if (amount == 0)
 		return;
 
-	// Only take what actually reached the player - AddGoldToInventory reports the leftover.
-	const int moved = amount - AddGoldToInventory(player, amount);
-	if (moved <= 0)
-		return;
-
-	Stash.gold -= moved;
+	// ed-3e: gold always goes into the hidden pile, never into an inventory cell, so the transfer
+	// is done directly instead of going through AddGoldToInventory().
+	Ed3eEnsureGoldPile();
+	Ed3eAddGoldToPile(amount);
+	Stash.gold -= amount;
 	Stash.dirty = true;
 	player._pGold = CalculateGold(player);
 }
@@ -659,6 +658,7 @@ void WithdrawGoldKeyPress(SDL_Keycode vkey)
 				if (GoldTransferToStash) {
 					// ed-3e: move gold into the stash. Both the pile, the cached total and the
 					// stash are updated so the next save keeps the numbers.
+					Ed3eEnsureGoldPile();
 					const int amount = Ed3eTakeGoldFromPile(value);
 					if (amount > 0) {
 						Stash.gold = static_cast<int>(std::min<int64_t>(static_cast<int64_t>(Stash.gold) + amount, INT_MAX));
