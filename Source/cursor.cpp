@@ -561,7 +561,7 @@ void DrawItem(const Item &item, const Surface &out, Point position, ClxSprite cl
 	} else {
 		ClxDrawTRN(out, position, clx, GetInfravisionTRN());
 	}
-	Ed3eDrawSockets(out, position, clx.width(), clx.height(), item);
+	Ed3eDrawSockets(out, position, clx, item);
 }
 
 void ResetCursor()

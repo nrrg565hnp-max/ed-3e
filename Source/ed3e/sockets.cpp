@@ -13,15 +13,18 @@
  */
 #include "ed3e/sockets.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 
+#include "engine/clx_sprite.hpp"
 #include "engine/random.hpp"
 #include "inv.h"
 #include "items.h"
 #include "panels/ui_panels.hpp"
 #include "player.h"
 #include "tables/itemdat.h"
+#include "utils/clx_decode.hpp"
 #include "utils/format.hpp"
 #include "utils/language.h"
 #include "utils/str_cat.hpp"
@@ -340,16 +343,74 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 	return true;
 }
 
-void Ed3eDrawSockets(const Surface &out, Point position, int spriteWidth, int spriteHeight, const Item &item)
+namespace {
+
+/**
+ * @brief Finds the bottom edge and the horizontal centre of the drawn pixels of a CLX frame.
+ *
+ * The frame is as tall as the inventory cells of the item, but the artwork inside it usually
+ * ends well above the bottom edge, so the socket holes have to follow the pixels, not the frame.
+ */
+bool ClxArtworkBounds(const ClxSprite &sprite, int &bottom, int &centreX)
+{
+	const uint8_t *data = sprite.pixelData();
+	const uint32_t size = sprite.pixelDataSize();
+	const int width = sprite.width();
+	const int height = sprite.height();
+
+	uint32_t offset = 0;
+	int firstRow = -1;
+	int minX = width;
+	int maxX = -1;
+	for (int y = 0; y < height && offset < size; y++) {
+		int x = 0;
+		while (x < width && offset < size) {
+			const uint8_t control = data[offset];
+			if (!IsClxOpaque(control)) {
+				x += control;
+				offset += 1;
+				continue;
+			}
+			int runWidth;
+			if (IsClxOpaqueFill(control)) {
+				runWidth = GetClxOpaqueFillWidth(control);
+				offset += 2;
+			} else {
+				runWidth = GetClxOpaquePixelsWidth(control);
+				offset += 1 + static_cast<uint32_t>(runWidth);
+			}
+			if (firstRow < 0)
+				firstRow = y;
+			minX = std::min(minX, x);
+			maxX = std::max(maxX, x + runWidth - 1);
+			x += runWidth;
+		}
+	}
+	if (firstRow < 0)
+		return false;
+	// CLX rows are stored bottom up: the first line of the frame is its lowest screen row.
+	bottom = height - 1 - firstRow;
+	centreX = (minX + maxX + 1) / 2;
+	return true;
+}
+
+} // namespace
+
+void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const Item &item)
 {
 	if (item._iSockets == 0)
+		return;
+
+	int artworkBottom = sprite.height() - 1;
+	int artworkCentre = sprite.width() / 2;
+	if (!ClxArtworkBounds(sprite, artworkBottom, artworkCentre))
 		return;
 
 	constexpr int DotSize = 4;
 	constexpr int Spacing = 6;
 	const int totalWidth = item._iSockets * Spacing - (Spacing - DotSize);
-	const int startX = position.x + (spriteWidth - totalWidth) / 2;
-	const int startY = position.y + spriteHeight - DotSize - 3;
+	const int startX = position.x + artworkCentre - totalWidth / 2;
+	const int startY = position.y + artworkBottom - DotSize - 1;
 
 	for (int i = 0; i < item._iSockets; i++) {
 		const uint8_t color = item._iSockGems[i] == 0 ? 0 : PAL16_GRAY + 10;

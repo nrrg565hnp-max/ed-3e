@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 
+#include "engine/clx_sprite.hpp"
 #include "engine/point.hpp"
 
 namespace devilution {
@@ -62,7 +63,7 @@ void Ed3eUpdateSocketName(Item &item);
 bool Ed3eTryInsertGem(Player &player, Item &target);
 
 /** @brief Draws one hole per socket inside the bottom edge of the item icon. */
-void Ed3eDrawSockets(const Surface &out, Point position, int spriteWidth, int spriteHeight, const Item &item);
+void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const Item &item);
 
 /**
  * @brief The full hover text for an item: its name, a sockets marker and the bonuses of the
