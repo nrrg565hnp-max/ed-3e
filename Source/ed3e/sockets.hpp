@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 #include "engine/point.hpp"
 
@@ -20,6 +21,9 @@ bool Ed3eIsSocketable(const Item &item);
 
 /** @brief Number of sockets the item has (0 when it has none). */
 int Ed3eSocketCount(const Item &item);
+
+/** @brief True when at least one socket of the item holds a gem. */
+bool Ed3eHasGems(const Item &item);
 
 /** @brief Number of sockets that are still empty. */
 int Ed3eFreeSocketCount(const Item &item);
@@ -57,7 +61,13 @@ void Ed3eUpdateSocketName(Item &item);
  */
 bool Ed3eTryInsertGem(Player &player, Item &target);
 
-/** @brief Draws one small hole per socket over the item icon. */
-void Ed3eDrawSockets(const Surface &out, Point position, const Item &item);
+/** @brief Draws one hole per socket inside the bottom edge of the item icon. */
+void Ed3eDrawSockets(const Surface &out, Point position, int spriteWidth, int spriteHeight, const Item &item);
+
+/**
+ * @brief The full hover text for an item: its name, a sockets marker and the bonuses of the
+ * inserted gems, one per line.
+ */
+std::string Ed3eItemTooltip(const Item &item);
 
 } // namespace devilution

@@ -745,3 +745,48 @@ msgstr "（有凹槽）"
 
 msgid "Gemmed {:s}"
 msgstr "镶上宝石的{:s}"
+
+msgid "+{:d} Damage"
+msgstr "+{:d} 伤害"
+
+msgid "+{:d} To Hit"
+msgstr "+{:d} 命中"
+
+msgid "+{:d}% Damage"
+msgstr "+{:d}% 伤害"
+
+msgid "{:d}% Life Steal"
+msgstr "{:d}% 生命偷取"
+
+msgid "{:d}% Mana Steal"
+msgstr "{:d}% 法力偷取"
+
+msgid "+{:d} Life"
+msgstr "+{:d} 生命"
+
+msgid "+{:d} Mana"
+msgstr "+{:d} 法力"
+
+msgid "+{:d} Strength"
+msgstr "+{:d} 力量"
+
+msgid "+{:d} Dexterity"
+msgstr "+{:d} 敏捷"
+
+msgid "+{:d} Vitality"
+msgstr "+{:d} 体力"
+
+msgid "+{:d} Armor"
+msgstr "+{:d} 护甲"
+
+msgid "+{:d}% Fire Resistance"
+msgstr "+{:d}% 火焰抗性"
+
+msgid "+{:d}% Lightning Resistance"
+msgstr "+{:d}% 闪电抗性"
+
+msgid "+{:d}% Magic Resistance"
+msgstr "+{:d}% 魔法抗性"
+
+msgid "+{:d} Magic"
+msgstr "+{:d} 魔法"

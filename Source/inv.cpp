@@ -2068,8 +2068,8 @@ int8_t CheckInvHLightAt(Point panelPosition, Player &myPlayer)
 
 	if (IsVisualStoreOpen && pcurs == CURSOR_REPAIR) {
 		InfoColor = pi->getTextColor();
-		InfoString = pi->getName();
-		FloatingInfoString = pi->getName();
+		InfoString = Ed3eItemTooltip(*pi);
+		FloatingInfoString = InfoString.str();
 		if (pi->_iIdentified) {
 			PrintItemDetails(*pi);
 		} else {
@@ -2086,8 +2086,8 @@ int8_t CheckInvHLightAt(Point panelPosition, Player &myPlayer)
 		FloatingInfoString = FormatRuntime(ngettext("{:s} gold piece", "{:s} gold pieces", nGold), FormatInteger(nGold));
 	} else {
 		InfoColor = pi->getTextColor();
-		InfoString = pi->getName();
-		FloatingInfoString = pi->getName();
+		InfoString = Ed3eItemTooltip(*pi);
+		FloatingInfoString = InfoString.str();
 		if (pi->_iIdentified) {
 			PrintItemDetails(*pi);
 		} else {

@@ -146,6 +146,15 @@ int Ed3eSocketCount(const Item &item)
 	return item._iSockets;
 }
 
+bool Ed3eHasGems(const Item &item)
+{
+	for (int i = 0; i < item._iSockets; i++) {
+		if (item._iSockGems[i] != 0)
+			return true;
+	}
+	return false;
+}
+
 int Ed3eFreeSocketCount(const Item &item)
 {
 	int free = 0;
@@ -331,25 +340,93 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 	return true;
 }
 
-void Ed3eDrawSockets(const Surface &out, Point position, const Item &item)
+void Ed3eDrawSockets(const Surface &out, Point position, int spriteWidth, int spriteHeight, const Item &item)
 {
 	if (item._iSockets == 0)
 		return;
 
-	constexpr int DotSize = 3;
-	constexpr int Spacing = 4;
-	const int totalWidth = item._iSockets * Spacing;
-	const int startX = position.x + (InventorySlotSizeInPixels.width - totalWidth) / 2 + 1;
-	const int y = position.y + InventorySlotSizeInPixels.height - 5;
+	constexpr int DotSize = 4;
+	constexpr int Spacing = 6;
+	const int totalWidth = item._iSockets * Spacing - (Spacing - DotSize);
+	const int startX = position.x + (spriteWidth - totalWidth) / 2;
+	const int startY = position.y + spriteHeight - DotSize - 3;
 
 	for (int i = 0; i < item._iSockets; i++) {
 		const uint8_t color = item._iSockGems[i] == 0 ? 0 : PAL16_GRAY + 10;
-		const int x = startX + i * Spacing;
 		for (int dy = 0; dy < DotSize; dy++) {
 			for (int dx = 0; dx < DotSize; dx++)
-				out.SetPixel({ x + dx, y + dy }, color);
+				out.SetPixel({ startX + i * Spacing + dx, startY + dy }, color);
 		}
 	}
+}
+
+std::string Ed3eItemTooltip(const Item &item)
+{
+	std::string text { item.getName().str() };
+
+	if (item._iSockets == 0)
+		return text;
+
+	text = StrCat(text, _(" (Sockets)"));
+	if (item._iMagical == ITEM_QUALITY_NORMAL && !item._iSockGems[0] && !item._iSockGems[1] && !item._iSockGems[2])
+		return text;
+
+	const bool weapon = IsWeaponType(item._itype);
+	const bool armour = IsArmourType(item._itype);
+	const bool shield = item._itype == ItemType::Shield;
+
+	for (int socket = 0; socket < item._iSockets; socket++) {
+		const int gemIndex = Ed3eSocketGem(item, socket);
+		if (gemIndex < 0)
+			continue;
+		const GemFamily gem = GemEffect(gemIndex);
+		if (weapon) {
+			if (gem.weaponFlat > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Damage"), gem.weaponFlat));
+			if (gem.weaponToHit > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} To Hit"), gem.weaponToHit));
+			if (gem.weaponDamagePercent > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage"), gem.weaponDamagePercent));
+			if (gem.stealLife > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("{:d}% Life Steal"), gem.stealLife));
+			if (gem.stealMana > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("{:d}% Mana Steal"), gem.stealMana));
+			continue;
+		}
+		if (armour) {
+			switch (GemKind(gemIndex)) {
+			case 0:
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Life"), gem.life));
+				break;
+			case 1:
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Mana"), gem.mana));
+				break;
+			case 2:
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Strength"), gem.attribute));
+				break;
+			case 3:
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Dexterity"), gem.attribute));
+				break;
+			default:
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Vitality"), gem.attribute));
+				break;
+			}
+			continue;
+		}
+		if (shield) {
+			if (gem.ac > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Armor"), gem.ac));
+			if (gem.resistFire > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Fire Resistance"), gem.resistFire));
+			if (gem.resistLightning > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Lightning Resistance"), gem.resistLightning));
+			if (gem.resistMagic > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Magic Resistance"), gem.resistMagic));
+			if (gem.magic > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Magic"), gem.magic));
+		}
+	}
+	return text;
 }
 
 } // namespace devilution

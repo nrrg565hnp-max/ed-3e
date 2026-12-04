@@ -25,6 +25,7 @@
 #include "game_mode.hpp"
 #include "headless_mode.hpp"
 #include "inv.h"
+#include "ed3e/sockets.hpp"
 #include "items.h"
 #include "minitext.h"
 #include "options.h"
@@ -658,8 +659,8 @@ int16_t CheckVisualStoreHLight(Point mousePosition)
 				const int price = item._iIvalue;
 				const bool canAfford = PlayerCanAfford(price);
 
-				InfoString = item.getName();
-				FloatingInfoString = item.getName();
+				InfoString = Ed3eItemTooltip(item);
+				FloatingInfoString = InfoString.str();
 				InfoColor = canAfford ? item.getTextColor() : UiFlags::ColorRed;
 
 				if (item._iIdentified) {

@@ -4916,6 +4916,9 @@ StringOrView Item::getName() const
 	if (isEmpty()) {
 		return std::string_view("");
 	}
+	// ed-3e: an item with gems in its sockets is named "Gemmed <name>" (stored in _iIName).
+	if (Ed3eHasGems(*this) && _iIName[0] != '\0')
+		return std::string_view(_iIName);
 	if (!_iIdentified || _iCreateInfo == 0 || _iMagical == ITEM_QUALITY_NORMAL) {
 		return GetTranslatedItemName(*this);
 	}

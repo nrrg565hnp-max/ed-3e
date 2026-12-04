@@ -25,6 +25,7 @@
 #include "headless_mode.hpp"
 #include "hwcursor.hpp"
 #include "inv.h"
+#include "ed3e/sockets.hpp"
 #include "minitext.h"
 #include "stores.h"
 #include "utils/display.h"
@@ -463,8 +464,8 @@ uint16_t CheckStashHLight(Point mousePosition)
 	}
 
 	InfoColor = item.getTextColor();
-	InfoString = item.getName();
-	FloatingInfoString = item.getName();
+	InfoString = Ed3eItemTooltip(item);
+	FloatingInfoString = InfoString.str();
 	if (item._iIdentified) {
 		PrintItemDetails(item);
 	} else {
