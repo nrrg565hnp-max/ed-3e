@@ -1255,7 +1255,8 @@ void SaveItem(SaveHelper &file, const Item &item)
 	file.Skip(1); // Alignment
 	file.WriteLE<uint32_t>(item._iStatFlag ? 1 : 0);
 	file.WriteLE<int32_t>(idx);
-	file.WriteLE<uint32_t>(item.dwBuff);
+	// ed-3e: the socket count and the inserted gems live in the spare dwBuff bits.
+	file.WriteLE<uint32_t>(Ed3eSaveSockets(item, item.dwBuff));
 	if (gbIsHellfire)
 		file.WriteLE<uint32_t>(static_cast<uint32_t>(item._iDamAcFlags));
 }
@@ -2513,6 +2514,8 @@ void LoadMercenaryItemsFull(LoadHelper &file, Item *items, int count)
 {
 	for (int i = 0; i < count; i++) {
 		LoadItem(file, items[i]);
+		// ed-3e: the sockets are not part of the record, restore them from the saved dwBuff bits.
+		Ed3eLoadSockets(items[i], items[i].dwBuff);
 	}
 }
 
@@ -2548,6 +2551,7 @@ void LoadMercenaryItemsCompact(LoadHelper &file, Item *items, int count)
 		const bool identified = file.NextLE<uint8_t>() != 0;
 		RecreateItem(*MyPlayer, items[i], idx, createInfo, seed, 0, 0);
 		items[i]._iIdentified = identified;
+		Ed3eLoadSockets(items[i], items[i].dwBuff);
 	}
 }
 

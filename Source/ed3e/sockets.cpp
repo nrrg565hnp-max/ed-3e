@@ -235,6 +235,8 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 			item._iSockGems[i] = 0;
 	}
 
+	// Keep the item's own copy in sync, so every save path picks the state up.
+	item.dwBuff = Ed3eSaveSockets(item, dwBuff);
 	Ed3eUpdateSocketName(item);
 	Ed3eApplySocketBonuses(item);
 }
@@ -349,6 +351,7 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 		return false;
 
 	target._iSockGems[freeSocket] = static_cast<uint8_t>(gemIndex + 1);
+	target.dwBuff = Ed3eSaveSockets(target, target.dwBuff);
 	target._iIdentified = true;
 	Ed3eUpdateSocketName(target);
 	Ed3eApplySocketBonuses(target);
