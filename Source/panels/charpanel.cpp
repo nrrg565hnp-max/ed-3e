@@ -15,6 +15,7 @@
 #include "engine/render/text_render.hpp"
 #include "panels/ui_panels.hpp"
 #include "player.h"
+#include "ed3e/titles.hpp"
 #include "tables/playerdat.hpp"
 #include "utils/algorithm/container.hpp"
 #include "utils/display.h"
@@ -165,7 +166,7 @@ constexpr unsigned GoldHeaderEntryIndex = 16;
 
 PanelEntry panelEntries[] = {
 	{ "", { 9, 14 }, 150, 0, SheetBoth,
-	    []() { return StyledText { UiFlags::ColorWhite, InspectPlayer->_pName }; },
+	    []() { return StyledText { UiFlags::ColorWhite, Ed3eGetTitledPlayerName(*InspectPlayer) }; },
 	    []() { return StyledText { UiFlags::ColorWhite, std::string(_("Mercenary")) }; } },
 	{ "", { 161, 14 }, 149, 0, SheetBoth,
 	    []() { return StyledText { UiFlags::ColorWhite, std::string(InspectPlayer->getClassName()) }; },

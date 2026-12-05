@@ -2,6 +2,7 @@
 #include "control_panel.hpp"
 #include "controls/control_mode.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/titles.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "inv.h"
 #include "levels/trigs.h"
@@ -475,14 +476,14 @@ void DrawInfoBox(const Surface &out)
 		if (PlayerUnderCursor != nullptr) {
 			InfoColor = UiFlags::ColorWhitegold;
 			const auto &target = *PlayerUnderCursor;
-			InfoString = std::string_view(target._pName);
+			InfoString = Ed3eGetTitledPlayerName(target);
 			AddInfoBoxString(FormatRuntime(_("{:s}, Level: {:d}"), target.getClassName(), target.getCharacterLevel()));
 			AddInfoBoxString(FormatRuntime(_("Hit Points {:d} of {:d}"), target._pHitPoints.whole(), target._pMaxHP.whole()));
 		}
 		if (PortraitIdUnderCursor != -1) {
 			InfoColor = UiFlags::ColorWhitegold;
 			auto &target = Players[PortraitIdUnderCursor];
-			InfoString = std::string_view(target._pName);
+			InfoString = Ed3eGetTitledPlayerName(target);
 			AddInfoBoxString(_("Right click to inspect"));
 		}
 	}

@@ -795,3 +795,42 @@ msgstr "+{:d} 魔法"
 msgctxt "monster"
 msgid "Diablo"
 msgstr "迪亚波罗"
+
+msgid "Sir"
+msgstr "先生"
+
+msgid "Dame"
+msgstr "女士"
+
+msgid "Lord"
+msgstr "贵族"
+
+msgid "Lady"
+msgstr "女贵族"
+
+msgid "Baron"
+msgstr "男爵"
+
+msgid "Baroness"
+msgstr "女男爵"
+
+msgid "Count"
+msgstr "伯爵"
+
+msgid "Countess"
+msgstr "女伯爵"
+
+msgid "Duke"
+msgstr "公爵"
+
+msgid "Duchess"
+msgstr "女公爵"
+
+msgid "King"
+msgstr "国王"
+
+msgid "Queen"
+msgstr "女王"
+
+msgid "You have earned the title: {:s}"
+msgstr "你获得了头衔：{:s}"
