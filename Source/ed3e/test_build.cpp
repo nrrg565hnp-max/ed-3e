@@ -39,6 +39,9 @@
 #include "stores.h"
 #include "tables/itemdat.h"
 #include "tables/spelldat.h"
+#include "utils/language.h"
+#include "utils/utf8.hpp"
+#include "utils/format.hpp"
 
 namespace devilution {
 
@@ -206,8 +209,14 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 			item._iSeed = AdvanceRndSeed();
 			SetupItem(item);
 			// SetupItem only builds a spell staff when the random roll produced one, so the
-			// spell has to be attached by hand.
-			AttachStaffSpell(player, item, SpellID::Apocalypse);
+			// spell, the staff marker and the name are set by hand. IMISC_STAFF is what makes
+			// the game treat the item as a charged staff at all: only then does the tooltip show
+			// the charges and does the spell come from the held item instead of the spellbook.
+			item._iSpell = SpellID::Apocalypse;
+			item._iMiscId = IMISC_STAFF;
+			const std::string_view spellName = pgettext("spell", GetSpellData(SpellID::Apocalypse).sNameText);
+			CopyUtf8(item._iName, FormatRuntime(/* TRANSLATORS: item name, format: {item} ({spell}) */ _("{:s} ({:s})"), _(item._iName), spellName), ItemNameLength);
+			CopyUtf8(item._iIName, item._iName, ItemNameLength);
 			item._iCharges = 255;
 			item._iMaxCharges = 255;
 			item._iMinStr = 0;

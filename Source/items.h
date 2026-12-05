@@ -530,13 +530,6 @@ int AllocateItem();
 uint8_t PlaceItemInWorld(Item &&item, WorldTilePosition position);
 Point GetSuperItemLoc(Point position);
 void GetItemAttrs(Item &item, _item_indexes itemData, int lvl);
-/**
- * @brief Turns a plain staff into a charged staff of the given spell.
- *
- * Fills in the spell, the staff prefix, the name built from it and the value, so the item is a
- * real spell staff afterwards. Requirements and charges are left to the caller.
- */
-void AttachStaffSpell(const Player &player, Item &item, SpellID spell);
 void SetupItem(Item &item);
 Item *SpawnUnique(_unique_items uid, Point position, std::optional<int> level = std::nullopt, bool sendmsg = true, bool exactPosition = false);
 void GetSuperItemSpace(Point position, int8_t inum);

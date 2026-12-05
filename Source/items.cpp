@@ -5134,13 +5134,4 @@ void UpdateHellfireFlag(Item &item, const char *identifiedItemName)
 	}
 }
 
-void AttachStaffSpell(const Player &player, Item &item, SpellID spell)
-{
-	item._iSpell = spell;
-	// IMISC_STAFF is what makes the game treat the item as a charged staff: the tooltip shows
-	// the charges for it and the spell is provided while the staff is held.
-	item._iMiscId = IMISC_STAFF;
-	GetStaffPower(player, item, 30, false);
-}
-
 } // namespace devilution
