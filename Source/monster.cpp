@@ -938,8 +938,6 @@ void DiabloDeath(Monster &diablo, bool sendmsg)
 	if (!gbIsMultiplayer) {
 		Player &myPlayer = *MyPlayer;
 		myPlayer.pDiabloKillLevel = std::max(myPlayer.pDiabloKillLevel, static_cast<uint8_t>(Ed3eActiveDifficulty + 1));
-		// ed-3e: the new title (if any) is shown right away.
-		Ed3eAnnounceTitle(myPlayer);
 	}
 }
 
