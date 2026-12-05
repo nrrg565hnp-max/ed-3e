@@ -2959,12 +2959,16 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	}
 	gbIsHellfireSaveGame = gbIsHellfire;
 	SetupLocalPositionsForLoad();
-	// ed-3e: a difficulty the player has not played yet has no progress. The quests of the save
-	// belong to the difficulty that was played last, so the fresh difficulty starts from a clean
-	// quest table (like a new game) and that state becomes its progress. Applying the empty slot
-	// instead would make every quest unavailable - no quests at all.
+	// ed-3e: a difficulty the player has not played yet has no progress. Its slot becomes the fresh
+	// quest table, like a new game. Applying the empty slot instead would make every quest
+	// unavailable - no quests at all.
+	// ed-3e: the quest table itself - the quest id, the dungeon level, the set level id, the
+	// entrance message - is game data, not save state. It has to be rebuilt on every load: without
+	// it every quest keeps id 0 and no set level, which made the quest log list "The Magic Rock"
+	// five times (id 0 is that quest) and made every quest entrance dead, because entering needs
+	// a set level id.
+	InitQuests();
 	if (!HasEd3eDifficultyProgress(Ed3eProgress[Ed3eActiveDifficulty])) {
-		InitQuests();
 		Ed3eCaptureProgress();
 	}
 	// ed-3e: a fresh game must not inherit a countdown that was left running.
