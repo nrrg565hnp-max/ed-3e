@@ -380,6 +380,30 @@ void DrawMissile(const Surface &out, WorldTilePosition tilePosition, Point targe
  * @param targetBufferPosition Output buffer coordinates
  * @param monster Monster reference
  */
+/**
+ * @brief ed-3e: true when the monster's current animation frame exists in the loaded sprites.
+ *
+ * ClxSpriteList::operator[] reads the frame offset table without bounds checks, so a frame index
+ * past the end of the list dereferences whatever follows it. That happens when an animation's
+ * frame count and the sprite sheet disagree (the summoned elemental hit this).
+ */
+bool MonsterHasDrawableFrame(const Monster &monster)
+{
+	if (!monster.animInfo.sprites)
+		return false;
+	const int frameIndex = monster.animInfo.getFrameToUseForRendering();
+	const uint32_t frameCount = monster.animInfo.sprites->numSprites();
+	if (frameIndex >= 0 && static_cast<uint32_t>(frameIndex) < frameCount)
+		return true;
+	static bool loggedFrameProblem = false;
+	if (!loggedFrameProblem) {
+		loggedFrameProblem = true;
+		LogInfo("ed3e: skipped drawing monster type {} in mode {} with frame {} of {}",
+		    static_cast<int>(monster.type().type), static_cast<int>(monster.mode), frameIndex, frameCount);
+	}
+	return false;
+}
+
 void DrawMonster(const Surface &out, Point tilePosition, Point targetBufferPosition, const Monster &monster, int lightTableIndex)
 {
 	if (!monster.animInfo.sprites) {
@@ -387,19 +411,8 @@ void DrawMonster(const Surface &out, Point tilePosition, Point targetBufferPosit
 		return;
 	}
 
-	// ed-3e: an animation whose frame count does not match the loaded sprite list would read
-	// past the end of the list and crash while dereferencing a garbage frame offset.
-	const int frameIndex = monster.animInfo.getFrameToUseForRendering();
-	const uint32_t frameCount = monster.animInfo.sprites->numSprites();
-	if (frameIndex < 0 || static_cast<uint32_t>(frameIndex) >= frameCount) {
-		static bool loggedFrameProblem = false;
-		if (!loggedFrameProblem) {
-			loggedFrameProblem = true;
-			LogInfo("ed3e: skipped drawing monster type {} in mode {} with frame {} of {}",
-			    static_cast<int>(monster.type().type), static_cast<int>(monster.mode), frameIndex, frameCount);
-		}
+	if (!MonsterHasDrawableFrame(monster))
 		return;
-	}
 
 	const ClxSprite sprite = monster.animInfo.currentSprite();
 
@@ -779,6 +792,8 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 	if ((monster.flags & MFLAG_HIDDEN) != 0) {
 		return;
 	}
+	if (!MonsterHasDrawableFrame(monster))
+		return;
 
 	const ClxSprite sprite = monster.animInfo.currentSprite();
 	const Displacement offset = monster.getRenderingOffset(sprite);
