@@ -190,6 +190,18 @@ bool Ed3eSummonElemental(const Player &caster)
 		LogError("ed3e: cannot summon the elemental: {}", typeIndex.error());
 		return false;
 	}
+	// Monster graphics are loaded once per level, for the types the level was generated with.
+	// A type added at runtime has none yet, so it has to be loaded here or the animation data
+	// would be empty (which crashed the game when the creature was drawn).
+	CMonster &levelType = LevelMonsterTypes[*typeIndex];
+	if (levelType.animData == nullptr) {
+		const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
+		if (!gfxResult.has_value()) {
+			LogError("ed3e: cannot load the monster graphics: {}", gfxResult.error());
+			return false;
+		}
+	}
+
 	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
 	if (monster == nullptr) {
 		ElementalUnavailable = true;

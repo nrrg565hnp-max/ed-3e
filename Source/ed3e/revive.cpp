@@ -171,6 +171,18 @@ bool Ed3eReviveCorpseAt(Point tile)
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(monsterType, PLACE_SPECIAL);
 	if (!typeIndex.has_value())
 		return false;
+	// Monster graphics are loaded once per level, for the types the level was generated with.
+	// A type added at runtime has none yet, so it has to be loaded here or the animation data
+	// would be empty (which crashed the game when the creature was drawn).
+	CMonster &levelType = LevelMonsterTypes[*typeIndex];
+	if (levelType.animData == nullptr) {
+		const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
+		if (!gfxResult.has_value()) {
+			LogError("ed3e: cannot load the monster graphics: {}", gfxResult.error());
+			return false;
+		}
+	}
+
 	Monster *monster = AddMonster(tile, Direction::South, *typeIndex, true);
 	if (monster == nullptr)
 		return false;
