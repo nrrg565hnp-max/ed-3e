@@ -2701,8 +2701,12 @@ void AddInferno(Missile &missile, AddMissileParameter &parameter)
 	missile.duration = missile.var2 + 20;
 	missile._mlid = AddLight(missile.position.start, 1);
 	if (missile._micaster == TARGET_MONSTERS) {
+		// ed-3e: the old amount was 1.5x the rolled base, which left the three short segments
+		// weak. Each segment is worth twice the base now.
 		const int i = GenerateRnd(Players[missile._misource].getCharacterLevel()) + GenerateRnd(2);
-		missile._midam = 8 * i + 16 + ((8 * i + 16) / 2);
+		missile._midam = (8 * i + 16) * 2;
+		// ed-3e: no distance penalty, the flame starts on the tile that was aimed at.
+		missile._midist = 0;
 	} else {
 		const Monster &monster = Monsters[missile._misource];
 		missile._midam = RandomIntBetween(monster.minDamage, monster.maxDamage);
@@ -2718,8 +2722,14 @@ void AddInfernoControl(Missile &missile, AddMissileParameter &parameter)
 	missile.position.tile = parameter.dst;
 	missile.position.traveled = { 0, 0 };
 
-	// ed-3e: flow away from the caster, starting on the clicked tile itself.
+	// ed-3e: flow away from the caster, starting on the clicked tile itself. Aiming at your own
+	// tile has no direction, so the stream follows the way the player is facing instead of
+	// standing still.
 	WorldTilePosition dst = parameter.dst + parameter.midir;
+	if (parameter.dst == casterPosition) {
+		const int source = std::clamp(missile._misource, 0, static_cast<int>(Players.size()) - 1);
+		dst = casterPosition + Players[source]._pdir;
+	}
 	UpdateMissileVelocity(missile, dst, 32);
 	// -1 makes the first Process tick spawn a segment on the clicked tile right away.
 	missile.var1 = -1;
@@ -2767,7 +2777,8 @@ void AddHolyBolt(Missile &missile, AddMissileParameter &parameter)
 	missile.var1 = missile.position.start.x;
 	missile.var2 = missile.position.start.y;
 	missile._mlid = AddLight(missile.position.start, 8);
-	missile._midam = GenerateRnd(10) + player.getCharacterLevel() + 9;
+	// ed-3e: holy bolt only ever hurts the undead, so it is worth more than a normal bolt.
+	missile._midam = (GenerateRnd(10) + player.getCharacterLevel() + 9) * 2;
 }
 
 void AddResurrect(Missile &missile, AddMissileParameter & /*parameter*/)
@@ -4034,7 +4045,8 @@ void ProcessInfernoControl(Missile &missile)
 		missile.var2 = missile.position.tile.y;
 		missile.var3++;
 	}
-	if (missile.duration == 0 || missile.var3 == 3)
+	// ed-3e: five segments instead of three, so the stream covers the aimed tile plus four more.
+	if (missile.duration == 0 || missile.var3 == 5)
 		missile._miDelFlag = true;
 }
 
