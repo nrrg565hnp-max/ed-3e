@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include "engine/displacement.hpp"
 #include "engine/palette.h"
@@ -48,6 +49,86 @@ int ElementalLevel = -1;
  * would use it and crash: the spell stays unavailable until the game is restarted.
  */
 bool ElementalUnavailable = false;
+
+/**
+ * @brief Recolours the golem sprites into glowing fire colours.
+ *
+ * The elemental borrows the golem graphics (a red hot golem, like the Diablo II fire golem).
+ * The translation table is built from the palette that is loaded right now: every grey stone
+ * entry is replaced by the fire entry with the closest brightness. It is applied once per
+ * loaded graphic set.
+ */
+void TintElementalGraphics(CMonster &monsterType)
+{
+	if (monsterType.animData == nullptr)
+		return;
+	static const void *TintedAnimData = nullptr;
+	if (TintedAnimData == monsterType.animData.get())
+		return;
+
+	std::array<uint8_t, 256> trans {};
+	for (int i = 0; i < 256; i++)
+		trans[i] = static_cast<uint8_t>(i);
+
+	// Bright orange/red entries of the first 128 colours (the spr drawn with the level palette).
+	struct Candidate {
+		int index;
+		int luminance;
+	};
+	std::vector<Candidate> fire;
+	for (int i = 1; i < 128; i++) {
+		const SDL_Color &color = logical_palette[i];
+		const int r = color.r;
+		const int g = color.g;
+		const int b = color.b;
+		if (r < 90 || r < g + 40 || g < b) {
+			continue; // not a hot colour
+		}
+		fire.push_back({ i, (r * 3 + g * 4 + b) / 8 });
+	}
+	if (fire.empty()) {
+		TintedAnimData = monsterType.animData.get();
+		return;
+	}
+	std::sort(fire.begin(), fire.end(), [](const Candidate &a, const Candidate &b) { return a.luminance < b.luminance; });
+
+	for (int i = 1; i < 128; i++) {
+		const SDL_Color &color = logical_palette[i];
+		const int r = color.r;
+		const int g = color.g;
+		const int b = color.b;
+		const int luminance = (r * 3 + g * 4 + b) / 8;
+		const bool isGrey = std::abs(r - g) < 26 && std::abs(g - b) < 26 && std::abs(r - b) < 26;
+		if (!isGrey || luminance < 14) {
+			continue; // colour detail and the black outline stay as they are
+		}
+		// Closest fire entry by brightness.
+		size_t best = 0;
+		int bestDelta = std::abs(fire[0].luminance - luminance);
+		for (size_t c = 1; c < fire.size(); c++) {
+			const int delta = std::abs(fire[c].luminance - luminance);
+			if (delta < bestDelta) {
+				bestDelta = delta;
+				best = c;
+			}
+		}
+		trans[static_cast<size_t>(i)] = static_cast<uint8_t>(fire[best].index);
+	}
+
+	for (size_t i = 0; i < std::size(monsterType.anims); i++) {
+		if (!monsterType.data().hasAnim(i))
+			continue;
+		AnimStruct &anim = monsterType.anims[i];
+		if (!anim.sprites.has_value())
+			continue;
+		if (anim.sprites->isSheet()) {
+			ClxApplyTrans(ClxSpriteSheet { anim.sprites->sheet() }, trans.data());
+		} else {
+			ClxApplyTrans(ClxSpriteList { anim.sprites->list() }, trans.data());
+		}
+	}
+	TintedAnimData = monsterType.animData.get();
+}
 
 /** @brief Spell scaling used by the missile code (12.5% per spell level). */
 int ScaleSpellPower(int base, int spellLevel)
@@ -201,6 +282,7 @@ bool Ed3eSummonElemental(const Player &caster)
 			return false;
 		}
 	}
+	TintElementalGraphics(levelType);
 
 	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
 	if (monster == nullptr) {
