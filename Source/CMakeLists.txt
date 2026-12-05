@@ -13,6 +13,7 @@ set(libdevilutionx_SRCS
   diablo_msg.cpp
   doom.cpp
   ed3e/difficulty_ui.cpp
+  ed3e/elemental.cpp
   ed3e/ending.cpp
   ed3e/gemdrop.cpp
   ed3e/gold_pile.cpp

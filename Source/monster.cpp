@@ -38,6 +38,7 @@
 #include "dead.h"
 #include "diablo.h"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
 #include "ed3e/progress.hpp"
 #include "ed3e/titles.hpp"
@@ -1612,6 +1613,8 @@ void MonsterDeath(Monster &monster)
 		if (monster.isPlayerMinion()) {
 			if (Ed3eGetRevivedMonster() == &monster)
 				Ed3eOnReviveDied();
+			if (Ed3eGetElemental() == &monster)
+				Ed3eOnElementalDied();
 		} else {
 			if (monster.isUnique())
 				AddCorpse(monster.position.tile, monster.corpseId, monster.direction);
@@ -4461,9 +4464,11 @@ void ProcessMonsters()
 
 			GroupUnity(monster);
 		}
-		// ed-3e: the revived monster follows the player when it lags behind.
+		// ed-3e: the revived monster and the elemental follow the player when they lag behind.
 		if (Ed3eGetRevivedMonster() == &monster)
 			Ed3eTickRevivedMonster();
+		if (Ed3eGetElemental() == &monster)
+			Ed3eTickElemental();
 		if (monster.mode != MonsterMode::Petrified && (monster.flags & MFLAG_ALLOW_SPECIAL) == 0) {
 			monster.animInfo.processAnimation((monster.flags & MFLAG_LOCK_ANIMATION) != 0);
 		}

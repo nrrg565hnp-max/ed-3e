@@ -44,6 +44,7 @@
 #include "msg.h"
 #include "multi.h"
 #include "objects.h"
+#include "ed3e/elemental.hpp"
 #include "player.h"
 #include "sound_effect_enums.h"
 #include "tables/itemdat.h"
@@ -2523,6 +2524,14 @@ void AddHealOther(Missile &missile, AddMissileParameter & /*parameter*/)
 
 void AddElemental(Missile &missile, AddMissileParameter &parameter)
 {
+	// ed-3e: the elemental spell summons a companion instead of firing a homing missile. The
+	// missile is discarded right away; mana is still consumed because the cast itself succeeded.
+	if (missile.sourceType() == MissileSource::Player && !missile.IsTrap()
+	    && Ed3eSummonElemental(*missile.sourcePlayer())) {
+		missile._miDelFlag = true;
+		return;
+	}
+
 	WorldTilePosition dst = parameter.dst;
 	if (missile.position.start == dst) {
 		dst += parameter.midir;

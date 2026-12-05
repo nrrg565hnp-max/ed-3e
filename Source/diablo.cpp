@@ -56,6 +56,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
+#include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
 #include "ed3e/test_build.hpp"
 #include "ed3e/weapon_swap.hpp"
@@ -1639,6 +1640,8 @@ void GameLogic()
 	UpdateMercenaryEntity();
 	// ed-3e: a revive does not survive leaving its level.
 	Ed3eCheckReviveLevel();
+	// ed-3e: neither does the summoned elemental.
+	Ed3eCheckElementalLevel();
 	if (leveltype != DTYPE_TOWN) {
 		gGameLogicStep = GameLogicStep::ProcessMonsters;
 #ifdef _DEBUG
