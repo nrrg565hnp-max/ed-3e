@@ -33,5 +33,5 @@ HolyBolt	Holy Bolt	CastFire	100	5	7	Magic,Targeted	1	1	20	HolyBolt	1	3	40	80
 Resurrect	Resurrect	CastHealing	400	25	35	Magic	6	8	100	Resurrect	2	20	1	3
 Telekinesis	Telekinesis	CastFire	250	20	15	Magic	2	2	33	Telekinesis	2	8	20	40
 HealOther	Heal Other	CastHealing	100	5	5	Magic,AllowedInTown	1	1	17	HealOther	3	1	20	40
-BloodStar	Blood Star	CastFire	2750	180	45	Magic	14	13	70	BloodStar	1	14	20	60
+BloodStar	Blood Star	CastFire	2750	180	80	Magic	14	13	70	BloodStar	1	14	20	60
 BoneSpirit	Bone Spirit	CastFire	1150	80	24	Magic	9	7	34	BoneSpirit	1	12	20	60
