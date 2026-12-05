@@ -40,6 +40,15 @@ int ElementalOwner = -1;
 /** Level the elemental lives on, -1 when it does not exist. */
 int ElementalLevel = -1;
 
+/**
+ * @brief Set when the monster type could not be prepared.
+ *
+ * A failed AddMonster looks like a missing asset (the fireman shipped without its own sound
+ * files once). The level keeps a half initialised monster type behind in that case, so retrying
+ * would use it and crash: the spell stays unavailable until the game is restarted.
+ */
+bool ElementalUnavailable = false;
+
 /** @brief Spell scaling used by the missile code (12.5% per spell level). */
 int ScaleSpellPower(int base, int spellLevel)
 {
@@ -154,12 +163,16 @@ void Ed3eClearElementalState()
 	ElementalIndex = -1;
 	ElementalOwner = -1;
 	ElementalLevel = -1;
+	ElementalUnavailable = false;
 }
 
 bool Ed3eSummonElemental(const Player &caster)
 {
 	// The town has no monster type table and no monster graphics, so nothing can be raised there.
 	if (leveltype == DTYPE_TOWN)
+		return false;
+
+	if (ElementalUnavailable)
 		return false;
 
 	Point spawn;
@@ -178,8 +191,11 @@ bool Ed3eSummonElemental(const Player &caster)
 		return false;
 	}
 	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
-	if (monster == nullptr)
+	if (monster == nullptr) {
+		ElementalUnavailable = true;
+		LogError("ed3e: the elemental monster type cannot be prepared, summoning is disabled");
 		return false;
+	}
 
 	// The golem flag turns it into a player minion: monsters attack it, the player and the
 	// mercenary leave it alone, and it picks monsters as its own enemies.
