@@ -37,7 +37,7 @@ const SpellIcon SpellITbl[] = {
 /* SpellID::TownPortal       */ SpellIcon::TownPortal,
 /* SpellID::StoneCurse       */ SpellIcon::StoneCurse,
 /* SpellID::Infravision      */ SpellIcon::Infravision,
-/* SpellID::Phasing          */ SpellIcon::Teleport,
+/* SpellID::Phasing          */ SpellIcon::Phasing,
 /* SpellID::ManaShield       */ SpellIcon::ManaShield,
 /* SpellID::Fireball         */ SpellIcon::Fireball,
 /* SpellID::Guardian         */ SpellIcon::DoomSerpents,
