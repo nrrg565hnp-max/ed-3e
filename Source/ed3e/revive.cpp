@@ -96,11 +96,43 @@ void RemoveRevivedMonster()
 
 } // namespace
 
+namespace {
+
+/** @brief Looks for a revivable corpse around the clicked tile (the corpse sprite is tall). */
+bool FindRevivableCorpse(Point &tile)
+{
+	constexpr int SearchRadius = 2;
+	Point best = tile;
+	bool found = false;
+	int bestDistance = SearchRadius * 3 + 1;
+	for (int dy = -SearchRadius; dy <= SearchRadius; dy++) {
+		for (int dx = -SearchRadius; dx <= SearchRadius; dx++) {
+			const Point candidate = tile + Displacement { dx, dy };
+			if (!InDungeonBounds(candidate))
+				continue;
+			if (dCorpse[candidate.x][candidate.y] == 0)
+				continue;
+			if (CorpseMonsterType[candidate.x][candidate.y] == 0)
+				continue;
+			const int distance = std::abs(dx) + std::abs(dy);
+			if (distance < bestDistance) {
+				bestDistance = distance;
+				best = candidate;
+				found = true;
+			}
+		}
+	}
+	tile = best;
+	return found;
+}
+
+} // namespace
+
 bool Ed3eReviveCorpseAt(Point tile)
 {
 	if (!InDungeonBounds(tile))
 		return false;
-	if (dCorpse[tile.x][tile.y] == 0)
+	if (!FindRevivableCorpse(tile))
 		return false;
 	const int8_t storedType = CorpseMonsterType[tile.x][tile.y];
 	if (storedType == 0)
@@ -134,13 +166,14 @@ void Ed3eTickRevivedMonster()
 	Monster *monster = Ed3eGetRevivedMonster();
 	if (monster == nullptr || MyPlayer == nullptr || !MyPlayer->isOnActiveLevel())
 		return;
-	// Same guard the golem uses: only steer an idle monster, never interrupt a fight.
-	if (IsAnyOf(monster->mode, MonsterMode::Death, MonsterMode::SpecialStand) || monster->isWalking())
-		return;
-	if (monster->mode != MonsterMode::Stand)
+	// Never interrupt a fight, a hit reaction or a death; idle/standing/delayed modes are fine.
+	if (IsAnyOf(monster->mode, MonsterMode::Death, MonsterMode::MeleeAttack, MonsterMode::SpecialMeleeAttack,
+	        MonsterMode::RangedAttack, MonsterMode::SpecialRangedAttack, MonsterMode::HitRecovery,
+	        MonsterMode::Charge, MonsterMode::Petrified, MonsterMode::FadeIn, MonsterMode::FadeOut)
+	    || monster->isWalking())
 		return;
 
-	constexpr int FollowDistance = 5;
+	constexpr int FollowDistance = 3;
 	if (monster->position.tile.WalkingDistance(MyPlayer->position.tile) <= FollowDistance)
 		return; // close enough: its own AI roams and picks fights
 
