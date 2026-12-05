@@ -790,7 +790,27 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 
 	const auto &monster = Monsters[mi];
 	if ((monster.flags & MFLAG_HIDDEN) != 0) {
+		// ed-3e diagnostics: a hidden monster is skipped silently and looks like an empty tile
+		// that keeps casting.
+		if (monster.type().type == MT_INCIN) {
+			static int hiddenLogged = 0;
+			if (hiddenLogged < 6) {
+				hiddenLogged++;
+				LogInfo("ed3e: elemental at {}:{} is MFLAG_HIDDEN (flags 0x{:X}, mode {})",
+				    monster.position.tile.x, monster.position.tile.y, monster.flags, static_cast<int>(monster.mode));
+			}
+		}
 		return;
+	}
+	if (monster.type().type == MT_INCIN) {
+		static int drawnLogged = 0;
+		if (drawnLogged < 6) {
+			drawnLogged++;
+			LogInfo("ed3e: drawing elemental at {}:{} flags 0x{:X} mode {} frame {} of {}",
+			    monster.position.tile.x, monster.position.tile.y, monster.flags,
+			    static_cast<int>(monster.mode), static_cast<int>(monster.animInfo.currentFrame),
+			    monster.animInfo.numberOfFrames);
+		}
 	}
 	if (!MonsterHasDrawableFrame(monster))
 		return;

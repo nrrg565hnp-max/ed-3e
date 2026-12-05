@@ -113,6 +113,8 @@ void RetireRevivedMonster(Monster &monster)
 {
 	if (monster.isInvalid || monster.hitPoints <= 0)
 		return;
+	LogInfo("ed3e: retiring revive at index {} position {}:{}",
+	    monster.getId(), monster.position.tile.x, monster.position.tile.y);
 	monster.ai = MonsterAIID::Golem;
 	monster.flags |= MFLAG_GOLEM;
 	StartMonsterDeath(monster, *MyPlayer, false);

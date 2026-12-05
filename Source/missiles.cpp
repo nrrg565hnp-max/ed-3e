@@ -50,6 +50,7 @@
 #include "tables/itemdat.h"
 #include "tables/misdat.h"
 #include "tables/monstdat.h"
+#include "utils/log.hpp"
 #include "tables/playerdat.hpp"
 #include "tables/spelldat.h"
 #include "utils/enum_traits.h"
@@ -2003,6 +2004,21 @@ void AddFireWall(Missile &missile, AddMissileParameter &parameter)
 
 void AddFireball(Missile &missile, AddMissileParameter &parameter)
 {
+	// ed-3e diagnostics: who shoots fireballs?
+	if (missile.sourceType() == MissileSource::Monster
+	    && missile._misource >= 0 && static_cast<size_t>(missile._misource) < MaxMonsters) {
+		static int logged = 0;
+		if (logged < 12) {
+			logged++;
+			const Monster &shooter = Monsters[missile._misource];
+			LogInfo("ed3e: monster fireball from index {} type {} at {}:{} mode {} invalid {} hp {} ai {} flags 0x{:X}",
+			    missile._misource, static_cast<int>(shooter.type().type),
+			    shooter.position.tile.x, shooter.position.tile.y,
+			    static_cast<int>(shooter.mode), shooter.isInvalid ? 1 : 0,
+			    shooter.hitPoints.whole(), static_cast<int>(shooter.ai), shooter.flags);
+		}
+	}
+
 	WorldTilePosition dst = parameter.dst;
 	if (missile.position.start == dst) {
 		dst += parameter.midir;
