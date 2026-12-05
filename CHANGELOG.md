@@ -147,6 +147,47 @@
 - 修复"已有角色闪退"（选择已有角色/读档时崩溃，`0xC0000005`）：根因就是上面那条——归档里缺了 `data/inv/objcurs-widths.txt`，而 `InitCursor()` → `ReadWidths()` 没有判空，直接对无效的资产句柄调 `SDL_RWsize` 崩溃（崩在 `SDL_RWsize_REAL` 里，栈上能看到 `ReadWidths` 和 `data\inv\objcurs-widths.txt` 字符串）。重新按"原地替换"打包后该文件（716 字节）回来了，用真实存档验证过：角色列表、进入游戏都正常
   - 排查方法记一下：`ed3e-crash.txt` 里的 `offset` 是相对模块基址的 RVA，配 link 时加的 `/MAP`（`-DCMAKE_EXE_LINKER_FLAGS=/MAP`）生成 `build/ed-3e.map` 就能把 RVA 和栈帧都还原成函数名
 
+### 2026-12-05 下午至晚间（法术重做、同伴系统、任务入口）
+
+- **复活术改为"复活尸体当同伴"**（`ed3e/revive.{hpp,cpp}`）：对地上的怪物尸体施放，拉起来当同伴，跟随玩家、主动攻击、跨层跟随；与佣兵、岩浆魔**共用一个同伴槽**；城镇里不能施放；尸体搜索范围放宽
+  - 同伴带 `MFLAG_GOLEM`，和佣兵、岩浆魔一样被认作玩家随从（`Monster::isPlayerMinion()`）
+  - 玩家离层时同伴按**真实死亡**退场（`StartMonsterDeath`），不再用 `isInvalid` 硬抹 —— 硬抹会留下占位的怪物，表现为"空气里的火球"
+  - 每帧回收孤立同伴，修掉"换层后仍在原层对空气施法"
+- **元素（召唤岩浆魔）**（`ed3e/elemental.{hpp,cpp}`）：用真实怪物类型 `MT_INCIN` 承载，借用岩浆魔的精灵与 `magma\magma` 音效，运行时补 `InitMonsterGFX`
+  - 血量按难度 140 / 280 / 420；火焰免疫；攻击动画速度减半（`rate = 2,1,2,1,1,1`）
+  - 火球伤害在召唤瞬间按法术等级锁定（`ScaleSpellPower((2*level)+22, spellLevel) * 64`）
+  - 召唤位置改为**瞄准的格子**（原来无视准心）；跟随逻辑重写后补回左上角头像
+- **玩家法术不再伤到自己的召唤物**（`CheckMissileCol`）：玩家施放的弹道（`TARGET_MONSTERS`）跳过 `isPlayerMinion()` 的目标。范围法术（闪电新星、火焰波、新星…）以前会把自己的岩浆魔 / 复活怪 / 佣兵一起打
+- **怪物精灵渲染加固**：`MonsterHasDrawableFrame()` 守门（`DrawMonsterHelper` / `DrawMonster`），修掉 `AnimationInfo::currentSprite` 越界崩溃（运行时新加的怪物类型精灵集不全导致）
+- **法术规则**（`spells.cpp`）：书本等级失效点数、城镇内施法免费、取消法术等级上限、复活术更便宜；卷轴 / 书 / 法杖的魔法需求按公式连续缩放（最后一级 255）
+- **闪电术（Flash）**：三次扫射，每次一颗火球级伤害；每轮清 `lastCollisionTargetHash`，避免同一目标只吃一次
+- **火焰波（Flame Wave）**：两排、每排半伤害（`ScaleSpellEffect((2*level)+22, spllvl)/2`）；碰到墙体立即截断；最小三格宽（`segmentsToAdd = max(1, spellLevel/3)`）
+- **地狱火（Inferno）**：`_midist` 归零、五段、原始 `(8i+16)*1.5` 公式、`isDamageShifted = false`
+- **神圣弹（Holy Bolt）**：改走火球伤害曲线；不再对迪亚波罗生效（去掉豁免）
+- **闪电术 / 连锁闪电**（`ProcessLightningControl`）：原来只有 `2 + rnd(2) + rnd(等级)`，而且**完全不随法术等级成长**，比火焰弹、电荷弹还低。改为 `rnd(4) + rnd(等级*2) + 8` 并叠加 `ScaleSpellEffect`。怪物与陷阱闪电走各自分支，不受影响
+- **血星（Blood Star）**：取消每发 5 点生命的代价（原来低血量能把自己打死），代价并入蓝量；最终 `manaCost = 80`、`manaMultiplier = 1`，10 级约 71 蓝
+- **骨灵（Bone Spirit）**：
+  - 取消 6 点生命代价（`manaCost 24 -> 48`）
+  - 伤害改为**命中瞬间**按被命中怪物的当前生命一半计算（`hitPoints.raw() >> 7`），所以半路挡道的怪不再"吞掉一个零伤害弹道"，而是直接吃满这一下
+  - 追击目标用 `var6` 记住；目标死亡后每 8 帧重新搜索 19 格内最近的怪（有目标时不做重复搜索，避免每帧跑螺旋搜索）
+- **闪电新星（Nova）**：法术书重新开放（`bookLevel -1 -> 9`，9 层起出现、书价 210 金、需求 87 魔法）；`loadsave.cpp` 与 `pack.cpp` 里"暗黑一不可学习，读档清零"的硬编码只保留天启，新星等级现在能正常保存
+- **相位术改为扭曲（Warp）**：
+  - `spelldat.tsv` 的 Phasing 行改名 Warp、去 AllowedInTown、`staffLevel = -1`
+  - `AddPhasing()` 直接改写成传送逻辑（复用 `AddWarp`）：本版 `misdat.tsv` **没有 Warp 弹道行**，按行序对应枚举的弹道表只到暗黑一法术，直接用 `MissileID::Warp` 会越界读到垃圾函数指针（表现为施法后野指针崩溃、崩溃偏移是 ASCII 字符串地址）
+  - 城镇与"没有楼梯的层类型"静默消弹，不再 `app_fatal`
+  - 卷轴、法杖充能都不能用（`CheckSpell` 拦截），并从卷轴掉落表移除
+- **地狱火图标表进入 `devilutionx.mpq`**：用户用 Ladik's MPQ Editor 导出 `data\spelli2.cel`（52 帧）与 `data\spelicon.cel`（60 帧），打进档案；`SpellITbl` 指回 `SpellIcon::Warp`（第 43 帧）
+  - `tools/repack_assets.py` 因此支持**新增**条目：从 `assets/mpqfiles/`（树结构对应档案内路径）读文件、哈希表线性探测找空槽、追加数据块、增长块表，重建后重新打开档案逐块校验
+  - `tools/extract_asset.py`：加密 MPQ 提取器（扇区表用 `hash-1`、扇区用 `hash+index` 解密），支持 zlib / bzip2；PKWARE implode 不支持
+- **任务入口修复**（`loadsave.cpp`）：**每次读档重建任务表**。以前只有"这个难度还没有进度"时才调用 `InitQuests()`，正常读档时 `_qidx` / `_qslvl` / `_qlevel` 全是 0
+  - 后果一：任务日志所有条目都渲染 0 号任务（"魔石"）—— `EncounteredQuests[]` 填的是 `_qidx`
+  - 后果二：所有任务入口失效（`CheckQuests` 要求 `_qslvl != 0`）：污染水源、骷髅王陵墓、白骨密室、不洁圣坛、第 16 层
+  - 难度快照里 `level == 0` 的条目整条忽略（那是在任务表建立前抓的无效数据）
+  - 诊断：`Ed3eLogQuestState()` 在"应用进度"和"关卡加载完成"两处打印整张任务表；`PlaceCathedralStairs` 打印水源入口是否可用、是否放置成功
+- **作弊键从正式版编译排除**：`build_flags.hpp` 新增宏 `ED3E_TEST_BUILD`（`Ed3eTestBuild` 常量跟随它），`ed3e/test_build.cpp` 整文件包进 `#if`，正式版只留空壳；用二进制字符串自检确认正式版里没有测试代码
+  - 本工程头文件依赖追踪失效：翻这个宏后必须 touch `test_build.cpp`，否则 `.obj` 不重编
+- **测试版 F12**：给一柄天启法杖（0 力量 / 魔法 / 敏捷需求、255 充能、自动装备并设为待施法）。`_iMiscId` 必须是 `IMISC_STAFF`，否则不算法术法杖（不显示充能、装备也不提供法术）
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩
