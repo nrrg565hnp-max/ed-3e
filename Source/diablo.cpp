@@ -47,6 +47,7 @@
 #include "controls/plrctrls.h"
 #include "controls/remap_keyboard.h"
 #include "diablo.h"
+#include "ed3e/progress.hpp"
 #include "spells.h"
 #include "ed3e/ending.hpp"
 #include "ed3e/gold_ui.hpp"
@@ -3685,6 +3686,8 @@ std::expected<void, std::string> LoadGameLevel(bool firstflag, lvl_entry lvldir)
 
 	MarkWalkabilityChanged();
 	LoadGameLevelCalculateCursor();
+	// ed-3e: the quest entrances depend on this table, and level generation places them from it.
+	Ed3eLogQuestState("level loaded");
 	return {};
 }
 

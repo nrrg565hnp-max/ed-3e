@@ -2765,10 +2765,21 @@ void Ed3eApplyProgress()
 		quest._qlog = diff.quests[i].log != 0;
 		quest._qmsg = static_cast<_speech_id>(diff.quests[i].msg);
 	}
-	LogInfo("ed3e: applied progress, quest levels {} {} {}, betrayer {} active {} var1 {} var2 {}",
-	    Quests[Q_PWATER]._qlevel, Quests[Q_SKELKING]._qlevel, Quests[Q_SCHAMB]._qlevel,
-	    Quests[Q_BETRAYER]._qlevel, static_cast<int>(Quests[Q_BETRAYER]._qactive),
-	    Quests[Q_BETRAYER]._qvar1, Quests[Q_BETRAYER]._qvar2);
+	Ed3eLogQuestState("applied progress");
+}
+
+void Ed3eLogQuestState(std::string_view why)
+{
+	LogInfo("ed3e: quest state ({}) level {} setlevel {} setlvlnum {} fullQuests {} multiplayer {}",
+	    why, currlevel, setlevel, static_cast<int>(setlvlnum), sgGameInitInfo.fullQuests, gbIsMultiplayer);
+	for (const Quest &quest : Quests) {
+		if (quest._qslvl == 0)
+			continue;
+		LogInfo("ed3e:   quest {} level {} active {} var1 {} var2 {} qslvl {} position {} {}",
+		    static_cast<int>(quest._qidx), quest._qlevel, static_cast<int>(quest._qactive),
+		    quest._qvar1, quest._qvar2, static_cast<int>(quest._qslvl),
+		    quest.position.x, quest.position.y);
+	}
 }
 
 namespace {

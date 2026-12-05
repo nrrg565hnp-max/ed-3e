@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace devilution {
 
@@ -58,6 +59,9 @@ extern uint8_t Ed3eTitleRankValue;
 void Ed3eCaptureProgress();
 /** @brief Copy the active difficulty's progress slot into the live quest state. */
 void Ed3eApplyProgress();
+/** @brief Writes the live quest table (every quest with a set level) to the log. */
+void Ed3eLogQuestState(std::string_view why);
+
 /** @brief Reset every difficulty to a new-game state. */
 void Ed3eResetProgress();
 
