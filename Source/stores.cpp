@@ -11,6 +11,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/respec.hpp"
+#include "ed3e/sockets.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -419,6 +420,24 @@ void PrintStoreItem(const Item &item, int l, UiFlags flags, bool cursIndent = fa
 			productLine.append(FormatRuntime(_(" {:d} Dex"), dex));
 	}
 	AddSText(40, l++, productLine, flags, false, -1, cursIndent);
+
+	// ed-3e: sockets and the gems in them are part of the shop description, so a socketed item
+	// can be recognised before buying it.
+	if (item._iSockets > 0) {
+		const std::string bonusLines = Ed3eSocketBonusLines(item);
+		if (bonusLines.empty()) {
+			AddSText(40, l++, _(" (Sockets)"), flags, false, -1, cursIndent);
+		} else {
+			std::string_view remaining = bonusLines;
+			while (!remaining.empty()) {
+				const size_t newline = remaining.find('\n');
+				const std::string_view line = newline == std::string_view::npos ? remaining : remaining.substr(0, newline);
+				if (!line.empty())
+					AddSText(40, l++, line, flags, false, -1, cursIndent);
+				remaining = newline == std::string_view::npos ? std::string_view {} : remaining.substr(newline + 1);
+			}
+		}
+	}
 }
 
 void ScrollVendorStore(std::span<Item> itemData, int storeLimit, int idx, int selling = true)
@@ -429,7 +448,7 @@ void ScrollVendorStore(std::span<Item> itemData, int storeLimit, int idx, int se
 	for (int l = 5; l < 20 && idx < storeLimit; l += 4) {
 		const Item &item = itemData[idx];
 		const UiFlags itemColor = item.getTextColorWithStatCheck();
-		AddSText(20, l, item.getName(), itemColor, true, item._iCurs, true);
+		AddSText(20, l, Ed3eItemNameWithSockets(item), itemColor, true, item._iCurs, true);
 		AddSTextVal(l, item._iIdentified ? item._iIvalue : item._ivalue);
 		PrintStoreItem(item, l + 1, itemColor, true);
 		NextScrollPos = l;

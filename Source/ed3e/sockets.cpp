@@ -388,15 +388,17 @@ void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const
 	}
 }
 
-std::string Ed3eItemTooltip(const Item &item)
+std::string Ed3eItemNameWithSockets(const Item &item)
 {
-	std::string text { item.getName().str() };
-
 	if (item._iSockets == 0)
-		return text;
+		return std::string { item.getName().str() };
+	return StrCat(item.getName().str(), _(" (Sockets)"));
+}
 
-	text = StrCat(text, _(" (Sockets)"));
-	if (item._iMagical == ITEM_QUALITY_NORMAL && !item._iSockGems[0] && !item._iSockGems[1] && !item._iSockGems[2])
+std::string Ed3eSocketBonusLines(const Item &item)
+{
+	std::string text;
+	if (item._iSockets == 0)
 		return text;
 
 	const bool weapon = IsWeaponType(item._itype);
@@ -455,6 +457,11 @@ std::string Ed3eItemTooltip(const Item &item)
 		}
 	}
 	return text;
+}
+
+std::string Ed3eItemTooltip(const Item &item)
+{
+	return StrCat(Ed3eItemNameWithSockets(item), Ed3eSocketBonusLines(item));
 }
 
 } // namespace devilution

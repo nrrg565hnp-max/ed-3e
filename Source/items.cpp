@@ -2058,6 +2058,8 @@ void SpawnOnePremium(Item &premiumItem, int plvl, const Player &player)
 	}
 	premiumItem._iCreateInfo = plvl | CF_SMITHPREMIUM;
 	premiumItem._iIdentified = true;
+	Ed3eRollSockets(premiumItem);
+	Ed3eStoreSocketCount(premiumItem);
 	premiumItem._iStatFlag = player.CanUseItem(premiumItem);
 }
 
@@ -4489,6 +4491,8 @@ void SpawnSmith(int lvl)
 
 		newItem._iCreateInfo = lvl | CF_SMITH;
 		newItem._iIdentified = true;
+		Ed3eRollSockets(newItem); // ed-3e: shop gear can have sockets too
+		Ed3eStoreSocketCount(newItem);
 
 		SmithItems.push_back(newItem);
 	}
@@ -4593,6 +4597,8 @@ void SpawnWitch(int lvl)
 
 		item._iCreateInfo = lvl | CF_WITCH;
 		item._iIdentified = true;
+		Ed3eRollSockets(item); // ed-3e: shop gear can have sockets too
+		Ed3eStoreSocketCount(item);
 
 		WitchItems.push_back(item);
 	}
@@ -4713,6 +4719,8 @@ void SpawnBoy(int lvl)
 	        && count < 250));
 	BoyItem._iCreateInfo = lvl | CF_BOY;
 	BoyItem._iIdentified = true;
+	Ed3eRollSockets(BoyItem);
+	Ed3eStoreSocketCount(BoyItem);
 	BoyItemLevel = lvl / 2;
 }
 
@@ -4738,6 +4746,8 @@ void SpawnHealer(int lvl)
 			GetItemAttrs(item, itype, lvl);
 			item._iCreateInfo = lvl | CF_HEALER;
 			item._iIdentified = true;
+			Ed3eRollSockets(item);
+			Ed3eStoreSocketCount(item);
 		}
 
 		HealerItems.push_back(item);

@@ -74,4 +74,10 @@ void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const
  */
 std::string Ed3eItemTooltip(const Item &item);
 
+/** @brief The item name plus the sockets marker, for single line lists (shop stock). */
+std::string Ed3eItemNameWithSockets(const Item &item);
+
+/** @brief One line per inserted gem, each starting with a newline. Empty when there is none. */
+std::string Ed3eSocketBonusLines(const Item &item);
+
 } // namespace devilution
