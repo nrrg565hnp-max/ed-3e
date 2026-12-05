@@ -527,7 +527,10 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 	bool isPlayerHit = false;
 	bool blocked = false;
 	Player *player = PlayerAtPosition(position, !onlyHitWalking.has_value());
-	if (player != nullptr && (onlyHitWalking.has_value() ? (player->isWalking() && CheckCanHitOnlyWalking(missile, player->position, *onlyHitWalking)) : true)) {
+	// ed-3e: a missile fired by a player never hurts a player, no friendly fire in single or
+	// multiplayer. Monster missiles still hit players (and the mercenary) as before.
+	const bool isPlayerFired = !missile.IsTrap() && missile._micaster != TARGET_PLAYERS;
+	if (player != nullptr && !isPlayerFired && (onlyHitWalking.has_value() ? (player->isWalking() && CheckCanHitOnlyWalking(missile, player->position, *onlyHitWalking)) : true)) {
 		if (missile._micaster != TARGET_BOTH && !missile.IsTrap()) {
 			if (missile._micaster == TARGET_MONSTERS) {
 				if (player->getId() != missile._misource)
@@ -2703,13 +2706,19 @@ void AddInferno(Missile &missile, AddMissileParameter &parameter)
 
 void AddInfernoControl(Missile &missile, AddMissileParameter &parameter)
 {
-	WorldTilePosition dst = parameter.dst;
-	if (missile.position.start == parameter.dst) {
-		dst += parameter.midir;
-	}
+	// ed-3e: the inferno is aimed like Fire Wall. The stream starts where the player clicked
+	// instead of in front of the player, and flows on away from the caster from there.
+	const WorldTilePosition casterPosition = missile.position.start;
+	missile.position.start = parameter.dst;
+	missile.position.tile = parameter.dst;
+	missile.position.traveled = { 0, 0 };
+
+	// ed-3e: flow away from the caster, starting on the clicked tile itself.
+	WorldTilePosition dst = parameter.dst + parameter.midir;
 	UpdateMissileVelocity(missile, dst, 32);
-	missile.var1 = missile.position.start.x;
-	missile.var2 = missile.position.start.y;
+	// -1 makes the first Process tick spawn a segment on the clicked tile right away.
+	missile.var1 = -1;
+	missile.var2 = -1;
 	missile.duration = 256;
 }
 

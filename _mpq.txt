@@ -1,0 +1,118 @@
+hare/diasurgical/devilutionx/");
+		paths.emplace_back("/usr/share/diasurgical/devilutionx/");
+	}
+#elif defined(TERMUX)
+#ifdef CMAKE_INSTALL_PREFIX
+	paths.emplace_back(CMAKE_INSTALL_PREFIX "/share/diasurgical/devilutionx/");
+#else
+	paths.emplace_back("/usr/share/diasurgical/devilutionx/");
+#endif
+#elif defined(__3DS__) || defined(__SWITCH__)
+	paths.emplace_back("romfs:/");
+#elif defined(NXDK)
+	paths.emplace_back("D:\\");
+#elif defined(_WIN32) && !defined(__UWP__) && !defined(DEVILUTIONX_WINDOWS_NO_WCHAR)
+	char gogpath[_FSG_PATH_MAX];
+	fsg_get_gog_game_path(gogpath, "1412601690");
+	if (strlen(gogpath) > 0) {
+		paths.emplace_back(std::string(gogpath) + "/");
+		paths.emplace_back(std::string(gogpath) + "/hellfire/");
+	}
+#endif
+
+	if (paths.empty() || !paths.back().empty()) {
+		paths.emplace_back(); // PWD
+	}
+
+	if (IsLogLevel(LogCategory::Application, SDL_LOG_PRIORITY_VERBOSE)) {
+		LogVerbose("Paths:\n    base: {}\n    pref: {}\n  config: {}\n  assets: {}",
+		    paths::BasePath(), paths::PrefPath(), paths::ConfigPath(), paths::AssetsPath());
+
+		std::string message;
+		for (std::size_t i = 0; i < paths.size(); ++i) {
+			message.append(StrCat("\n", LeftPad(i + 1, 6, ' '), ". '", paths[i], "'"));
+		}
+		LogVerbose("MPQ search paths:{}", message);
+	}
+
+	return paths;
+}
+
+} // namespace
+
+void LoadCoreArchives()
+{
+	auto paths = GetMPQSearchPaths();
+
+#if !(defined(__ANDROID__) && !defined(TERMUX)) && !defined(__APPLE__) && !defined(__3DS__) && !defined(__SWITCH__)
+	// Load devilutionx.mpq first to get the font file for error messages
+#ifdef __DJGPP__
+	LoadMPQ(paths, "devx", DevilutionXMpqPriority);
+#else
+	LoadMPQ(paths, "devilutionx", DevilutionXMpqPriority);
+#endif
+#endif
+	LoadMPQ(paths, "fonts", FontMpqPriority); // Extra fonts
+	// ed-3e: Hellfire is not part of this build. The hf*.mpq files may stay in the
+	// game folder, but nothing detects, loads or enables them.
+	HasHellfireMpq = false;
+}
+
+void LoadLanguageArchive()
+{
+	MpqArchives.erase(LangMpqPriority);
+	const std::string_view code = GetLanguageCode();
+	if (code != "en") {
+		LoadMPQ(GetMPQSearchPaths(), code, LangMpqPriority);
+	}
+}
+
+void LoadGameArchives()
+{
+	const std::vector<std::string> paths = GetMPQSearchPaths();
+	bool haveDiabdat = false;
+	bool haveSpawn = false;
+
+#ifndef UNPACKED_MPQS
+	// DIABDAT.MPQ is uppercase on the original CD and the GOG version.
+	haveDiabdat = LoadMPQ(paths, "DIABDAT", MainMpqPriority, ".MPQ");
+#endif
+
+	if (!haveDiabdat) {
+		haveDiabdat = LoadMPQ(paths, "diabdat", MainMpqPriority);
+		if (!haveDiabdat) {
+			gbIsSpawn = haveSpawn = LoadMPQ(paths, "spawn", MainMpqPriority);
+		}
+	}
+
+	if (!HeadlessMode) {
+		if (!haveDiabdat && !haveSpawn) {
+			LogError("{}", SDL_GetError());
+			InsertCDDlg(_("diabdat.mpq or spawn.mpq"));
+		}
+	}
+
+	if (forceHellfire && !HasHellfireMpq) {
+#ifdef UNPACKED_MPQS
+		InsertCDDlg("hellfire");
+#else
+		InsertCDDlg("hellfire.mpq");
+#endif
+	}
+
+#ifndef UNPACKED_MPQS
+	// In unpacked mode, all the hellfire data is in the hellfire directory.
+	LoadMPQ(paths, "hfbard", 8110);
+	LoadMPQ(paths, "hfbarb", 8120);
+#endif
+}
+
+void LoadHellfireArchives()
+{
+	const std::vector<std::string> paths = GetMPQSearchPaths();
+	LoadMPQ(paths, "hellfire", 8000);
+
+#ifdef UNPACKED_MPQS
+	const std::string &hellfireDataPath = MpqArchives.at(8000);
+	const bool hasMonk = FileExists(hellfireDataPath + "plrgfx/monk/mha/mhaas.clx");
+	const bool hasMusic = FileExists(hellfireDataPath + "
