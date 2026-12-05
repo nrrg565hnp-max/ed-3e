@@ -158,8 +158,25 @@ const Player *ElementalOwnerPlayer()
 	return MyPlayer;
 }
 
-/** @brief Removes the current elemental without leaving a corpse behind. */
-void RemoveElemental()
+/**
+ * @brief Retires a minion the way the game retires a golem.
+ *
+ * Marking it invalid is not enough: DeleteMonsterList keeps the reserved golem slots alive by
+ * moving them to the holding cell and clearing the invalid flag, so a "removed" minion stayed
+ * alive there with its own AI and kept firing (an invisible attacker). A real death goes through
+ * the engine's own clean up, and the golem AI keeps the recycled slot inert afterwards.
+ */
+void RetireMinion(Monster &monster)
+{
+	if (monster.isInvalid || monster.hitPoints <= 0)
+		return;
+	monster.ai = MonsterAIID::Golem;
+	monster.flags |= MFLAG_GOLEM;
+	StartMonsterDeath(monster, *MyPlayer, false);
+}
+
+/** @brief Removes the current elemental immediately (level teardown, nothing is rendered after). */
+void RemoveElementalHard()
 {
 	Monster *monster = Ed3eGetElemental();
 	ElementalIndex = -1;
@@ -168,19 +185,28 @@ void RemoveElemental()
 	dMonster[monster->position.tile.x][monster->position.tile.y] = 0;
 	MarkWalkabilityChanged();
 	monster->isInvalid = true;
-	// A removed minion can still be drawn for a frame (or recycled by DeleteMonsterList), and
-	// its animation points into monster graphics that may already be gone. Dropping the sprite
-	// makes the renderer skip it instead of dereferencing freed data.
 	monster->animInfo.sprites = std::nullopt;
-	// Park the monster in the golem holding cell and give it the golem AI. A removed minion in
-	// one of the reserved golem slots is *not* dropped by DeleteMonsterList: the engine moves it
-	// to the holding cell and revives the slot. With its own AI it kept acting from there (an
-	// invisible creature firing fireballs), the golem AI returns early on that cell.
 	monster->ai = MonsterAIID::Golem;
 	monster->position.tile = GolemHoldingCell;
 	monster->position.old = GolemHoldingCell;
 	monster->position.future = GolemHoldingCell;
 	M_UpdateRelations(*monster);
+}
+
+/** @brief Removes the current elemental without leaving a corpse behind. */
+void RemoveElemental(bool immediate = false)
+{
+	Monster *monster = Ed3eGetElemental();
+	if (monster == nullptr) {
+		ElementalIndex = -1;
+		return;
+	}
+	if (immediate) {
+		RemoveElementalHard();
+		return;
+	}
+	RetireMinion(*monster);
+	ElementalIndex = -1;
 }
 
 } // namespace
@@ -192,15 +218,7 @@ void Ed3eClearOtherMinions()
 		Monster &monster = Monsters[ActiveMonsters[i]];
 		if (monster.isInvalid || !monster.isPlayerMinion())
 			continue;
-		dMonster[monster.position.tile.x][monster.position.tile.y] = 0;
-		MarkWalkabilityChanged();
-		monster.isInvalid = true;
-		monster.animInfo.sprites = std::nullopt;
-		monster.ai = MonsterAIID::Golem;
-		monster.position.tile = GolemHoldingCell;
-		monster.position.old = GolemHoldingCell;
-		monster.position.future = GolemHoldingCell;
-		M_UpdateRelations(monster);
+		RetireMinion(monster);
 	}
 	ElementalIndex = -1;
 	ElementalLevel = -1;
@@ -343,7 +361,7 @@ bool Ed3eSummonElemental(const Player &caster)
 
 void Ed3eElementalOnLevelChanged()
 {
-	RemoveElemental();
+	RemoveElemental(true);
 	ElementalIndex = -1;
 	ElementalOwner = -1;
 	ElementalLevel = -1;

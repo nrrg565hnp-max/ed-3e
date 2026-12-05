@@ -102,22 +102,41 @@ bool Ed3eHasRevivedMonster()
 namespace {
 
 /** @brief Removes the current revived monster without leaving a corpse behind. */
-void RemoveRevivedMonster()
+/**
+ * @brief Retires the revived monster.
+ *
+ * The same treatment as the elemental: a real death goes through the engine's own clean up,
+ * because marking a minion invalid leaves it alive in the reserved golem slots (which
+ * DeleteMonsterList parks in the holding cell and clears the flag of).
+ */
+void RetireRevivedMonster(Monster &monster)
+{
+	if (monster.isInvalid || monster.hitPoints <= 0)
+		return;
+	monster.ai = MonsterAIID::Golem;
+	monster.flags |= MFLAG_GOLEM;
+	StartMonsterDeath(monster, *MyPlayer, false);
+}
+
+void RemoveRevivedMonster(bool immediate = false)
 {
 	Monster *monster = Ed3eGetRevivedMonster();
-	RevivedMonsterIndex = -1;
-	if (monster == nullptr)
+	if (monster == nullptr) {
+		RevivedMonsterIndex = -1;
 		return;
+	}
+	if (!immediate) {
+		RetireRevivedMonster(*monster);
+		RevivedMonsterIndex = -1;
+		return;
+	}
+	RevivedMonsterIndex = -1;
 	// Same as the death cleanup, but the corpse is deliberately not added: a replaced revive is
 	// gone for good and must not be raisable again.
 	dMonster[monster->position.tile.x][monster->position.tile.y] = 0;
 	MarkWalkabilityChanged();
 	monster->isInvalid = true;
 	monster->animInfo.sprites = std::nullopt;
-	// Park the monster in the golem holding cell and give it the golem AI. A removed minion in
-	// one of the reserved golem slots is *not* dropped by DeleteMonsterList: the engine moves it
-	// to the holding cell and revives the slot. With its own AI it kept acting from there (an
-	// invisible creature firing fireballs), the golem AI returns early on that cell.
 	monster->ai = MonsterAIID::Golem;
 	monster->position.tile = GolemHoldingCell;
 	monster->position.old = GolemHoldingCell;
@@ -314,6 +333,7 @@ void Ed3eForgetRevive()
 void Ed3eOnLevelChanged()
 {
 	// The revive belongs to the level it was raised on: leaving the level ends it.
+	RemoveRevivedMonster(true);
 	RevivedMonsterIndex = -1;
 	ReviveOwed = false;
 	RevivedHitPoints = 0;
