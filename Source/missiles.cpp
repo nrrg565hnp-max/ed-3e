@@ -1644,7 +1644,9 @@ void AddLightningWall(Missile &missile, AddMissileParameter &parameter)
 {
 	UpdateMissileVelocity(missile, parameter.dst, 16);
 	missile._miAnimFrame = RandomIntBetween(1, 8);
-	missile.duration = 255 * (missile._mispllvl + 1);
+	// ed-3e: the hellfire value (255 per level) kept the wall alive for minutes. It uses the
+	// fire wall lifetime instead: 10 * (level + 1) * 16 ticks.
+	missile.duration = 160 * (missile._mispllvl + 1);
 	switch (missile.sourceType()) {
 	case MissileSource::Trap:
 		missile.var1 = missile.position.start.x;
