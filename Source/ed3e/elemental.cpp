@@ -377,11 +377,21 @@ bool SummonCompanion(SummonKind kind, const Player &caster, Point target)
 	SummonKind previousKind = SummonedKind;
 	SummonedKind = kind;
 	if (kind == SummonKind::BloodKnight) {
-		// ed-3e: the blood knight keeps the hit points AddMonster rolled from its monster data,
-		// which is exactly the blood knight of the current difficulty. It is a tank: one point of
-		// melee damage, its own resistances.
+		// ed-3e: the engine halves the hit points of every monster it spawns in single player
+		// (see InitMonster) and has no difficulty scaling of its own, so the blood knight gets
+		// its hit points for the current difficulty here. It is a tank: one point of melee damage
+		// and its own resistances.
+		int knightHitPoints = 200;
+		if (sgGameInitInfo.nDifficulty == DIFF_NIGHTMARE)
+			knightHitPoints = 350;
+		else if (sgGameInitInfo.nDifficulty == DIFF_HELL)
+			knightHitPoints = 500;
+		monster->maxHitPoints = Fixed26_6::fromInt(knightHitPoints);
+		monster->hitPoints = monster->maxHitPoints;
 		monster->minDamage = 64;
 		monster->maxDamage = 64;
+		LogInfo("ed3e: blood knight summoned with {} hit points (difficulty {})",
+		    knightHitPoints, static_cast<int>(sgGameInitInfo.nDifficulty));
 	} else {
 		int elementalHitPoints = 140;
 		if (sgGameInitInfo.nDifficulty == DIFF_NIGHTMARE)
