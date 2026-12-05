@@ -1544,7 +1544,7 @@ void AddWarp(Missile &missile, AddMissileParameter &parameter)
 	// ed-3e: the warp teleports to the stairs of the level, which the town does not have. The
 	// spell is marked as not allowed in town, but a scroll or staff could still reach this, and
 	// the trigger scan would abort the game there.
-	if (leveltype == DTYPE_TOWN) {
+	if (IsNoneOf(leveltype, DTYPE_CATHEDRAL, DTYPE_CATACOMBS, DTYPE_CAVES, DTYPE_HELL, DTYPE_NEST, DTYPE_CRYPT)) {
 		missile._miDelFlag = true;
 		return;
 	}
@@ -1864,6 +1864,13 @@ void UpdateVileMissPos(Missile &missile, Point dst)
 
 void AddPhasing(Missile &missile, AddMissileParameter &parameter)
 {
+	// ed-3e: this slot carries the warp spell now, so it teleports the caster to the stairs of
+	// the level instead of phasing a short distance. The hellfire Warp missile has no data row
+	// in this build (the missile table stops after the Diablo spells), so its id must not be
+	// used - the lookup would read past the table and call a garbage function pointer.
+	AddWarp(missile, parameter);
+	return;
+
 	missile.duration = 2;
 
 	const Player &player = Players[missile._misource];
