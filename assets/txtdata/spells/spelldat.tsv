@@ -22,7 +22,7 @@ Inferno	Inferno	CastFire	200	10	11	Fire,Targeted	3	2	20	InfernoControl	1	6	20	40
 Golem	Golem	CastFire	1800	110	100	Fire,Targeted	11	9	81	Golem	6	60	16	32
 Rage	Rage	CastHealing	0	0	15	Magic	-1	-1	0	Rage	1	1	0	0
 Teleport	Teleport	CastSkill	2000	125	35	Magic,Targeted,AllowedInTown	14	12	105	Teleport	3	15	16	32
-Apocalypse	Apocalypse	CastFire	3000	200	150	Fire	-1	15	149	Apocalypse	6	90	8	12
+Apocalypse	Apocalypse	CastFire	3000	200	150	Fire	-1	-1	149	Apocalypse	6	90	8	12
 Etherealize	Ring of Fire	CastFire	2800	170	60	Fire	12	10	85	Etherealize	2	40	20	40
 ItemRepair	Item Repair	CastSkill	0	0	0	Magic,AllowedInTown	-1	-1	255	ItemRepair	0	0	40	80
 StaffRecharge	Staff Recharge	CastSkill	0	0	0	Magic,AllowedInTown	-1	-1	255	StaffRecharge	0	0	40	80
@@ -35,3 +35,7 @@ Telekinesis	Telekinesis	CastFire	250	20	15	Magic	2	2	33	Telekinesis	2	8	20	40
 HealOther	Heal Other	CastHealing	100	5	5	Magic,AllowedInTown	1	1	17	HealOther	3	1	20	40
 BloodStar	Blood Star	CastFire	2750	180	80	Magic	14	13	70	BloodStar	1	14	20	60
 BoneSpirit	Bone Spirit	CastFire	1150	80	48	Magic	9	7	34	BoneSpirit	1	12	20	60
+Mana	Mana	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+Magi	Magi	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+Jester	Jester	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+LightningWall	Lightning Wall	CastLightning	2400	150	50	Lightning	11	9	80	ChainBall	2	30	16	32

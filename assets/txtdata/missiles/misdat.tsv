@@ -15,7 +15,7 @@ FlashTop	AddFlashTop	ProcessFlashTop			FlashTop	Magic
 ManaShield	AddManaShield		SpellManaShield		ManaShield	Magic,Invisible	
 FlameWave	AddFlameWave	ProcessFlameWave			FireWall	Fire	Unblockable
 ChainLightning	AddChainLightning	ProcessChainLightning	SpellLightning	SpellLightningHit	Lightning	Lightning	
-ChainBall					Lightning	Lightning	
+ChainBall	AddLightningWall	ProcessLightningWall	SpellLightning	SpellLightningHit	Lightning	Lightning	
 BloodHit			SpellBloodStar	SpellBloodStarHit	BloodHit	Physical	
 BoneHit					BoneHit	Physical	
 MetalHit					MetalHit	Physical	

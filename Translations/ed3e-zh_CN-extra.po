@@ -843,6 +843,10 @@ msgid "Elemental"
 msgstr "召唤熔岩魔"
 
 msgctxt "spell"
+msgid "Lightning Wall"
+msgstr "闪电墙"
+
+msgctxt "spell"
 msgid "Ring of Fire"
 msgstr "火环"
 

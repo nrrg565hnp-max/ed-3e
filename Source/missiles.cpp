@@ -1654,6 +1654,10 @@ void AddLightningWall(Missile &missile, AddMissileParameter &parameter)
 		const Player &player = *missile.sourcePlayer();
 		missile.var1 = player.position.tile.x;
 		missile.var2 = player.position.tile.y;
+		// ed-3e: the wall hits for this much whenever a monster walks into it. The process
+		// function passes the damage with the "already shifted" flag, so it has to be fixed point.
+		const int wallDamage = ScaleSpellEffect((2 * player.getCharacterLevel()) + 8, missile._mispllvl);
+		missile._midam = wallDamage * 64;
 	} break;
 	case MissileSource::Monster:
 		assert(missile.sourceType() != MissileSource::Monster);
