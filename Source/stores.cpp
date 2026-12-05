@@ -816,16 +816,11 @@ void WitchBookLevel(Item &bookItem)
 {
 	if (bookItem._iMiscId != IMISC_BOOK)
 		return;
-	bookItem._iMinMag = GetSpellData(bookItem._iSpell).minInt;
-	uint8_t spellLevel = MyPlayer->_pSplLvl[static_cast<int8_t>(bookItem._iSpell)];
-	while (spellLevel > 0) {
-		bookItem._iMinMag += 20 * bookItem._iMinMag / 100;
-		spellLevel--;
-		if (bookItem._iMinMag + 20 * bookItem._iMinMag / 100 > 32767) {
-			bookItem._iMinMag = 32767;
-			spellLevel = 0;
-		}
-	}
+	// ed-3e: same scale as the inventory copy: the base intelligence for a fresh spell, 255 for
+	// the last learnable level.
+	const int baseIntelligence = GetSpellData(bookItem._iSpell).minInt;
+	const int learnedLevel = MyPlayer->_pSplLvl[static_cast<int8_t>(bookItem._iSpell)];
+	bookItem._iMinMag = static_cast<int16_t>(baseIntelligence + (255 - baseIntelligence) * learnedLevel / MaxSpellLevel);
 }
 
 void StartWitchBuy()

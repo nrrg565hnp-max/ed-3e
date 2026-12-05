@@ -4893,14 +4893,12 @@ void Item::setNewAnimation(bool showAnimation)
 void Item::updateRequiredStatsCacheForPlayer(const Player &player)
 {
 	if (_itype == ItemType::Misc && _iMiscId == IMISC_BOOK) {
-		// ed-3e: the requirement follows the formula for every learned level. The old code
-		// stopped at 255, which made high level books ask for an impossible amount of magic
-		// even for spells whose formula stays well below that.
-		_iMinMag = GetSpellData(_iSpell).minInt;
-		int16_t requirement = _iMinMag;
-		for (int level = player._pSplLvl[static_cast<int8_t>(_iSpell)]; level > 0; level--)
-			requirement += 20 * requirement / 100;
-		_iMinMag = std::min<int16_t>(requirement, std::numeric_limits<int16_t>::max());
+		// ed-3e: every level of a spell costs more magic to learn, scaled per spell so that the
+		// last level (15) needs 255 and a fresh spell needs its own base intelligence:
+		//   level 0 -> minIntelligence, level 15 -> 255, linear in between.
+		const int baseIntelligence = GetSpellData(_iSpell).minInt;
+		const int learnedLevel = player._pSplLvl[static_cast<int8_t>(_iSpell)];
+		_iMinMag = static_cast<int16_t>(baseIntelligence + (255 - baseIntelligence) * learnedLevel / MaxSpellLevel);
 	}
 	_iStatFlag = player.CanUseItem(*this);
 }
