@@ -4,6 +4,7 @@
  * ed-3e gem drops, see gemdrop.hpp for the design table.
  */
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/progress.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -113,7 +114,7 @@ void Ed3eTryDropGem(Monster &monster, Point position, bool sendmsg)
 	if ((monster.data().treasure & T_NODROP) != 0)
 		return;
 
-	const _difficulty difficulty = sgGameInitInfo.nDifficulty;
+	const _difficulty difficulty = static_cast<_difficulty>(Ed3eActiveDifficulty);
 	const int chance = Ed3eGemDropChanceBasisPoints(monster, difficulty);
 	if (chance <= 0)
 		return;

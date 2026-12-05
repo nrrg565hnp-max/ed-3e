@@ -169,6 +169,11 @@ bool mainmenu_select_hero_dialog(GameData *gameData)
 		Ed3eActiveDifficulty = difficulty;
 		Ed3eDifficultyLocked = true;
 		nDifficulty = static_cast<_difficulty>(difficulty);
+		// ed-3e: store it in the save's game data too. The vanilla hero dialog used to write
+		// it, but the difficulty is picked in its own dialog now, and without this the game
+		// always loaded as normal difficulty (monster levels, drops and titles included).
+		if (gameData != nullptr)
+			gameData->nDifficulty = static_cast<_difficulty>(difficulty);
 	}
 
 	if (pSaveNumberFromOptions != nullptr)

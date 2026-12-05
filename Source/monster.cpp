@@ -38,6 +38,7 @@
 #include "dead.h"
 #include "diablo.h"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/progress.hpp"
 #include "ed3e/titles.hpp"
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary.hpp"
@@ -936,7 +937,7 @@ void DiabloDeath(Monster &diablo, bool sendmsg)
 	diablo.position.temp.y = (int)((diablo.var3 - (diablo.position.tile.x << 16)) / (float)dist);
 	if (!gbIsMultiplayer) {
 		Player &myPlayer = *MyPlayer;
-		myPlayer.pDiabloKillLevel = std::max(myPlayer.pDiabloKillLevel, static_cast<uint8_t>(sgGameInitInfo.nDifficulty + 1));
+		myPlayer.pDiabloKillLevel = std::max(myPlayer.pDiabloKillLevel, static_cast<uint8_t>(Ed3eActiveDifficulty + 1));
 		// ed-3e: the new title (if any) is shown right away.
 		Ed3eAnnounceTitle(myPlayer);
 	}
@@ -4235,7 +4236,7 @@ void PrepDoEnding()
 
 	Player &myPlayer = *MyPlayer;
 
-	myPlayer.pDiabloKillLevel = std::max(myPlayer.pDiabloKillLevel, static_cast<uint8_t>(sgGameInitInfo.nDifficulty + 1));
+	myPlayer.pDiabloKillLevel = std::max(myPlayer.pDiabloKillLevel, static_cast<uint8_t>(Ed3eActiveDifficulty + 1));
 
 	for (Player &player : Players) {
 		player._pmode = PM_QUIT;
