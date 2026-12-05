@@ -166,9 +166,9 @@ void ConsumeSpell(Player &player, SpellID sn)
 		RedrawComponent(PanelDrawComponent::Mana);
 		break;
 	}
-	if (sn == SpellID::BloodStar) {
-		ApplyPlrDamage(DamageType::Physical, player, Fixed26_6::fromInt(5));
-	}
+	// ed-3e: the blood star used to cost five life on top of its mana. That life cost is folded
+	// into the mana cost of the spell (see the spell table), so casting it can no longer hurt or
+	// kill the caster.
 	if (sn == SpellID::BoneSpirit) {
 		ApplyPlrDamage(DamageType::Physical, player, Fixed26_6::fromInt(6));
 	}
