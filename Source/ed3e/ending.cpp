@@ -56,6 +56,12 @@ bool IsEd3eEndingCountdownActive()
 	return CountdownActive;
 }
 
+void Ed3eResetEndingCountdown()
+{
+	CountdownActive = false;
+	CountdownElapsedMs = 0;
+}
+
 void Ed3eStartEndingCountdown()
 {
 	if (CountdownActive || gbIsSpawn)
@@ -83,7 +89,7 @@ void Ed3eStartEndingCountdown()
 
 void Ed3eEndingCountdownTick()
 {
-	if (!CountdownActive)
+	if (!CountdownActive || !gbRunGame)
 		return;
 
 	const Uint32 now = SDL_GetTicks();
