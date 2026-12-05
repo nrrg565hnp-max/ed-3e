@@ -257,7 +257,11 @@ struct Item {
 	int _iVAdd2 = 0;
 	int _iVMult2 = 0;
 	int8_t _iMinStr = 0;
-	uint8_t _iMinMag = 0;
+	/**
+	 * ed-3e: 16 bit, the book requirement grows by 20% per learned spell level and no longer
+	 * stops at 255.
+	 */
+	int16_t _iMinMag = 0;
 	int8_t _iMinDex = 0;
 	bool _iStatFlag = false;
 	ItemSpecialEffectHf _iDamAcFlags = ItemSpecialEffectHf::None;

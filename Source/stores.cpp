@@ -821,8 +821,8 @@ void WitchBookLevel(Item &bookItem)
 	while (spellLevel > 0) {
 		bookItem._iMinMag += 20 * bookItem._iMinMag / 100;
 		spellLevel--;
-		if (bookItem._iMinMag + 20 * bookItem._iMinMag / 100 > 255) {
-			bookItem._iMinMag = 255;
+		if (bookItem._iMinMag + 20 * bookItem._iMinMag / 100 > 32767) {
+			bookItem._iMinMag = 32767;
 			spellLevel = 0;
 		}
 	}
