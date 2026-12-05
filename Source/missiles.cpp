@@ -318,7 +318,10 @@ bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam,
 
 	int dam;
 	if (t == MissileID::BoneSpirit) {
-		dam = (monster.hitPoints / 3).whole();
+		// ed-3e: a third of the *current* life converges to nothing. A monster that survived the
+		// early hits ended up with two or three hit points and then took zero damage for ever,
+		// which looked exactly like "the bone spirit deals no damage". One point is the floor.
+		dam = std::max(1, (monster.hitPoints / 3).whole());
 		if (Ed3eTestBuild) {
 			static int logged = 0;
 			if (logged < 20) {
