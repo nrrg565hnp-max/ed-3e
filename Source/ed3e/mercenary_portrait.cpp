@@ -23,6 +23,7 @@
 #include "cursor.h"
 #include "diablo.h"
 #include "diablo_msg.hpp"
+#include "ed3e/elemental.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_panel.hpp"
@@ -182,8 +183,10 @@ Rectangle GetMercenaryPortraitRect()
 
 void DrawMercenaryPortrait(const Surface &out)
 {
-	// ed-3e: the revived monster's portrait is drawn together with the mercenary one.
+	// ed-3e: the companion portraits are drawn together with the mercenary one. Revive and
+	// elemental share the slot, so at most one of them is visible.
 	Ed3eDrawRevivePortrait(out);
+	Ed3eDrawElementalPortrait(out);
 	if (!IsMercenaryPortraitVisible() || !PortraitFrame.has_value())
 		return;
 

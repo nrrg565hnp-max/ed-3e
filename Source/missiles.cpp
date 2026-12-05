@@ -2455,6 +2455,8 @@ void AddGolem(Missile &missile, AddMissileParameter &parameter)
 
 	const int playerId = missile._misource;
 	Player &player = Players[playerId];
+	// ed-3e: the golem takes the single companion slot too.
+	Ed3eClearOtherMinions();
 	Monster *golem = FindGolemForPlayer(player);
 
 	// Is Golem alive?

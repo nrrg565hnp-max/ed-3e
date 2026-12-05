@@ -6,6 +6,7 @@ namespace devilution {
 
 struct Monster;
 struct Player;
+struct Surface;
 
 /**
  * @brief Summons the elemental companion for the caster (ed-3e).
@@ -19,6 +20,17 @@ struct Player;
  * @return false when no room or no monster graphics could be found (the spell then fizzles).
  */
 bool Ed3eSummonElemental(const Player &caster);
+
+/**
+ * @brief Removes every other player minion (revive, golem, older elemental).
+ *
+ * The revive, the golem and the elemental share one companion slot: whatever is summoned last
+ * wins and the previous companion disappears without a corpse.
+ */
+void Ed3eClearOtherMinions();
+
+/** @brief Draws the elemental portrait (picture and health bar) under the mercenary one. */
+void Ed3eDrawElementalPortrait(const Surface &out);
 
 /** @brief The living elemental of the local player, or nullptr. */
 Monster *Ed3eGetElemental();

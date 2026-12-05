@@ -7,6 +7,7 @@
 
 #include <algorithm>
 
+#include "ed3e/elemental.hpp"
 #include "engine/palette.h"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/primitive_render.hpp"
@@ -163,7 +164,8 @@ bool Ed3eReviveCorpseAt(Point tile)
 		return false;
 	const auto monsterType = static_cast<_monster_id>(storedType - 1);
 
-	// Only one revive at a time: the previous one is removed first.
+	// Only one companion at a time: the elemental and the golem are removed as well.
+	Ed3eClearOtherMinions();
 	RemoveRevivedMonster();
 
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(monsterType, PLACE_SPECIAL);
@@ -277,6 +279,14 @@ void Ed3eTickRevivedMonster()
 		if (Walk(*monster, next))
 			return;
 	}
+}
+
+void Ed3eForgetRevive()
+{
+	RemoveRevivedMonster();
+	ReviveOwed = false;
+	RevivedHitPoints = 0;
+	RevivedLevel = -1;
 }
 
 void Ed3eOnLevelChanged()

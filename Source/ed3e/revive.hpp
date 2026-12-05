@@ -45,6 +45,13 @@ Monster *Ed3eGetRevivedMonster();
  */
 void Ed3eOnLevelChanged();
 
+/**
+ * @brief Removes the revive and forgets it, without clearing the corpse knowledge.
+ *
+ * Used when another minion takes the single companion slot.
+ */
+void Ed3eForgetRevive();
+
 /** @brief The revived monster died (no corpse): the revive is gone for good. */
 void Ed3eOnReviveDied();
 

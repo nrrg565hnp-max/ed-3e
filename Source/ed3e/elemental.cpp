@@ -9,9 +9,17 @@
 #include <cmath>
 
 #include "engine/displacement.hpp"
+#include "engine/palette.h"
+#include "engine/render/clx_render.hpp"
+#include "engine/render/primitive_render.hpp"
+#include "ed3e/revive.hpp"
+#include "gmenu.h"
+#include "minitext.h"
+#include "spells.h"
 #include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
+#include "missiles.h"
 #include "monster.h"
 #include "player.h"
 #include "tables/monstdat.h"
@@ -31,6 +39,14 @@ int ElementalOwner = -1;
 
 /** Level the elemental lives on, -1 when it does not exist. */
 int ElementalLevel = -1;
+
+/** @brief Spell scaling used by the missile code (12.5% per spell level). */
+int ScaleSpellPower(int base, int spellLevel)
+{
+	for (int i = 0; i < spellLevel; i++)
+		base += base / 8;
+	return base;
+}
 
 /** @brief The 4 way direction from one tile toward another. */
 Direction NeighbourDirectionToward(Point from, Point to)
@@ -64,6 +80,27 @@ void RemoveElemental()
 	monster->isInvalid = true;
 	M_UpdateRelations(*monster);
 }
+
+} // namespace
+
+void Ed3eClearOtherMinions()
+{
+	// One companion at a time: every other player minion (revive, golem) is removed first.
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+		Monster &monster = Monsters[ActiveMonsters[i]];
+		if (monster.isInvalid || !monster.isPlayerMinion())
+			continue;
+		if (Ed3eGetElemental() == &monster)
+			continue;
+		dMonster[monster.position.tile.x][monster.position.tile.y] = 0;
+		MarkWalkabilityChanged();
+		monster.isInvalid = true;
+		M_UpdateRelations(monster);
+	}
+	Ed3eForgetRevive();
+}
+
+namespace {
 
 /** @brief True when a monster may be put on this tile. */
 bool SummonTileIsFree(Point position)
@@ -129,7 +166,8 @@ bool Ed3eSummonElemental(const Player &caster)
 	if (!FindSummonTile(caster.position.tile, spawn))
 		return false;
 
-	// Only one elemental at a time: the previous one is removed first.
+	// Only one companion at a time: the revive, the golem and an older elemental all go.
+	Ed3eClearOtherMinions();
 	RemoveElemental();
 
 	if (LevelMonsterTypeCount >= MaxLvlMTypes)
@@ -146,6 +184,13 @@ bool Ed3eSummonElemental(const Player &caster)
 	// The golem flag turns it into a player minion: monsters attack it, the player and the
 	// mercenary leave it alone, and it picks monsters as its own enemies.
 	monster->flags |= MFLAG_GOLEM;
+	// Its fireball is cast as the elemental spell level the summoner has: the monster path reads
+	// min/max damage as fixed point, so the intended hit is scaled by 64 here.
+	const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
+	const int fireballBase = (2 * caster.getCharacterLevel()) + 22;
+	const int fireballDamage = std::max(1, ScaleSpellPower(fireballBase, spellLevel));
+	monster->minDamage = fireballDamage * 64;
+	monster->maxDamage = fireballDamage * 64;
 	ElementalIndex = static_cast<int>(monster->getId());
 	ElementalOwner = static_cast<int>(caster.getId());
 	ElementalLevel = caster.plrlevel;
@@ -219,6 +264,46 @@ void Ed3eTickElemental()
 		next = Right(next);
 		if (Walk(*monster, next))
 			return;
+	}
+}
+
+void Ed3eDrawElementalPortrait(const Surface &out)
+{
+	// Same rules as the revive portrait: part of the game view only.
+	if (gmenu_is_active() || qtextflag)
+		return;
+
+	const Monster *monster = Ed3eGetElemental();
+	if (monster == nullptr)
+		return;
+
+	constexpr int PortraitSize = 32;
+	constexpr int HealthBarHeight = 4;
+	// The revive portrait sits at the same spot, and only one companion exists at a time.
+	constexpr int MercenaryPortraitTop = 56;
+	constexpr int MercenaryPortraitHeight = 7 + 48;
+	constexpr int Gap = 8;
+	const Point position { 8, MercenaryPortraitTop + MercenaryPortraitHeight + Gap };
+
+	FillRect(out, position.x, position.y, PortraitSize, HealthBarHeight, PAL8_BLUE + 3);
+	const int maxHitPoints = std::max(1, monster->maxHitPoints.whole());
+	const int hitPoints = std::max(0, monster->hitPoints.whole());
+	const int barWidth = std::max(0, std::min(PortraitSize, (hitPoints * PortraitSize + maxHitPoints / 2) / maxHitPoints));
+	if (barWidth > 0)
+		FillRect(out, position.x, position.y, barWidth, HealthBarHeight, PAL8_RED + 4);
+
+	const Point picturePosition { position.x, position.y + HealthBarHeight };
+	FillRect(out, picturePosition.x, picturePosition.y, PortraitSize, PortraitSize, 0);
+
+	const CMonster &monsterTypeData = LevelMonsterTypes[monster->levelType];
+	const AnimStruct &standAnim = monsterTypeData.anims[static_cast<size_t>(MonsterGraphic::Stand)];
+	if (standAnim.sprites.has_value()) {
+		const ClxSprite frame = standAnim.sprites->isSheet() ? standAnim.sprites->sheet()[0][0] : standAnim.sprites->list()[0];
+		const Point pictureCenter {
+			picturePosition.x + (PortraitSize - static_cast<int>(frame.width())) / 2,
+			picturePosition.y + (PortraitSize - static_cast<int>(frame.height())) / 2,
+		};
+		RenderClxSprite(out, frame, pictureCenter);
 	}
 }
 
