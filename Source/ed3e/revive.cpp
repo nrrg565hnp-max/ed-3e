@@ -112,6 +112,7 @@ void RemoveRevivedMonster()
 	dMonster[monster->position.tile.x][monster->position.tile.y] = 0;
 	MarkWalkabilityChanged();
 	monster->isInvalid = true;
+	monster->animInfo.sprites = std::nullopt;
 	M_UpdateRelations(*monster);
 }
 

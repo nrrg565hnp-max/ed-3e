@@ -168,6 +168,10 @@ void RemoveElemental()
 	dMonster[monster->position.tile.x][monster->position.tile.y] = 0;
 	MarkWalkabilityChanged();
 	monster->isInvalid = true;
+	// A removed minion can still be drawn for a frame (or recycled by DeleteMonsterList), and
+	// its animation points into monster graphics that may already be gone. Dropping the sprite
+	// makes the renderer skip it instead of dereferencing freed data.
+	monster->animInfo.sprites = std::nullopt;
 	M_UpdateRelations(*monster);
 }
 
@@ -180,13 +184,14 @@ void Ed3eClearOtherMinions()
 		Monster &monster = Monsters[ActiveMonsters[i]];
 		if (monster.isInvalid || !monster.isPlayerMinion())
 			continue;
-		if (Ed3eGetElemental() == &monster)
-			continue;
 		dMonster[monster.position.tile.x][monster.position.tile.y] = 0;
 		MarkWalkabilityChanged();
 		monster.isInvalid = true;
+		monster.animInfo.sprites = std::nullopt;
 		M_UpdateRelations(monster);
 	}
+	ElementalIndex = -1;
+	ElementalLevel = -1;
 	Ed3eForgetRevive();
 }
 
@@ -304,6 +309,14 @@ bool Ed3eSummonElemental(const Player &caster)
 	// Its fireball is cast as the elemental spell level the summoner has: the monster path reads
 	// min/max damage as fixed point, so the intended hit is scaled by 64 here.
 	LogInfo("ed3e: elemental ready");
+	int elementalHitPoints = 140;
+	if (sgGameInitInfo.nDifficulty == DIFF_NIGHTMARE)
+		elementalHitPoints = 280;
+	else if (sgGameInitInfo.nDifficulty == DIFF_HELL)
+		elementalHitPoints = 420;
+	monster->maxHitPoints = Fixed26_6::fromInt(elementalHitPoints);
+	monster->hitPoints = monster->maxHitPoints;
+
 	const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
 	const int fireballBase = (2 * caster.getCharacterLevel()) + 22;
 	const int fireballDamage = std::max(1, ScaleSpellPower(fireballBase, spellLevel));
