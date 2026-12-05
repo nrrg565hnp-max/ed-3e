@@ -7,7 +7,6 @@
 #include "engine/load_clx.hpp"
 #include "engine/palette.h"
 #include "engine/render/clx_render.hpp"
-#include "ed3e/spell_icon.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "game_mode.hpp"
 
@@ -138,9 +137,6 @@ uint8_t GetSpellIconFrame(SpellID spell)
 
 void DrawLargeSpellIcon(const Surface &out, Point position, SpellID spell)
 {
-	// ed-3e: the warp spell carries its own artwork, see ed3e/spell_icon.cpp.
-	if (Ed3eDrawSpellIconOverride(out, position, spell, true))
-		return;
 #ifdef UNPACKED_MPQS
 	ClxDrawTRN(out, position, (*LargeSpellIconsBackground)[0], SplTransTbl);
 #endif
@@ -149,9 +145,6 @@ void DrawLargeSpellIcon(const Surface &out, Point position, SpellID spell)
 
 void DrawSmallSpellIcon(const Surface &out, Point position, SpellID spell)
 {
-	// ed-3e: the warp spell carries its own artwork, see ed3e/spell_icon.cpp.
-	if (Ed3eDrawSpellIconOverride(out, position, spell, false))
-		return;
 #ifdef UNPACKED_MPQS
 	ClxDrawTRN(out, position, (*SmallSpellIconsBackground)[0], SplTransTbl);
 #endif
