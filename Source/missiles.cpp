@@ -2502,6 +2502,12 @@ void AddGolem(Missile &missile, AddMissileParameter &parameter)
 {
 	missile._miDelFlag = true;
 
+	// ed-3e: the golem spell summons a blood knight now (a melee tank), see ed3e/elemental.cpp.
+	if (missile.sourceType() == MissileSource::Player && !missile.IsTrap()) {
+		Ed3eSummonBloodKnight(*missile.sourcePlayer(), parameter.dst);
+		return;
+	}
+
 	const int playerId = missile._misource;
 	Player &player = Players[playerId];
 	// ed-3e: the golem takes the single companion slot too.

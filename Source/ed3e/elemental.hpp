@@ -22,6 +22,18 @@ struct Surface;
 bool Ed3eSummonElemental(const Player &caster, Point target);
 
 /**
+ * @brief Summons the blood knight companion for the caster (ed-3e).
+ *
+ * The golem spell raises a blood knight instead of a golem: a melee tank with the blood knight's
+ * own hit points for the current difficulty and its own resistances, but only one point of melee
+ * damage. It uses the same companion slot as the elemental and the revive, lives on one level
+ * only, leaves no corpse and disappears when its owner leaves the level.
+ *
+ * @return false when no room or no monster graphics could be found (the spell then fizzles).
+ */
+bool Ed3eSummonBloodKnight(const Player &caster, Point target);
+
+/**
  * @brief Removes every other player minion (revive, golem, older elemental).
  *
  * The revive, the golem and the elemental share one companion slot: whatever is summoned last

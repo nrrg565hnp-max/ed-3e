@@ -32,6 +32,29 @@ namespace {
 /** @brief The monster type the elemental is built from (the unused Hellfire fireman graphics). */
 constexpr _monster_id ElementalMonsterType = MT_INCIN;
 
+/** @brief The monster type the blood knight companion is built from. */
+constexpr _monster_id BloodKnightMonsterType = MT_RBLACK;
+
+/** @brief Which of the two companions the tracked slot currently holds. */
+enum class SummonKind {
+	Elemental,
+	BloodKnight,
+};
+
+SummonKind SummonedKind = SummonKind::Elemental;
+
+/** @brief The monster type the tracked companion was built from. */
+_monster_id SummonedMonsterType()
+{
+	return SummonedKind == SummonKind::BloodKnight ? BloodKnightMonsterType : ElementalMonsterType;
+}
+
+/** @brief True when the monster is one of the summons this module can create. */
+bool IsSummonType(_monster_id type)
+{
+	return type == ElementalMonsterType || type == BloodKnightMonsterType;
+}
+
 /** Index of the elemental in the Monsters array, -1 when there is none. */
 int ElementalIndex = -1;
 
@@ -284,7 +307,9 @@ void Ed3eClearElementalState()
 	ElementalUnavailable = false;
 }
 
-bool Ed3eSummonElemental(const Player &caster, Point target)
+namespace {
+
+bool SummonCompanion(SummonKind kind, const Player &caster, Point target)
 {
 	// The town has no monster type table and no monster graphics, so nothing can be raised there.
 	if (leveltype == DTYPE_TOWN)
@@ -310,7 +335,8 @@ bool Ed3eSummonElemental(const Player &caster, Point target)
 	if (LevelMonsterTypeCount >= MaxLvlMTypes)
 		return false;
 	LogInfo("ed3e: elemental adding monster type");
-	const std::expected<size_t, std::string> typeIndex = AddMonsterType(ElementalMonsterType, PLACE_SPECIAL);
+	const _monster_id monsterType = kind == SummonKind::BloodKnight ? BloodKnightMonsterType : ElementalMonsterType;
+	const std::expected<size_t, std::string> typeIndex = AddMonsterType(monsterType, PLACE_SPECIAL);
 	if (!typeIndex.has_value()) {
 		LogError("ed3e: cannot summon the elemental: {}", typeIndex.error());
 		return false;
@@ -327,7 +353,9 @@ bool Ed3eSummonElemental(const Player &caster, Point target)
 		}
 	}
 	LogInfo("ed3e: elemental used type index {}", *typeIndex);
-	TintElementalGraphics(levelType);
+	if (kind == SummonKind::Elemental) {
+		TintElementalGraphics(levelType);
+	}
 
 	LogInfo("ed3e: elemental spawning the monster");
 	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
@@ -346,24 +374,47 @@ bool Ed3eSummonElemental(const Player &caster, Point target)
 	// Its fireball is cast as the elemental spell level the summoner has: the monster path reads
 	// min/max damage as fixed point, so the intended hit is scaled by 64 here.
 	LogInfo("ed3e: elemental ready");
-	int elementalHitPoints = 140;
-	if (sgGameInitInfo.nDifficulty == DIFF_NIGHTMARE)
-		elementalHitPoints = 280;
-	else if (sgGameInitInfo.nDifficulty == DIFF_HELL)
-		elementalHitPoints = 420;
-	monster->maxHitPoints = Fixed26_6::fromInt(elementalHitPoints);
-	monster->hitPoints = monster->maxHitPoints;
+	SummonKind previousKind = SummonedKind;
+	SummonedKind = kind;
+	if (kind == SummonKind::BloodKnight) {
+		// ed-3e: the blood knight keeps the hit points AddMonster rolled from its monster data,
+		// which is exactly the blood knight of the current difficulty. It is a tank: one point of
+		// melee damage, its own resistances.
+		monster->minDamage = 64;
+		monster->maxDamage = 64;
+	} else {
+		int elementalHitPoints = 140;
+		if (sgGameInitInfo.nDifficulty == DIFF_NIGHTMARE)
+			elementalHitPoints = 280;
+		else if (sgGameInitInfo.nDifficulty == DIFF_HELL)
+			elementalHitPoints = 420;
+		monster->maxHitPoints = Fixed26_6::fromInt(elementalHitPoints);
+		monster->hitPoints = monster->maxHitPoints;
 
-	const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
-	const int fireballBase = (2 * caster.getCharacterLevel()) + 22;
-	const int fireballDamage = std::max(1, ScaleSpellPower(fireballBase, spellLevel));
-	monster->minDamage = fireballDamage * 64;
-	monster->maxDamage = fireballDamage * 64;
+		const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
+		const int fireballBase = (2 * caster.getCharacterLevel()) + 22;
+		const int fireballDamage = std::max(1, ScaleSpellPower(fireballBase, spellLevel));
+		monster->minDamage = fireballDamage * 64;
+		monster->maxDamage = fireballDamage * 64;
+	}
+	(void)previousKind;
 	ElementalIndex = static_cast<int>(monster->getId());
 	ElementalOwner = static_cast<int>(caster.getId());
 	ElementalLevel = caster.plrlevel;
 	LogDebug("ed3e: elemental summoned at {}:{} (owner {})", spawn.x, spawn.y, ElementalOwner);
 	return true;
+}
+
+} // namespace
+
+bool Ed3eSummonElemental(const Player &caster, Point target)
+{
+	return SummonCompanion(SummonKind::Elemental, caster, target);
+}
+
+bool Ed3eSummonBloodKnight(const Player &caster, Point target)
+{
+	return SummonCompanion(SummonKind::BloodKnight, caster, target);
 }
 
 void Ed3eElementalOnLevelChanged()
@@ -390,7 +441,7 @@ void Ed3eCheckElementalLevel()
 		Monster &orphan = Monsters[ActiveMonsters[i]];
 		if (orphan.isInvalid || orphan.hitPoints <= 0)
 			continue;
-		if (orphan.type().type != ElementalMonsterType)
+		if (!IsSummonType(orphan.type().type))
 			continue;
 		if (Ed3eGetElemental() == &orphan)
 			continue;
