@@ -60,8 +60,8 @@ bool ElementalUnavailable = false;
  */
 void TintElementalGraphics(CMonster &monsterType)
 {
-	if (monsterType.animData == nullptr)
-		return;
+	// ed-3e: disabled while the summon crash is being tracked down.
+	return;
 	static const void *TintedAnimData = nullptr;
 	if (TintedAnimData == monsterType.animData.get())
 		return;
@@ -256,6 +256,7 @@ bool Ed3eSummonElemental(const Player &caster)
 	if (ElementalUnavailable)
 		return false;
 
+	LogInfo("ed3e: elemental summon start");
 	Point spawn;
 	if (!FindSummonTile(caster.position.tile, spawn))
 		return false;
@@ -266,6 +267,7 @@ bool Ed3eSummonElemental(const Player &caster)
 
 	if (LevelMonsterTypeCount >= MaxLvlMTypes)
 		return false;
+	LogInfo("ed3e: elemental adding monster type");
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(ElementalMonsterType, PLACE_SPECIAL);
 	if (!typeIndex.has_value()) {
 		LogError("ed3e: cannot summon the elemental: {}", typeIndex.error());
@@ -282,9 +284,12 @@ bool Ed3eSummonElemental(const Player &caster)
 			return false;
 		}
 	}
+	LogInfo("ed3e: elemental used type index {}", *typeIndex);
 	TintElementalGraphics(levelType);
 
+	LogInfo("ed3e: elemental spawning the monster");
 	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
+	LogInfo("ed3e: elemental spawned");
 	if (monster == nullptr) {
 		ElementalUnavailable = true;
 		LogError("ed3e: the elemental monster type cannot be prepared, summoning is disabled");
@@ -294,14 +299,11 @@ bool Ed3eSummonElemental(const Player &caster)
 	// The golem flag turns it into a player minion: monsters attack it, the player and the
 	// mercenary leave it alone, and it picks monsters as its own enemies.
 	monster->flags |= MFLAG_GOLEM;
-	// It borrows the golem sprites, and the golem has no stand animation: without this the
-	// creature keeps an empty animation (nothing to draw) and the renderer crashes.
-	monster->changeAnimationData(MonsterGraphic::Special, Direction::South);
-	monster->mode = MonsterMode::SpecialStand;
-	monster->position.future = monster->position.tile;
-	monster->position.old = monster->position.tile;
+	// The magma demon sprite set is complete (stand, walk, attack, hit, death), so the animation
+	// AddMonster installed stays valid; it starts out in the stand animation.
 	// Its fireball is cast as the elemental spell level the summoner has: the monster path reads
 	// min/max damage as fixed point, so the intended hit is scaled by 64 here.
+	LogInfo("ed3e: elemental ready");
 	const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
 	const int fireballBase = (2 * caster.getCharacterLevel()) + 22;
 	const int fireballDamage = std::max(1, ScaleSpellPower(fireballBase, spellLevel));
@@ -312,6 +314,15 @@ bool Ed3eSummonElemental(const Player &caster)
 	ElementalLevel = caster.plrlevel;
 	LogDebug("ed3e: elemental summoned at {}:{} (owner {})", spawn.x, spawn.y, ElementalOwner);
 	return true;
+}
+
+void Ed3eElementalOnLevelChanged()
+{
+	RemoveElemental();
+	ElementalIndex = -1;
+	ElementalOwner = -1;
+	ElementalLevel = -1;
+	LogInfo("ed3e: elemental removed with the level");
 }
 
 void Ed3eOnElementalDied()
@@ -335,6 +346,11 @@ void Ed3eCheckElementalLevel()
 
 void Ed3eTickElemental()
 {
+	static bool logged = false;
+	if (!logged) {
+		LogInfo("ed3e: elemental first tick");
+		logged = true;
+	}
 	Monster *monster = Ed3eGetElemental();
 	if (monster == nullptr)
 		return;

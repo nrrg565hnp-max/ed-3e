@@ -41,6 +41,15 @@ bool Ed3eHasElemental();
 /** @brief Forgets the elemental, e.g. when a new game starts. */
 void Ed3eClearElementalState();
 
+/**
+ * @brief Removes the elemental when the level is replaced.
+ *
+ * A minion survives DeleteMonsterList (the golem flag keeps it), and its animation points into
+ * the monster graphics of the level it was summoned on. After a level change those are gone, so
+ * the creature has to be removed before the new level is initialised or drawing it crashes.
+ */
+void Ed3eElementalOnLevelChanged();
+
 /** @brief Ends the elemental once the player left its level. Called every frame. */
 void Ed3eCheckElementalLevel();
 

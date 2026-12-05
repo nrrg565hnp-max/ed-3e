@@ -2,6 +2,11 @@ include(Definitions)
 include(functions/devilutionx_library)
 include(functions/genex)
 
+# ed-3e: write a link map so crash offsets from the log can be resolved to functions.
+if(MSVC)
+  add_link_options(/MAP)
+endif()
+
 set(libdevilutionx_SRCS
   appfat.cpp
   automap.cpp

@@ -677,7 +677,7 @@ void NewMonsterAnim(Monster &monster, MonsterGraphic graphic, Direction md, Anim
  */
 bool UsesGolemSprites(const Monster &monster)
 {
-	return IsAnyOf(monster.type().type, MT_GOLEM, MT_INCIN);
+	return monster.type().type == MT_GOLEM;
 }
 
 void StartMonsterGotHit(Monster &monster)
@@ -3540,8 +3540,10 @@ std::expected<void, std::string> PrepareUniqueMonst(Monster &monster, UniqueMons
 
 void InitLevelMonsters()
 {
-	// ed-3e: the revived monster belongs to the level that is being replaced.
+	// ed-3e: the revived monster and the summoned elemental belong to the level that is being
+	// replaced, and their animations point into the graphics of that level.
 	Ed3eOnLevelChanged();
+	Ed3eElementalOnLevelChanged();
 	LevelMonsterTypeCount = 0;
 	monstimgtot = 0;
 
