@@ -217,9 +217,25 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 			if (player._pSplLvl[static_cast<int>(SpellID::Apocalypse)] == 0)
 				player._pSplLvl[static_cast<int>(SpellID::Apocalypse)] = 1;
 			item.updateRequiredStatsCacheForPlayer(player);
-			AutoPlaceItemInInventory(player, item, true);
+			// Equip it straight away: a staff only provides its spell (and only uses its charges)
+			// while it is held, so a staff sitting in the backpack cannot be cast.
+			Item &hand = player.InvBody[INVLOC_HAND_LEFT];
+			if (!hand.isEmpty()) {
+				Item replaced = hand;
+				hand.clear();
+				AutoPlaceItemInInventory(player, replaced, true);
+			}
+			hand = item;
 			CalcPlrInv(player, true);
+			// Ready it as well, so a right click casts straight away.
+			if ((player._pISpells & GetSpellBitmask(SpellID::Apocalypse)) != 0) {
+				player._pRSpell = SpellID::Apocalypse;
+				player._pRSplType = SpellType::Charges;
+			}
 			RedrawEverything();
+			LogInfo(StrCat("ed3e: F12 staff spell ", static_cast<int>(hand._iSpell), " charges ",
+			    static_cast<int>(hand._iCharges), " minMag ", static_cast<int>(hand._iMinMag),
+			    " ready ", static_cast<int>(player._pRSplType), " ispells ", player._pISpells));
 			InitDiabloMsg(_("Test: apocalypse staff"));
 		}
 		return true;
