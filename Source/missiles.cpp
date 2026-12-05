@@ -3554,19 +3554,23 @@ void ProcessFlameWave(Missile &missile)
 		missile.setFrameGroup<FireWallFrame>(FireWallFrame::Idle);
 		missile._miAnimFrame = GenerateRnd(11) + 1;
 	}
-	// ed-3e: the wave no longer passes through walls. When the tile ahead blocks missiles the
-	// segment stops on this tile and burns out here instead of moving on.
+	// ed-3e: the wave no longer passes through walls, and it does not linger at one either: when
+	// the tile ahead blocks missiles the segment ends on the spot.
 	const Displacement ahead = {
 		missile.position.velocity.deltaX > 0 ? 1 : (missile.position.velocity.deltaX < 0 ? -1 : 0),
 		missile.position.velocity.deltaY > 0 ? 1 : (missile.position.velocity.deltaY < 0 ? -1 : 0),
 	};
-	const bool blockedByWall = IsMissileBlockedByTile(missile.position.tile + ahead);
-	if (blockedByWall)
-		missile.position.StopMissile();
+	if (IsMissileBlockedByTile(missile.position.tile + ahead)) {
+		missile._miDelFlag = true;
+		if (missile.var2 != 0)
+			AddUnLight(missile._mlid);
+		missile.position.tile += Direction::South;
+		missile.position.offset.deltaY -= 32;
+		return;
+	}
 	const int j = missile.duration;
 	MoveMissileAndCheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, false, false);
-	// A stopped segment must still burn out, so the hit flag does not keep it alive forever.
-	if (missile._miHitFlag && !blockedByWall)
+	if (missile._miHitFlag)
 		missile.duration = j;
 	if (missile.duration == 0) {
 		missile._miDelFlag = true;
@@ -3962,9 +3966,9 @@ void PlaceFlameWaveRow(int id, Point centre, Direction sd, Direction pdir, int s
 	if (!CanPlaceWall(centre))
 		return;
 	PlaceWall(id, MissileID::FlameWave, centre, pdir, spellLevel, 0);
-	// ed-3e: the row grew by one segment per two spell levels, which covered nineteen tiles at
-	// level fifteen. It grows by one per three now.
-	const int segmentsToAdd = (spellLevel / 3) + 2;
+	// ed-3e: the row grows by one segment per three spell levels and has no free base width, so
+	// a level fifteen wave covers eleven tiles.
+	const int segmentsToAdd = spellLevel / 3;
 	Point left = centre;
 	const Direction dirLeft = Left(Left(sd));
 	for (int j = 0; j < segmentsToAdd; j++) {
