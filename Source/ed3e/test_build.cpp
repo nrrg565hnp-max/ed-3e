@@ -20,6 +20,7 @@
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "diablo_msg.hpp"
 #include "ed3e/gemdrop.hpp"
 #include "ed3e/titles.hpp"
 #include "utils/log.hpp"
@@ -135,10 +136,21 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		MyPlayer->_pInvincible = false;
 		return true;
 	case SDLK_F4:
-		// ed-3e test: open Adria's store from anywhere in town, so her screens can be tested
-		// without walking to the shack.
-		if (MyPlayer != nullptr && leveltype == DTYPE_TOWN)
-			StartStore(TalkID::Witch);
+		// ed-3e test: learn every spell at a usable level, so the spell rework can be tested
+		// without hunting for books. Every spell that exists gets a memory bit and a level.
+		if (MyPlayer != nullptr) {
+			Player &player = *MyPlayer;
+			for (size_t i = 0; i < sizeof(player._pSplLvl); i++) {
+				const auto spell = static_cast<SpellID>(i);
+				if (!IsValidSpell(spell))
+					continue;
+				player._pMemSpells |= GetSpellBitmask(spell);
+				player._pSplLvl[i] = 10;
+			}
+			CalcPlrInv(player, true);
+			RedrawEverything();
+			InitDiabloMsg(_("Test: all spells learned"));
+		}
 		return true;
 	case SDLK_F5:
 		// ed-3e test: roll three gems with the real drop table and drop them at the hero.

@@ -834,3 +834,6 @@ msgstr "女王"
 
 msgid "You have earned the title: {:s}"
 msgstr "你获得了头衔：{:s}"
+
+msgid "Test: all spells learned"
+msgstr "测试：已学会全部法术"
