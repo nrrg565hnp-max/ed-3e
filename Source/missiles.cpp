@@ -2208,7 +2208,8 @@ void AddFlameWave(Missile &missile, AddMissileParameter &parameter)
 	// (2 * level) + 4 .. (2 * level) + 40, average + 22), scaled by the spell level like the
 	// other direct damage spells.
 	const int flameWaveBase = (2 * Players[missile._misource].getCharacterLevel()) + 22;
-	missile._midam = ScaleSpellEffect(flameWaveBase, missile._mispllvl);
+	// ed-3e: two rows of flame per cast, so one segment is worth half.
+	missile._midam = ScaleSpellEffect(flameWaveBase, missile._mispllvl) / 2;
 	UpdateMissileVelocity(missile, parameter.dst, 16);
 	missile.duration = 255;
 
@@ -3939,6 +3940,37 @@ void ProcessApocalypse(Missile &missile)
 	missile._miDelFlag = true;
 }
 
+namespace {
+
+/**
+ * @brief Builds one flame wave row: the centre segment plus a wing to either side.
+ *
+ * The row is perpendicular to the cast direction, so it sweeps everything in front of the caster.
+ */
+void PlaceFlameWaveRow(int id, Point centre, Direction sd, Direction pdir, int spellLevel)
+{
+	if (!CanPlaceWall(centre))
+		return;
+	PlaceWall(id, MissileID::FlameWave, centre, pdir, spellLevel, 0);
+	const int segmentsToAdd = (spellLevel / 2) + 2;
+	Point left = centre;
+	const Direction dirLeft = Left(Left(sd));
+	for (int j = 0; j < segmentsToAdd; j++) {
+		left += dirLeft;
+		if (!TryGrowWall(id, MissileID::FlameWave, left, dirLeft, pdir, spellLevel, 0))
+			break;
+	}
+	Point right = centre;
+	const Direction dirRight = Right(Right(sd));
+	for (int j = 0; j < segmentsToAdd; j++) {
+		right += dirRight;
+		if (!TryGrowWall(id, MissileID::FlameWave, right, dirRight, pdir, spellLevel, 0))
+			break;
+	}
+}
+
+} // namespace
+
 void ProcessFlameWaveControl(Missile &missile)
 {
 	const int id = missile._misource;
@@ -3947,22 +3979,9 @@ void ProcessFlameWaveControl(Missile &missile)
 	const Direction sd = GetDirection(src, { missile.var1, missile.var2 });
 	const Point start = src + sd;
 	if (CanPlaceWall(start)) {
-		PlaceWall(id, MissileID::FlameWave, start, pdir, missile._mispllvl, 0);
-		int segmentsToAdd = (missile._mispllvl / 2) + 2;
-		Point left = start;
-		const Direction dirLeft = Left(Left(sd));
-		for (int j = 0; j < segmentsToAdd; j++) {
-			left += dirLeft;
-			if (!TryGrowWall(id, MissileID::FlameWave, left, dirLeft, pdir, missile._mispllvl, 0))
-				break;
-		}
-		Point right = start;
-		const Direction dirRight = Right(Right(sd));
-		for (int j = 0; j < segmentsToAdd; j++) {
-			right += dirRight;
-			if (!TryGrowWall(id, MissileID::FlameWave, right, dirRight, pdir, missile._mispllvl, 0))
-				break;
-		}
+		// ed-3e: two rows instead of one (the damage per segment is halved to match).
+		PlaceFlameWaveRow(id, start, sd, pdir, missile._mispllvl);
+		PlaceFlameWaveRow(id, start + sd, sd, pdir, missile._mispllvl);
 	}
 
 	missile.duration--;
