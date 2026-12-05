@@ -530,7 +530,11 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 	// ed-3e: a missile fired by a player never hurts a player, no friendly fire in single or
 	// multiplayer. Monster missiles still hit players (and the mercenary) as before.
 	const bool isPlayerFired = !missile.IsTrap() && missile._micaster != TARGET_PLAYERS;
-	if (player != nullptr && !isPlayerFired && (onlyHitWalking.has_value() ? (player->isWalking() && CheckCanHitOnlyWalking(missile, player->position, *onlyHitWalking)) : true)) {
+	// ed-3e: missiles of a revived (player minion) monster are on the player's side too, so they
+	// never hurt a player or the mercenary - only the enemies of the revive.
+	const bool isMinionFired = !missile.IsTrap() && missile._micaster == TARGET_PLAYERS
+	    && missile._misource >= 0 && Monsters[missile._misource].isPlayerMinion();
+	if (player != nullptr && !isPlayerFired && !isMinionFired && (onlyHitWalking.has_value() ? (player->isWalking() && CheckCanHitOnlyWalking(missile, player->position, *onlyHitWalking)) : true)) {
 		if (missile._micaster != TARGET_BOTH && !missile.IsTrap()) {
 			if (missile._micaster == TARGET_MONSTERS) {
 				if (player->getId() != missile._misource)
@@ -556,7 +560,7 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 
 	// ed-3e: the mercenary is not a player slot, so monster missiles have to check it
 	// separately. A hit consumes the missile exactly like a player hit.
-	if (!isPlayerHit && missile._micaster == TARGET_PLAYERS && !missile.IsTrap() && IsMercenaryAt(position)
+	if (!isPlayerHit && !isMinionFired && missile._micaster == TARGET_PLAYERS && !missile.IsTrap() && IsMercenaryAt(position)
 	    && MercenaryMissileHit(Monsters[missile._misource], minDamage, maxDamage)) {
 		if (!dontDeleteOnCollision)
 			missile.duration = 0;

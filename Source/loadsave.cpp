@@ -12,6 +12,7 @@
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/progress.hpp"
 #include "ed3e/ending.hpp"
+#include "ed3e/revive.hpp"
 
 #include <climits>
 #include <cstddef>
@@ -2938,6 +2939,7 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	}
 	// ed-3e: a fresh game must not inherit a countdown that was left running.
 	Ed3eResetEndingCountdown();
+	Ed3eClearReviveState();
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	Ed3eApplyProgress();
 	LogInfo("ed-3e: LoadGame done");

@@ -683,10 +683,6 @@ void GetBookSpell(Item &item, int lvl)
 			bs = static_cast<SpellID>(s);
 		}
 		s++;
-		if (!gbIsMultiplayer) {
-			if (s == static_cast<int8_t>(SpellID::Resurrect))
-				s = static_cast<int8_t>(SpellID::Telekinesis);
-		}
 		if (static_cast<size_t>(s) == SpellsData.size())
 			s = 1;
 	}
@@ -1308,8 +1304,6 @@ void GetStaffSpell(const Player &player, Item &item, int lvl, bool onlygood)
 			bs = static_cast<SpellID>(s);
 		}
 		s++;
-		if (!gbIsMultiplayer && s == static_cast<int8_t>(SpellID::Resurrect))
-			s = static_cast<int8_t>(SpellID::Telekinesis);
 		if (static_cast<size_t>(s) == SpellsData.size())
 			s = static_cast<int8_t>(SpellID::Firebolt);
 	}
@@ -1409,9 +1403,6 @@ _item_indexes GetItemIndexForDroppableItem(bool considerDropRate, tl::function_r
 			continue;
 		const ItemData &item = AllItemsList[i];
 		if (item.dropRate == 0)
-			continue;
-		// ed-3e: Heal Other is obtainable in single player now; Resurrect stays multiplayer only.
-		if (item.iSpell == SpellID::Resurrect && !gbIsMultiplayer)
 			continue;
 		if (!isItemOkay(item))
 			continue;
@@ -2073,8 +2064,6 @@ bool WitchItemOk(const Player & /*player*/, const ItemData &item)
 	if (item.iMiscId == IMISC_HEAL)
 		return false;
 	if (item.iMiscId > IMISC_OILFIRST && item.iMiscId < IMISC_OILLAST)
-		return false;
-	if (item.iSpell == SpellID::Resurrect && !gbIsMultiplayer)
 		return false;
 
 	return true;

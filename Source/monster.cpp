@@ -38,6 +38,7 @@
 #include "dead.h"
 #include "diablo.h"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/revive.hpp"
 #include "ed3e/progress.hpp"
 #include "ed3e/titles.hpp"
 #include "ed3e/ending.hpp"
@@ -1610,6 +1611,8 @@ void MonsterDeath(Monster &monster)
 			AddCorpse(monster.position.tile, monster.corpseId, monster.direction);
 		else
 			AddCorpse(monster.position.tile, monster.type().corpseId, monster.direction);
+		// ed-3e: remember what left the corpse, so Resurrect can raise the right monster.
+		Ed3eNoteMonsterCorpse(monster);
 
 		dMonster[monster.position.tile.x][monster.position.tile.y] = 0;
 		MarkWalkabilityChanged();

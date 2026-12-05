@@ -56,6 +56,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
+#include "ed3e/revive.hpp"
 #include "ed3e/test_build.hpp"
 #include "ed3e/weapon_swap.hpp"
 #include "diablo_msg.hpp"
@@ -2984,6 +2985,12 @@ bool TryIconCurs()
 	if (pcurs == CURSOR_RESURRECT) {
 		if (PlayerUnderCursor != nullptr) {
 			NetSendCmdParam1(true, CMD_RESURRECT, PlayerUnderCursor->getId());
+			NewCursor(CURSOR_HAND);
+			return true;
+		}
+
+		// ed-3e: no dead player under the cursor, so try a monster corpse instead.
+		if (MyPlayer != nullptr && Ed3eReviveCorpseAt(cursPosition)) {
 			NewCursor(CURSOR_HAND);
 			return true;
 		}

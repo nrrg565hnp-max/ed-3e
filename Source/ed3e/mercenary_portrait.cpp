@@ -11,6 +11,7 @@
  * Dropping a potion onto the portrait (or Shift + a belt hotkey) heals the mercenary.
  */
 #include "ed3e/mercenary_portrait.hpp"
+#include "ed3e/revive.hpp"
 
 #include <algorithm>
 #include <array>
@@ -176,6 +177,8 @@ Rectangle GetMercenaryPortraitRect()
 
 void DrawMercenaryPortrait(const Surface &out)
 {
+	// ed-3e: the revived monster's portrait is drawn together with the mercenary one.
+	Ed3eDrawRevivePortrait(out);
 	if (!IsMercenaryPortraitVisible() || !PortraitFrame.has_value())
 		return;
 
