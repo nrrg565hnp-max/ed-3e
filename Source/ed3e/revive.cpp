@@ -212,6 +212,12 @@ void Ed3eTickRevivedMonster()
 	}
 }
 
+void Ed3eOnLevelChanged()
+{
+	// The level's monsters are being replaced: forget the entity, keep the owed state.
+	RevivedMonsterIndex = -1;
+}
+
 void Ed3eOnReviveDied()
 {
 	ReviveOwed = false;
@@ -231,6 +237,8 @@ void Ed3eUpdateReviveEntity()
 	if (RevivedLevel == MyPlayer->plrlevel)
 		return; // it died on this level, nothing to bring back
 
+	if (LevelMonsterTypeCount >= MaxLvlMTypes)
+		return;
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(RevivedType, PLACE_SPECIAL);
 	if (!typeIndex.has_value())
 		return;

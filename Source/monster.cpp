@@ -3526,6 +3526,8 @@ std::expected<void, std::string> PrepareUniqueMonst(Monster &monster, UniqueMons
 
 void InitLevelMonsters()
 {
+	// ed-3e: the revived monster belongs to the level that is being replaced.
+	Ed3eOnLevelChanged();
 	LevelMonsterTypeCount = 0;
 	monstimgtot = 0;
 

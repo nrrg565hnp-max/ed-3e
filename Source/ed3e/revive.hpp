@@ -37,6 +37,15 @@ bool Ed3eHasRevivedMonster();
 /** @brief The revived monster, or nullptr. */
 Monster *Ed3eGetRevivedMonster();
 
+/**
+ * @brief Called when a new level is initialised: the revive entity of the old level is gone.
+ *
+ * The revive carries the golem flag, so the engine keeps it across a level change together with
+ * its stale monster type index, which broke the level it was carried into. Forgetting the entity
+ * here makes UpdateReviveEntity() raise a fresh one on the new level.
+ */
+void Ed3eOnLevelChanged();
+
 /** @brief The revived monster died (no corpse): the revive is gone for good. */
 void Ed3eOnReviveDied();
 
