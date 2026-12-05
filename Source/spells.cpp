@@ -274,12 +274,8 @@ void ApplyResurrect(Player &target)
 	}
 }
 
-void DoHealOther(const Player &caster, Player &target)
+Fixed26_6 CalculateHealOtherAmount(const Player &caster)
 {
-	if (target.hasNoLife()) {
-		return;
-	}
-
 	Fixed26_6 hp = Fixed26_6::fromInt(GenerateRnd(10) + 1);
 	for (unsigned i = 0; i < caster.getCharacterLevel(); i++) {
 		hp += Fixed26_6::fromInt(GenerateRnd(4) + 1);
@@ -288,7 +284,16 @@ void DoHealOther(const Player &caster, Player &target)
 		hp += Fixed26_6::fromInt(GenerateRnd(6) + 1);
 	}
 	const ClassAttributes &classAttributes = GetClassAttributes(caster._pClass);
-	hp = hp * classAttributes.healOtherRestoreLife;
+	return hp * classAttributes.healOtherRestoreLife;
+}
+
+void DoHealOther(const Player &caster, Player &target)
+{
+	if (target.hasNoLife()) {
+		return;
+	}
+
+	const Fixed26_6 hp = CalculateHealOtherAmount(caster);
 
 	target._pHitPoints = std::min(target._pHitPoints + hp, target._pMaxHP);
 	target._pHPBase = std::min(target._pHPBase + hp, target._pMaxHPBase);

@@ -39,6 +39,14 @@ void CastSpell(Player &player, SpellID spl, WorldTilePosition src, WorldTilePosi
 void SpawnResurrectBeam(Player &caster, Player &target);
 void ApplyResurrect(Player &target);
 void DoHealOther(const Player &caster, Player &target);
+
+/**
+ * @brief ed-3e: the hit points a Heal Other cast would restore.
+ *
+ * Split out so the mercenary, which keeps its hit points outside the Player struct, can be
+ * healed with exactly the same roll.
+ */
+Fixed26_6 CalculateHealOtherAmount(const Player &caster);
 int GetSpellBookLevel(SpellID s);
 int GetSpellStaffLevel(SpellID s);
 

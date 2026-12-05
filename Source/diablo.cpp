@@ -47,6 +47,7 @@
 #include "controls/plrctrls.h"
 #include "controls/remap_keyboard.h"
 #include "diablo.h"
+#include "spells.h"
 #include "ed3e/ending.hpp"
 #include "ed3e/gold_ui.hpp"
 #include "ed3e/hardcore.hpp"
@@ -403,7 +404,8 @@ void LeftMouseDown(uint16_t modState)
 			// target is unreliable (the sprite covers several tiles), the portrait never misses.
 			if (pcurs == CURSOR_HEALOTHER && IsMercenaryPortraitVisible()
 			    && GetMercenaryPortraitRect().contains(MousePosition)) {
-				DoHealOther(*MyPlayer, GetMercenaryPlayer());
+				// The mercenary keeps its hit points in its own profile, not in the Player struct.
+				MercenaryRestoreHitPoints(CalculateHealOtherAmount(*MyPlayer).whole());
 				NewCursor(CURSOR_HAND);
 				return;
 			}
@@ -2999,7 +3001,8 @@ bool TryIconCurs()
 		// ed-3e: the mercenary has no player slot, so PlayerUnderCursor never finds it. A heal
 		// aimed at the mercenary goes straight to it.
 		if (MyPlayer != nullptr && IsMercenarySpawned() && IsMercenaryAt(cursPosition)) {
-			DoHealOther(*MyPlayer, GetMercenaryPlayer());
+			// The mercenary keeps its hit points in its own profile, not in the Player struct.
+			MercenaryRestoreHitPoints(CalculateHealOtherAmount(*MyPlayer).whole());
 			NewCursor(CURSOR_HAND);
 			return true;
 		}

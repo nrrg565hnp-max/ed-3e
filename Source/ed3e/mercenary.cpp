@@ -243,6 +243,19 @@ int MercenaryHitPoints()
 	return ActiveMercenaryProfile().hitPoints;
 }
 
+int MercenaryRestoreHitPoints(int amount)
+{
+	if (!MercenaryStateData.hired || amount <= 0)
+		return 0;
+	MercenaryProfile &profile = ActiveMercenaryProfile();
+	const int maxHitPoints = ComputeMercenaryStats().maxHitPoints;
+	if (profile.hitPoints >= maxHitPoints)
+		return 0;
+	const int restored = std::min<int>(amount, maxHitPoints - profile.hitPoints);
+	profile.hitPoints += restored;
+	return restored;
+}
+
 int MercenaryArmorClass()
 {
 	if (!MercenaryStateData.hired)

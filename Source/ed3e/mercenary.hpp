@@ -113,6 +113,12 @@ MercenaryStats ComputeMercenaryStats();
 /** @brief Current hit points of the hired mercenary (0 when none is hired). */
 int MercenaryHitPoints();
 
+/**
+ * @brief Restores hit points to the hired mercenary, clamped to its maximum.
+ * @return The amount actually restored.
+ */
+int MercenaryRestoreHitPoints(int amount);
+
 /** @brief Armor class of the hired mercenary, monsters use it for their chance to hit. */
 int MercenaryArmorClass();
 
