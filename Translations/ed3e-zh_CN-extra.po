@@ -841,3 +841,7 @@ msgstr "测试：已学会全部法术"
 msgctxt "spell"
 msgid "Elemental"
 msgstr "召唤熔岩魔"
+
+msgctxt "spell"
+msgid "Warp"
+msgstr "扭曲"

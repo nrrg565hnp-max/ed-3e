@@ -1541,6 +1541,14 @@ void AddSpectralArrow(Missile &missile, AddMissileParameter &parameter)
 
 void AddWarp(Missile &missile, AddMissileParameter &parameter)
 {
+	// ed-3e: the warp teleports to the stairs of the level, which the town does not have. The
+	// spell is marked as not allowed in town, but a scroll or staff could still reach this, and
+	// the trigger scan would abort the game there.
+	if (leveltype == DTYPE_TOWN) {
+		missile._miDelFlag = true;
+		return;
+	}
+
 	int minDistanceSq = std::numeric_limits<int>::max();
 
 	const int id = missile._misource;
