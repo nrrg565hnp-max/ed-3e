@@ -2897,6 +2897,12 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	// ed-3e: gold is kept in a single pile outside the inventory grid.
 	Ed3eEnsureGoldPile();
 
+	// ed-3e: the difficulty the player picked in the menu wins over whatever the save was
+	// written with. Without this the automap, monster levels and drops silently fell back to
+	// normal difficulty even though the dialog reported Nightmare or Hell.
+	if (Ed3eDifficultyLocked)
+		sgGameInitInfo.nDifficulty = static_cast<_difficulty>(Ed3eActiveDifficulty);
+
 	if (sgGameInitInfo.nDifficulty < DIFF_NORMAL || sgGameInitInfo.nDifficulty > DIFF_HELL)
 		sgGameInitInfo.nDifficulty = DIFF_NORMAL;
 
