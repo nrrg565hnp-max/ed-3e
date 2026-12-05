@@ -366,7 +366,7 @@ void Ed3eTickElemental()
 			monster->position.temp = target;
 			monster->occupyTile(target, false);
 			monster->mode = MonsterMode::Stand;
-			monster->changeAnimationData(MonsterGraphic::Stand, monster->direction);
+			monster->changeAnimationData(MonsterGraphic::Walk, monster->direction);
 		}
 		return;
 	}

@@ -669,9 +669,20 @@ void NewMonsterAnim(Monster &monster, MonsterGraphic graphic, Direction md, Anim
 	monster.direction = md;
 }
 
+/**
+ * @brief True for monsters that borrow the golem sprite set.
+ *
+ * The golem graphics have no stand and no hit animation, so these monsters stand and walk with
+ * the walk animation and skip the hit reaction. ed-3e's summoned elemental uses the same sprites.
+ */
+bool UsesGolemSprites(const Monster &monster)
+{
+	return IsAnyOf(monster.type().type, MT_GOLEM, MT_INCIN);
+}
+
 void StartMonsterGotHit(Monster &monster)
 {
-	if (monster.type().type != MT_GOLEM) {
+	if (!UsesGolemSprites(monster)) {
 		auto animationFlags = gGameLogicStep < GameLogicStep::ProcessMonsters ? AnimationDistributionFlags::ProcessAnimationPending : AnimationDistributionFlags::None;
 		NewMonsterAnim(monster, MonsterGraphic::GotHit, monster.direction, animationFlags);
 		monster.mode = MonsterMode::HitRecovery;
@@ -1107,7 +1118,7 @@ void SyncLightPosition(Monster &monster)
 
 void MonsterIdle(Monster &monster)
 {
-	if (monster.type().type == MT_GOLEM)
+	if (UsesGolemSprites(monster))
 		monster.changeAnimationData(MonsterGraphic::Walk);
 	else
 		monster.changeAnimationData(MonsterGraphic::Stand);
@@ -4046,7 +4057,7 @@ bool M_Talker(const Monster &monster)
 void M_StartStand(Monster &monster, Direction md)
 {
 	ClearMVars(monster);
-	if (monster.type().type == MT_GOLEM)
+	if (UsesGolemSprites(monster))
 		NewMonsterAnim(monster, MonsterGraphic::Walk, md);
 	else
 		NewMonsterAnim(monster, MonsterGraphic::Stand, md);
@@ -4133,7 +4144,7 @@ void MonsterDeath(Monster &monster, Direction md, bool sendmsg)
 		PlayEffect(monster, MonsterSound::Death);
 
 	if (monster.mode != MonsterMode::Petrified) {
-		if (monster.type().type == MT_GOLEM)
+		if (UsesGolemSprites(monster))
 			md = Direction::South;
 		NewMonsterAnim(monster, MonsterGraphic::Death, md, gGameLogicStep < GameLogicStep::ProcessMonsters ? AnimationDistributionFlags::ProcessAnimationPending : AnimationDistributionFlags::None);
 		monster.mode = MonsterMode::Death;
