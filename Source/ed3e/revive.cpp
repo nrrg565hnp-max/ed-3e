@@ -54,9 +54,12 @@ constexpr int PortraitGap = 2;
 
 Point RevivePortraitPosition()
 {
-	// Directly under the mercenary portrait: it sits at (8, 34) and is 48+7 pixels tall.
-	constexpr int MercenaryPortraitBottom = 34 + 48 + HealthBarHeight + PortraitGap;
-	return { 8, MercenaryPortraitBottom };
+	// Well below the mercenary portrait: it sits at (8, 56), has a 7 pixel bar and a 48 pixel
+	// frame, and the revive portrait keeps a visible gap under it.
+	constexpr int MercenaryPortraitTop = 56;
+	constexpr int MercenaryPortraitHeight = 7 + 48;
+	constexpr int Gap = 8;
+	return { 8, MercenaryPortraitTop + MercenaryPortraitHeight + Gap };
 }
 
 } // namespace

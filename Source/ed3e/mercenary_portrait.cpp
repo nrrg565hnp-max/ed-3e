@@ -63,7 +63,7 @@ constexpr int HealthBarHeight = 7;
  * ed-3e: moved down from the very corner, the quest message ("+1 water supply" and friends) is
  * printed there and was covered by the portrait.
  */
-constexpr Point PortraitPosition { 8, 34 };
+constexpr Point PortraitPosition { 8, 56 };
 
 constexpr uint8_t FrameBackgroundColor = PAL16_BLUE + 14;
 constexpr uint8_t HealthBarBackgroundColor = PAL16_GRAY + 10;
