@@ -2153,7 +2153,10 @@ void AddFlashBottom(Missile &missile, AddMissileParameter & /*parameter*/)
 	switch (missile.sourceType()) {
 	case MissileSource::Player: {
 		const Player &player = *missile.sourcePlayer();
-		const int dmg = GenerateRndSum(20, player.getCharacterLevel() + 1) + player.getCharacterLevel() + 1;
+		// ed-3e: the flash sweeps three times now, so one sweep is worth about a fireball. The
+		// old amount grew with every character level and was six times a fireball at level 30.
+		const int levels = player.getCharacterLevel() / 6 + 1;
+		const int dmg = GenerateRndSum(20, levels) + levels;
 		missile._midam = ScaleSpellEffect(dmg, missile._mispllvl);
 		missile._midam += missile._midam / 2;
 	} break;
@@ -2172,8 +2175,10 @@ void AddFlashTop(Missile &missile, AddMissileParameter & /*parameter*/)
 {
 	if (missile._micaster == TARGET_MONSTERS) {
 		if (!missile.IsTrap()) {
-			int dmg = Players[missile._misource].getCharacterLevel() + 1;
-			dmg += GenerateRndSum(20, dmg);
+			// ed-3e: same scale as FlashBottom, one sweep is about a fireball.
+			const int levels = Players[missile._misource].getCharacterLevel() / 6 + 1;
+			int dmg = levels;
+			dmg += GenerateRndSum(20, levels);
 			missile._midam = ScaleSpellEffect(dmg, missile._mispllvl);
 			missile._midam += missile._midam / 2;
 		} else {
@@ -3468,8 +3473,14 @@ void ProcessFlashBottom(Missile &missile)
 		Direction::SouthWest,
 		Direction::South
 	};
-	for (const Direction offset : Offsets)
-		CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile + offset, true);
+	// ed-3e: the flash sweeps three times, once every six ticks, instead of touching every
+	// target once. Clearing the collision hash opens a fresh hit window for every target.
+	const bool sweepsNow = missile.duration % 6 == 0;
+	if (sweepsNow) {
+		missile.lastCollisionTargetHash = 0;
+		for (const Direction offset : Offsets)
+			CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile + offset, true);
+	}
 
 	if (missile.duration == 0) {
 		missile._miDelFlag = true;
@@ -3494,8 +3505,14 @@ void ProcessFlashTop(Missile &missile)
 		Direction::NorthEast,
 		Direction::East
 	};
-	for (const Direction offset : Offsets)
-		CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile + offset, true);
+	// ed-3e: the flash sweeps three times, once every six ticks, instead of touching every
+	// target once. Clearing the collision hash opens a fresh hit window for every target.
+	const bool sweepsNow = missile.duration % 6 == 0;
+	if (sweepsNow) {
+		missile.lastCollisionTargetHash = 0;
+		for (const Direction offset : Offsets)
+			CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile + offset, true);
+	}
 
 	if (missile.duration == 0) {
 		missile._miDelFlag = true;
