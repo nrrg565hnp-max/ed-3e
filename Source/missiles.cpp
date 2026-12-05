@@ -2203,7 +2203,12 @@ void AddManaShield(Missile &missile, AddMissileParameter &parameter)
 
 void AddFlameWave(Missile &missile, AddMissileParameter &parameter)
 {
-	missile._midam = GenerateRnd(10) + Players[missile._misource].getCharacterLevel() + 1;
+	// ed-3e: the wave only ever grew with the character level, so a level ten spell still hit
+	// for about thirty. It follows the fireball curve now (the fireball rolls
+	// (2 * level) + 4 .. (2 * level) + 40, average + 22), scaled by the spell level like the
+	// other direct damage spells.
+	const int flameWaveBase = (2 * Players[missile._misource].getCharacterLevel()) + 22;
+	missile._midam = ScaleSpellEffect(flameWaveBase, missile._mispllvl);
 	UpdateMissileVelocity(missile, parameter.dst, 16);
 	missile.duration = 255;
 
