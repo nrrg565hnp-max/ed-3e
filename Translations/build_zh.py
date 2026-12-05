@@ -22,9 +22,16 @@ extra = polib.pofile(EXTRA)
 
 merged = 0
 for entry in extra:
-    existing = base.find(entry.msgid)
+    # Match on the context as well: several strings exist twice, once plain (item or monster
+    # name) and once with the "spell" context (spell name). polib's find() ignores the context,
+    # so a spell rename such as "Golem" used to overwrite the plain entry and never reach the
+    # spell name at all.
+    existing = next(
+        (candidate for candidate in base
+            if candidate.msgid == entry.msgid and candidate.msgctxt == entry.msgctxt),
+        None)
     if existing is None:
-        base.append(polib.POEntry(msgid=entry.msgid, msgstr=entry.msgstr))
+        base.append(polib.POEntry(msgid=entry.msgid, msgstr=entry.msgstr, msgctxt=entry.msgctxt))
         merged += 1
         continue
     # ed-3e translations always win; also clear "fuzzy" so the entry is compiled
