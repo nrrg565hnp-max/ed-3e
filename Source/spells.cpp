@@ -157,6 +157,9 @@ void ConsumeSpell(Player &player, SpellID sn)
 		if (DebugGodMode)
 			break;
 #endif
+		// ed-3e: casting in town is free.
+		if (leveltype == DTYPE_TOWN)
+			break;
 		Fixed26_6 ma = GetManaAmount(player, sn);
 		player._pMana -= ma;
 		player._pManaBase -= ma;
@@ -197,7 +200,8 @@ SpellCheckResult CheckSpell(const Player &player, SpellID sn, SpellType st, bool
 		return SpellCheckResult::Fail_Level0;
 	}
 
-	if (player._pMana < GetManaAmount(player, sn) || HasAnyOf(player._pIFlags, ItemSpecialEffect::NoMana)) {
+	// ed-3e: spells cost no mana in town, so a low flask must not block the cast there.
+	if (leveltype != DTYPE_TOWN && (player._pMana < GetManaAmount(player, sn) || HasAnyOf(player._pIFlags, ItemSpecialEffect::NoMana))) {
 		return SpellCheckResult::Fail_NoMana;
 	}
 

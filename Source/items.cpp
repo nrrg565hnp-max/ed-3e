@@ -4344,8 +4344,10 @@ void UseItem(Player &player, item_misc_id mid, SpellID spellID, int spellFrom)
 		}
 		break;
 	case IMISC_BOOK: {
-		const uint8_t newSpellLevel = player._pSplLvl[static_cast<int8_t>(spellID)] + 1;
-		if (newSpellLevel <= MaxSpellLevel) {
+		// ed-3e: the level byte is the only limit, guard the increment against wrapping at 255.
+		const int currentLevel = player._pSplLvl[static_cast<int8_t>(spellID)];
+		if (currentLevel < MaxSpellLevel) {
+			const auto newSpellLevel = static_cast<uint8_t>(currentLevel + 1);
 			player._pSplLvl[static_cast<int8_t>(spellID)] = newSpellLevel;
 			NetSendCmdParam2(true, CMD_CHANGE_SPELL_LEVEL, static_cast<uint16_t>(spellID), newSpellLevel);
 		}

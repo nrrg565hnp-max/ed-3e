@@ -39,7 +39,11 @@ namespace devilution {
 constexpr int InventoryGridCells = 40;
 constexpr int MaxBeltItems = 8;
 constexpr int MaxResistance = 75;
-constexpr uint8_t MaxSpellLevel = 15;
+/**
+ * ed-3e: books are no longer limited to fifteen levels. The spell formulas keep scaling beyond
+ * that, so the only limit is the byte the level is stored in.
+ */
+constexpr uint8_t MaxSpellLevel = 255;
 constexpr int PlayerNameLength = 32;
 
 constexpr size_t NumHotkeys = 12;
