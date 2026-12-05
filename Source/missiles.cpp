@@ -3455,7 +3455,12 @@ void ProcessLightningControl(Missile &missile)
 		dam = GenerateRnd(currlevel) + 2 * currlevel;
 	} else if (missile._micaster == TARGET_MONSTERS) {
 		// BUGFIX: damage of missile should be encoded in missile struct; player can be dead/have left the game before missile arrives.
-		dam = (GenerateRnd(2) + GenerateRnd(Players[missile._misource].getCharacterLevel()) + 2) << 6;
+		// ed-3e: lightning and chain lightning used to deal a flat 2..level+2 and did not grow with
+		// the spell level at all, which left them below firebolt and charged bolt. They now scale
+		// with the spell level like the other direct damage spells and have a wider base roll.
+		const Player &player = Players[missile._misource];
+		const int baseDamage = GenerateRnd(4) + GenerateRnd(player.getCharacterLevel() * 2) + 8;
+		dam = ScaleSpellEffect(baseDamage, missile._mispllvl) << 6;
 	} else {
 		const Monster &monster = Monsters[missile._misource];
 		dam = 2 * RandomIntBetween(monster.minDamage, monster.maxDamage);
