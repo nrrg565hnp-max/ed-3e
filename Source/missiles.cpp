@@ -4297,21 +4297,35 @@ void ProcessBoneSpirit(Missile &missile)
 	} else {
 		MoveMissileAndCheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), dam, dam, false, false);
 		const Point c = missile.position.tile;
+		// ed-3e: chases the nearest monster within nineteen tiles and remembers it in var6, so a
+		// spirit whose target dies can pick a new one instead of flying off into the dark.
+		const auto lockOnNearest = [&missile](Point from) {
+			Monster *monster = FindClosest(from, 19);
+			if (monster == nullptr) {
+				missile.var6 = 0;
+				const Direction sd = missile._misource >= 0 ? Players[missile._misource]._pdir : Direction::South;
+				missile.setDirection(sd);
+				UpdateMissileVelocity(missile, from + sd, 16);
+				return;
+			}
+			missile.var6 = static_cast<int>(monster->getId()) + 1;
+			missile.setDirection(GetDirection(from, monster->position.tile));
+			UpdateMissileVelocity(missile, monster->position.tile, 16);
+		};
 		if (missile.var3 == 0 && c == Point { missile.var4, missile.var5 })
 			missile.var3 = 1;
 		if (missile.var3 == 1) {
 			missile.var3 = 2;
 			missile.duration = 255;
-			auto *monster = FindClosest(c, 19);
-			if (monster != nullptr) {
-				missile._midam = monster->hitPoints.raw() >> 7;
-				missile.setDirection(GetDirection(c, monster->position.tile));
-				UpdateMissileVelocity(missile, monster->position.tile, 16);
-			} else {
-				const Direction sd = Players[missile._misource]._pdir;
-				missile.setDirection(sd);
-				UpdateMissileVelocity(missile, c + sd, 16);
-			}
+			lockOnNearest(c);
+		} else if (missile.var3 == 2) {
+			const int targetIndex = missile.var6 - 1;
+			const bool targetGone = targetIndex < 0 || static_cast<size_t>(targetIndex) >= MaxMonsters
+			    || Monsters[targetIndex].isInvalid || Monsters[targetIndex].hitPoints.whole() <= 0;
+			// Only look again every few ticks: searching the whole neighbourhood on every frame of
+			// an empty stretch would be wasted work.
+			if (targetGone && (missile.duration & 7) == 0)
+				lockOnNearest(c);
 		}
 		if (c != Point { missile.var1, missile.var2 }) {
 			missile.var1 = c.x;
