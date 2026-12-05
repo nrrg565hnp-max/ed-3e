@@ -38,6 +38,7 @@
 #include "player.h"
 #include "stores.h"
 #include "tables/itemdat.h"
+#include "tables/spelldat.h"
 
 namespace devilution {
 
@@ -193,6 +194,33 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 			AutoPlaceItemInInventory(*MyPlayer, gem, true);
 			CalcPlrInv(*MyPlayer, true);
 			RedrawEverything();
+		}
+		return true;
+	case SDLK_F12:
+		// ed-3e test: an apocalypse staff that needs no magic at all and carries 255 charges,
+		// so the late game can be tested without hunting for gear.
+		if (MyPlayer != nullptr) {
+			Player &player = *MyPlayer;
+			Item item;
+			InitializeItem(item, IDI_SHORTSTAFF);
+			item._iSeed = AdvanceRndSeed();
+			SetupItem(item);
+			item._iSpell = SpellID::Apocalypse;
+			item._iCharges = 255;
+			item._iMaxCharges = 255;
+			item._iMinStr = 0;
+			item._iMinMag = 0;
+			item._iMinDex = 0;
+			item._iIdentified = true;
+			// The spell has to be known for the staff to be usable.
+			player._pMemSpells |= GetSpellBitmask(SpellID::Apocalypse);
+			if (player._pSplLvl[static_cast<int>(SpellID::Apocalypse)] == 0)
+				player._pSplLvl[static_cast<int>(SpellID::Apocalypse)] = 1;
+			item.updateRequiredStatsCacheForPlayer(player);
+			AutoPlaceItemInInventory(player, item, true);
+			CalcPlrInv(player, true);
+			RedrawEverything();
+			InitDiabloMsg(_("Test: apocalypse staff"));
 		}
 		return true;
 	case SDLK_F6:
