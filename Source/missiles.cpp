@@ -3966,9 +3966,9 @@ void PlaceFlameWaveRow(int id, Point centre, Direction sd, Direction pdir, int s
 	if (!CanPlaceWall(centre))
 		return;
 	PlaceWall(id, MissileID::FlameWave, centre, pdir, spellLevel, 0);
-	// ed-3e: the row grows by one segment per three spell levels and has no free base width, so
-	// a level fifteen wave covers eleven tiles.
-	const int segmentsToAdd = spellLevel / 3;
+	// ed-3e: the row grows by one segment per three spell levels, with at least one segment per
+	// side so a low level wave is three tiles wide and level fifteen covers eleven.
+	const int segmentsToAdd = std::max(1, spellLevel / 3);
 	Point left = centre;
 	const Direction dirLeft = Left(Left(sd));
 	for (int j = 0; j < segmentsToAdd; j++) {
