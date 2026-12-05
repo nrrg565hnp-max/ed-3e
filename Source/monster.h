@@ -84,6 +84,8 @@ enum class UniqueMonsterType : uint8_t {
 	HorkDemon,
 	Defiler,
 	NaKrul,
+	/** ed-3e: Diablo is a unique monster like in Diablo II, so he is a boss for drops and names. */
+	Diablo = 100,
 	None = static_cast<uint8_t>(-1),
 };
 

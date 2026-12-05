@@ -790,3 +790,8 @@ msgstr "+{:d}% 魔法抗性"
 
 msgid "+{:d} Magic"
 msgstr "+{:d} 魔法"
+
+# ed-3e: Diablo as a unique monster name.
+msgctxt "monster"
+msgid "Diablo"
+msgstr "迪亚波罗"

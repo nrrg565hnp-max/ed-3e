@@ -226,6 +226,9 @@ void InitMonster(Monster &monster, Direction rd, size_t typeIndex, Point positio
 	monster.enemy = 0;
 	monster.isInvalid = false;
 	monster.uniqueType = UniqueMonsterType::None;
+	// ed-3e: Diablo is a unique (boss) monster, so he uses the unique drop table and name.
+	if (monster.type().type == MT_DIABLO)
+		monster.uniqueType = UniqueMonsterType::Diablo;
 	monster.activeForTicks = 0;
 	monster.lightId = NO_LIGHT;
 	monster.rndItemSeed = AdvanceRndSeed();
@@ -901,6 +904,8 @@ void StartEating(Monster &monster)
 void DiabloDeath(Monster &diablo, bool sendmsg)
 {
 	PlaySFX(SfxID::DiabloDeath);
+	// ed-3e: Diablo does not go through SpawnLoot(), so his gem roll happens here.
+	Ed3eTryDropGem(diablo, diablo.position.tile, sendmsg);
 	auto &quest = Quests[Q_DIABLO];
 	quest._qactive = QUEST_DONE;
 	if (sendmsg)
