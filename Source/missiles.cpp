@@ -3376,7 +3376,10 @@ void ProcessRingOfFire(Missile &missile)
 			return true;
 		}
 
-		AddMissile(target, target, Direction::South, MissileID::FireWall, TARGET_BOTH, src, dmg, missile._mispllvl);
+		// ed-3e: a ring cast by the player only burns monsters; the monster version keeps hitting
+		// everything, as it always did.
+		const mienemy_type targetType = missile._micaster == TARGET_MONSTERS ? TARGET_MONSTERS : TARGET_BOTH;
+		AddMissile(target, target, Direction::South, MissileID::FireWall, targetType, src, dmg, missile._mispllvl);
 		return false;
 	});
 }
