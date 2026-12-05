@@ -12,6 +12,8 @@
 #include "engine/render/primitive_render.hpp"
 #include "levels/dun_tile_data.hpp"
 #include "levels/gendung.h"
+#include "gmenu.h"
+#include "minitext.h"
 #include "levels/tile_properties.hpp"
 #include "monster.h"
 #include "player.h"
@@ -52,8 +54,9 @@ constexpr int PortraitGap = 2;
 
 Point RevivePortraitPosition()
 {
-	// Directly under the mercenary portrait (top left corner of the view).
-	return { 8, 8 + (32 + HealthBarHeight + PortraitGap) + 30 };
+	// Directly under the mercenary portrait: it sits at (8, 34) and is 48+7 pixels tall.
+	constexpr int MercenaryPortraitBottom = 34 + 48 + HealthBarHeight + PortraitGap;
+	return { 8, MercenaryPortraitBottom };
 }
 
 } // namespace
@@ -284,6 +287,11 @@ void Ed3eUpdateReviveHealth()
 
 void Ed3eDrawRevivePortrait(const Surface &out)
 {
+	// ed-3e: the portrait belongs to the game view. Menus, dialogs and the full screen quest
+	// text must not have it on top of them.
+	if (gmenu_is_active() || qtextflag)
+		return;
+
 	const Monster *monster = Ed3eGetRevivedMonster();
 	if (monster == nullptr)
 		return;

@@ -57,8 +57,13 @@ constexpr Size FrameSections = { 4, 4 }; // x/y can't be less than 2
 constexpr Size PortraitFrameSize = { FrameSections.width * FrameSpriteSize, FrameSections.height * FrameSpriteSize };
 constexpr int FrameBorderSize = 3;
 constexpr int HealthBarHeight = 7;
-/** @brief Top left corner of the portrait, the spot the multiplayer party portraits use. */
-constexpr Point PortraitPosition { 8, 8 };
+/**
+ * @brief Top left corner of the portrait.
+ *
+ * ed-3e: moved down from the very corner, the quest message ("+1 water supply" and friends) is
+ * printed there and was covered by the portrait.
+ */
+constexpr Point PortraitPosition { 8, 34 };
 
 constexpr uint8_t FrameBackgroundColor = PAL16_BLUE + 14;
 constexpr uint8_t HealthBarBackgroundColor = PAL16_GRAY + 10;
