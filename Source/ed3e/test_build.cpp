@@ -205,7 +205,9 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 			InitializeItem(item, IDI_SHORTSTAFF);
 			item._iSeed = AdvanceRndSeed();
 			SetupItem(item);
-			item._iSpell = SpellID::Apocalypse;
+			// SetupItem only builds a spell staff when the random roll produced one, so the
+			// spell has to be attached by hand.
+			AttachStaffSpell(player, item, SpellID::Apocalypse);
 			item._iCharges = 255;
 			item._iMaxCharges = 255;
 			item._iMinStr = 0;
@@ -233,9 +235,12 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 				player._pRSplType = SpellType::Charges;
 			}
 			RedrawEverything();
-			LogInfo(StrCat("ed3e: F12 staff spell ", static_cast<int>(hand._iSpell), " charges ",
-			    static_cast<int>(hand._iCharges), " minMag ", static_cast<int>(hand._iMinMag),
-			    " ready ", static_cast<int>(player._pRSplType), " ispells ", player._pISpells));
+			LogInfo(StrCat("ed3e: F12 staff spell ", static_cast<int>(hand._iSpell), " misc ", static_cast<int>(hand._iMiscId),
+			    " charges ", static_cast<int>(hand._iCharges), " minMag ", static_cast<int>(hand._iMinMag),
+			    " ready ", static_cast<int>(player._pRSplType), " ispells ", player._pISpells,
+			    " level ", player.GetSpellLevel(SpellID::Apocalypse),
+			    " check ", static_cast<int>(CheckSpell(player, SpellID::Apocalypse, SpellType::Charges, false)),
+			    " name ", hand._iIName));
 			InitDiabloMsg(_("Test: apocalypse staff"));
 		}
 		return true;
