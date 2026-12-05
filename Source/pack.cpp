@@ -451,7 +451,7 @@ void UnPackPlayer(const PlayerPack &packed, Player &player)
 	// These spells are unavailable in Diablo as learnable spells
 	if (!gbIsHellfire) {
 		player._pSplLvl[static_cast<uint8_t>(SpellID::Apocalypse)] = 0;
-		player._pSplLvl[static_cast<uint8_t>(SpellID::Nova)] = 0;
+		// ed-3e: nova is learnable again (see the spell table), so its level must not be wiped.
 	}
 
 	const bool isHellfire = packed.bIsHellfire != 0;

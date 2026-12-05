@@ -515,6 +515,12 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 				// then the missile can potentially hit this target
 				isMonsterHit = MonsterTrapHit(monster, minDamage, maxDamage, missile._midist, missile._mitype, damageType, isDamageShifted);
 			} else if (IsAnyOf(missile._micaster, TARGET_BOTH, TARGET_MONSTERS)) {
+				// ed-3e: the player's own summons - the revived monster, the elemental and the
+				// mercenary - carry the golem flag, which makes them player minions. A missile the
+				// player fired must never damage them, otherwise every area spell hits its own
+				// summons.
+				if (missile._micaster == TARGET_MONSTERS && monster.isPlayerMinion())
+					return;
 				isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
 			}
 		}

@@ -474,7 +474,9 @@ void LoadPlayer(LoadHelper &file, Player &player)
 	// These spells are unavailable in Diablo as learnable spells
 	if (!gbIsHellfire) {
 		player._pSplLvl[static_cast<uint8_t>(SpellID::Apocalypse)] = 0;
-		player._pSplLvl[static_cast<uint8_t>(SpellID::Nova)] = 0;
+		// ed-3e: nova has a book again (bookLevel in the spell table), so its level has to
+		// survive a reload. This block wiped it on every load, which is why the learned nova
+		// level fell back to zero after leaving and re-entering the game.
 	}
 
 	file.Skip(7); // Alignment
