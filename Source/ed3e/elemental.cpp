@@ -453,4 +453,44 @@ void Ed3eTickElemental()
 	}
 }
 
+void Ed3eDrawElementalPortrait(const Surface &out)
+{
+	// Same rules as the revive portrait: part of the game view only.
+	if (gmenu_is_active() || qtextflag)
+		return;
+
+	const Monster *monster = Ed3eGetElemental();
+	if (monster == nullptr)
+		return;
+
+	constexpr int PortraitSize = 32;
+	constexpr int HealthBarHeight = 4;
+	// The revive portrait sits at the same spot, and only one companion exists at a time.
+	constexpr int MercenaryPortraitTop = 56;
+	constexpr int MercenaryPortraitHeight = 7 + 48;
+	constexpr int Gap = 8;
+	const Point position { 8, MercenaryPortraitTop + MercenaryPortraitHeight + Gap };
+
+	FillRect(out, position.x, position.y, PortraitSize, HealthBarHeight, PAL8_BLUE + 3);
+	const int maxHitPoints = std::max(1, monster->maxHitPoints.whole());
+	const int hitPoints = std::max(0, monster->hitPoints.whole());
+	const int barWidth = std::max(0, std::min(PortraitSize, (hitPoints * PortraitSize + maxHitPoints / 2) / maxHitPoints));
+	if (barWidth > 0)
+		FillRect(out, position.x, position.y, barWidth, HealthBarHeight, PAL8_RED + 4);
+
+	const Point picturePosition { position.x, position.y + HealthBarHeight };
+	FillRect(out, picturePosition.x, picturePosition.y, PortraitSize, PortraitSize, 0);
+
+	const CMonster &monsterTypeData = LevelMonsterTypes[monster->levelType];
+	const AnimStruct &standAnim = monsterTypeData.anims[static_cast<size_t>(MonsterGraphic::Stand)];
+	if (standAnim.sprites.has_value()) {
+		const ClxSprite frame = standAnim.sprites->isSheet() ? standAnim.sprites->sheet()[0][0] : standAnim.sprites->list()[0];
+		const Point pictureCenter {
+			picturePosition.x + (PortraitSize - static_cast<int>(frame.width())) / 2,
+			picturePosition.y + (PortraitSize - static_cast<int>(frame.height())) / 2,
+		};
+		RenderClxSprite(out, frame, pictureCenter);
+	}
+}
+
 } // namespace devilution
