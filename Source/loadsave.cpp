@@ -2751,12 +2751,19 @@ void Ed3eApplyProgress()
 	for (int i = 0; i < Ed3eQuestCount; i++) {
 		Quest &quest = Quests[i];
 		quest._qactive = static_cast<quest_state>(diff.quests[i].active);
-		quest._qlevel = diff.quests[i].level;
+		// ed-3e: the dungeon level of a quest comes from the game data, never from our
+		// snapshot. A snapshot written before the quest table was initialised holds 0 there,
+		// and restoring that made every quest entrance (poisoned water, skeleton king, bone
+		// chamber) dead: the entrance needs currlevel == quest level to fire.
+		if (diff.quests[i].level != 0)
+			quest._qlevel = diff.quests[i].level;
 		quest._qvar1 = diff.quests[i].var1;
 		quest._qvar2 = diff.quests[i].var2;
 		quest._qlog = diff.quests[i].log != 0;
 		quest._qmsg = static_cast<_speech_id>(diff.quests[i].msg);
 	}
+	LogInfo("ed3e: applied progress, quest levels {} {} {}",
+	    Quests[Q_PWATER]._qlevel, Quests[Q_SKELKING]._qlevel, Quests[Q_SCHAMB]._qlevel);
 }
 
 namespace {
