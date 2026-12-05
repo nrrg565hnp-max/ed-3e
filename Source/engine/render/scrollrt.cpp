@@ -387,6 +387,20 @@ void DrawMonster(const Surface &out, Point tilePosition, Point targetBufferPosit
 		return;
 	}
 
+	// ed-3e: an animation whose frame count does not match the loaded sprite list would read
+	// past the end of the list and crash while dereferencing a garbage frame offset.
+	const int frameIndex = monster.animInfo.getFrameToUseForRendering();
+	const uint32_t frameCount = monster.animInfo.sprites->numSprites();
+	if (frameIndex < 0 || static_cast<uint32_t>(frameIndex) >= frameCount) {
+		static bool loggedFrameProblem = false;
+		if (!loggedFrameProblem) {
+			loggedFrameProblem = true;
+			LogInfo("ed3e: skipped drawing monster type {} in mode {} with frame {} of {}",
+			    static_cast<int>(monster.type().type), static_cast<int>(monster.mode), frameIndex, frameCount);
+		}
+		return;
+	}
+
 	const ClxSprite sprite = monster.animInfo.currentSprite();
 
 	if (!IsTileLit(tilePosition)) {
