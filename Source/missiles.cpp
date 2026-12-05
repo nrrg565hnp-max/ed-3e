@@ -2153,12 +2153,11 @@ void AddFlashBottom(Missile &missile, AddMissileParameter & /*parameter*/)
 	switch (missile.sourceType()) {
 	case MissileSource::Player: {
 		const Player &player = *missile.sourcePlayer();
-		// ed-3e: the flash sweeps three times now, so one sweep is worth about a fireball. The
-		// old amount grew with every character level and was six times a fireball at level 30.
-		const int levels = player.getCharacterLevel() / 6 + 1;
-		const int dmg = GenerateRndSum(20, levels) + levels;
-		missile._midam = ScaleSpellEffect(dmg, missile._mispllvl);
-		missile._midam += missile._midam / 2;
+		// ed-3e: the flash sweeps three times, so one sweep is set to exactly what a fireball of
+		// the same character and spell level hits for on average (the fireball rolls
+		// (2 * level) + 4 .. (2 * level) + 40, so the average is +22).
+		const int fireballAverage = (2 * player.getCharacterLevel()) + 22;
+		missile._midam = ScaleSpellEffect(fireballAverage, missile._mispllvl);
 	} break;
 	case MissileSource::Monster:
 		missile._midam = missile.sourceMonster()->level(sgGameInitInfo.nDifficulty) * 2;
@@ -2175,12 +2174,9 @@ void AddFlashTop(Missile &missile, AddMissileParameter & /*parameter*/)
 {
 	if (missile._micaster == TARGET_MONSTERS) {
 		if (!missile.IsTrap()) {
-			// ed-3e: same scale as FlashBottom, one sweep is about a fireball.
-			const int levels = Players[missile._misource].getCharacterLevel() / 6 + 1;
-			int dmg = levels;
-			dmg += GenerateRndSum(20, levels);
-			missile._midam = ScaleSpellEffect(dmg, missile._mispllvl);
-			missile._midam += missile._midam / 2;
+			// ed-3e: same scale as FlashBottom, one sweep is a fireball's average hit.
+			const int fireballAverage = (2 * Players[missile._misource].getCharacterLevel()) + 22;
+			missile._midam = ScaleSpellEffect(fireballAverage, missile._mispllvl);
 		} else {
 			missile._midam = currlevel / 2;
 		}
