@@ -1607,12 +1607,16 @@ void MonsterDeath(Monster &monster)
 			Ed3eStartEndingCountdown();
 		}
 	} else if (monster.animInfo.isLastFrame()) {
-		if (monster.isUnique())
-			AddCorpse(monster.position.tile, monster.corpseId, monster.direction);
-		else
-			AddCorpse(monster.position.tile, monster.type().corpseId, monster.direction);
-		// ed-3e: remember what left the corpse, so Resurrect can raise the right monster.
-		Ed3eNoteMonsterCorpse(monster);
+		// ed-3e: a revived monster is gone for good when it dies - no corpse, so it can not be
+		// raised a second time.
+		if (!monster.isPlayerMinion()) {
+			if (monster.isUnique())
+				AddCorpse(monster.position.tile, monster.corpseId, monster.direction);
+			else
+				AddCorpse(monster.position.tile, monster.type().corpseId, monster.direction);
+			// ed-3e: remember what left the corpse, so Resurrect can raise the right monster.
+			Ed3eNoteMonsterCorpse(monster);
+		}
 
 		dMonster[monster.position.tile.x][monster.position.tile.y] = 0;
 		MarkWalkabilityChanged();

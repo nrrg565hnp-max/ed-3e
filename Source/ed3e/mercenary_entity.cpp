@@ -426,6 +426,9 @@ Monster *FindMercenaryTarget()
 		Monster &monster = Monsters[ActiveMonsters[i]];
 		if (monster.isInvalid || monster.hitPoints <= 0)
 			continue;
+		// ed-3e: revived monsters fight for the player, so the mercenary is on their side.
+		if (monster.isPlayerMinion())
+			continue;
 		if ((monster.flags & MFLAG_HIDDEN) != 0)
 			continue; // faded out, the player can not target it either
 		if (!monster.isPossibleToHit())
