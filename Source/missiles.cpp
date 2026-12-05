@@ -45,6 +45,7 @@
 #include "multi.h"
 #include "objects.h"
 #include "ed3e/elemental.hpp"
+#include "ed3e/build_flags.hpp"
 #include "player.h"
 #include "sound_effect_enums.h"
 #include "tables/itemdat.h"
@@ -318,6 +319,14 @@ bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam,
 	int dam;
 	if (t == MissileID::BoneSpirit) {
 		dam = (monster.hitPoints / 3).whole();
+		if (Ed3eTestBuild) {
+			static int logged = 0;
+			if (logged < 20) {
+				logged++;
+				LogInfo(StrCat("ed3e: bone spirit hit roll ", hit, " vs ", hper, " hp ", monster.hitPoints.whole(),
+				    " damage ", dam, " shifted ", shift ? 1 : 0));
+			}
+		}
 	} else {
 		dam = RandomIntBetween(mindam, maxdam);
 	}
@@ -521,15 +530,7 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 				// summons.
 				if (missile._micaster == TARGET_MONSTERS && monster.isPlayerMinion())
 					return;
-				// ed-3e: the bone spirit takes half of the current life of whatever it touches,
-				// so a monster that blocks its way before the aim point is hit by the very same
-				// effect instead of swallowing a harmless missile.
-				if (missile._mitype == MissileID::BoneSpirit) {
-					const int halfLife = monster.hitPoints.raw() >> 7;
-					isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, halfLife, halfLife, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
-				} else {
-					isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
-				}
+				isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
 			}
 		}
 	}
