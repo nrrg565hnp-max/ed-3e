@@ -4,6 +4,7 @@
  * Implementation of cursor tracking functionality.
  */
 #include "cursor.h"
+#include "ed3e/mercenary.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -126,6 +127,35 @@ bool TrySelectTowner(bool flipflag, Point tile)
 	checkPosition({ 0, 0 });
 	checkPosition({ 1, 1 });
 	return pcursmonst != -1;
+}
+
+/**
+ * @brief ed-3e: click box of the mercenary.
+ *
+ * The mercenary is not a player slot, so it never appears in the dPlayer grid and the normal
+ * player selection cannot find it. It gets the same four tile footprint a player uses, and the
+ * cursor position snaps onto its own tile so a heal aimed at it has a target.
+ */
+bool TrySelectMercenary(bool flipflag, const Point tile)
+{
+	(void)flipflag;
+	if (!IsMercenarySpawned())
+		return false;
+
+	const Point mercTile = GetMercenaryPlayer().position.tile;
+	const Point candidates[] = {
+		mercTile,
+		mercTile + Displacement { 1, 0 },
+		mercTile + Displacement { 0, 1 },
+		mercTile + Displacement { 1, 1 },
+	};
+	for (const Point &candidate : candidates) {
+		if (candidate != tile)
+			continue;
+		cursPosition = mercTile;
+		return true;
+	}
+	return false;
 }
 
 bool TrySelectPlayer(bool flipflag, const Point tile)
@@ -902,7 +932,8 @@ bool CheckCursorActions(const Point currentTile, bool flipflag)
 		}
 	}
 
-	return TrySelectPlayer(flipflag, currentTile)
+	return TrySelectMercenary(flipflag, currentTile)
+	    || TrySelectPlayer(flipflag, currentTile)
 	    || TrySelectObject(flipflag, currentTile)
 	    || TrySelectItem(flipflag, currentTile);
 }
