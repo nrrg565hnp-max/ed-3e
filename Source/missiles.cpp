@@ -2153,11 +2153,9 @@ void AddFlashBottom(Missile &missile, AddMissileParameter & /*parameter*/)
 	switch (missile.sourceType()) {
 	case MissileSource::Player: {
 		const Player &player = *missile.sourcePlayer();
-		// ed-3e: the flash sweeps three times, so one sweep is set to exactly what a fireball of
-		// the same character and spell level hits for on average (the fireball rolls
-		// (2 * level) + 4 .. (2 * level) + 40, so the average is +22).
-		const int fireballAverage = (2 * player.getCharacterLevel()) + 22;
-		missile._midam = ScaleSpellEffect(fireballAverage, missile._mispllvl);
+		const int dmg = GenerateRndSum(20, player.getCharacterLevel() + 1) + player.getCharacterLevel() + 1;
+		missile._midam = ScaleSpellEffect(dmg, missile._mispllvl);
+		missile._midam += missile._midam / 2;
 	} break;
 	case MissileSource::Monster:
 		missile._midam = missile.sourceMonster()->level(sgGameInitInfo.nDifficulty) * 2;
@@ -2174,9 +2172,10 @@ void AddFlashTop(Missile &missile, AddMissileParameter & /*parameter*/)
 {
 	if (missile._micaster == TARGET_MONSTERS) {
 		if (!missile.IsTrap()) {
-			// ed-3e: same scale as FlashBottom, one sweep is a fireball's average hit.
-			const int fireballAverage = (2 * Players[missile._misource].getCharacterLevel()) + 22;
-			missile._midam = ScaleSpellEffect(fireballAverage, missile._mispllvl);
+			int dmg = Players[missile._misource].getCharacterLevel() + 1;
+			dmg += GenerateRndSum(20, dmg);
+			missile._midam = ScaleSpellEffect(dmg, missile._mispllvl);
+			missile._midam += missile._midam / 2;
 		} else {
 			missile._midam = currlevel / 2;
 		}
@@ -3475,7 +3474,9 @@ void ProcessFlashBottom(Missile &missile)
 	if (sweepsNow) {
 		missile.lastCollisionTargetHash = 0;
 		for (const Direction offset : Offsets)
-			CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile + offset, true);
+			// ed-3e: the damage is a plain hit point amount, so the engine has to shift it to the
+			// fixed point scale itself. Passing true made every hit 1/64 of the formula.
+			CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, false, missile.position.tile + offset, true);
 	}
 
 	if (missile.duration == 0) {
@@ -3507,7 +3508,9 @@ void ProcessFlashTop(Missile &missile)
 	if (sweepsNow) {
 		missile.lastCollisionTargetHash = 0;
 		for (const Direction offset : Offsets)
-			CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile + offset, true);
+			// ed-3e: the damage is a plain hit point amount, so the engine has to shift it to the
+			// fixed point scale itself. Passing true made every hit 1/64 of the formula.
+			CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, false, missile.position.tile + offset, true);
 	}
 
 	if (missile.duration == 0) {
