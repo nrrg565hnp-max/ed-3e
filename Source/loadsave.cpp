@@ -2796,6 +2796,30 @@ bool Ed3eLoadProgressFromSave()
 	return true;
 }
 
+uint8_t Ed3eReadHeroTitleRank(int saveNumber)
+{
+	// Reuse the normal loader, then put the session state back: the hero list must not change
+	// what the running game uses.
+	const uint8_t sessionDifficulty = Ed3eActiveDifficulty;
+	const bool sessionLocked = Ed3eDifficultyLocked;
+	Ed3eDifficultyProgress progressBackup[Ed3eDifficultyCount];
+	std::copy(std::begin(Ed3eProgress), std::end(Ed3eProgress), progressBackup);
+	MercenaryState mercenaryBackup = MercenaryStateData;
+	const uint8_t savedRank = Ed3eTitleRankValue;
+
+	Ed3eDifficultyLocked = true; // never let the saved difficulty replace the session one
+	uint8_t rank = 0;
+	if (LoadEd3eProgress(OpenSaveArchive(saveNumber)))
+		rank = Ed3eTitleRankValue;
+
+	std::copy(std::begin(progressBackup), std::end(progressBackup), Ed3eProgress);
+	MercenaryStateData = mercenaryBackup;
+	Ed3eTitleRankValue = savedRank;
+	Ed3eActiveDifficulty = sessionDifficulty;
+	Ed3eDifficultyLocked = sessionLocked;
+	return rank;
+}
+
 void Ed3eLoadProgressForMenu(int saveNumber)
 {
 	// ed-3e: the difficulty menu only needs the unlocked state of this character. A character

@@ -61,6 +61,9 @@ void Ed3eApplyProgress();
 /** @brief Reset every difficulty to a new-game state. */
 void Ed3eResetProgress();
 
+/** @brief Reads the stored title rank of one character without touching the session state. */
+uint8_t Ed3eReadHeroTitleRank(int saveNumber);
+
 /**
  * @brief Loads the saved difficulty progress of one character, for the difficulty menu.
  *

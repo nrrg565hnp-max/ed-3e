@@ -63,6 +63,10 @@ void FreeDifficultyVectors()
 void DifficultyFocus(size_t value)
 {
 	const int difficulty = VecDifficultyItems[value]->m_value;
+	// ed-3e: remember the highlighted difficulty. Selecting with OK goes through the button
+	// instead of DifficultySelect(), and the old code kept the first entry's value, so every
+	// game started as normal difficulty no matter what the player picked.
+	DifficultySelected = static_cast<uint8_t>(difficulty);
 	CopyUtf8(DifficultyLabel, _(DifficultyNames[difficulty]), sizeof(DifficultyLabel));
 	CopyUtf8(DifficultyDescription, _(DifficultyDescriptions[difficulty]), sizeof(DifficultyDescription));
 }

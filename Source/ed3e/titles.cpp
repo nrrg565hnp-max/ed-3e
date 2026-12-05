@@ -12,6 +12,7 @@
 #include "ed3e/progress.hpp"
 #include "tables/playerdat.hpp"
 #include "utils/format.hpp"
+#include "utils/log.hpp"
 #include "utils/language.h"
 #include "utils/str_cat.hpp"
 
@@ -118,6 +119,7 @@ void Ed3eRaiseTitleRank(const Player &player)
 void Ed3eAnnounceTitle(const Player &player)
 {
 	const Ed3eTitleRank rank = Ed3eGetTitleRank(player);
+	LogInfo(StrCat("ed3e: title rank ", static_cast<int>(rank), ", difficulty ", static_cast<int>(Ed3eActiveDifficulty), ", hardcore ", Ed3eIsHardcoreHero(player) ? 1 : 0));
 	if (rank == Ed3eTitleRank::None)
 		return;
 	InitDiabloMsg(FormatRuntime(_("You have earned the title: {:s}"), Ed3eGetTitleName(rank, Ed3eIsFemaleHero(player))));

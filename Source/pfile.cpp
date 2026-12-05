@@ -4,6 +4,7 @@
  * Implementation of the save game encoding functionality.
  */
 #include "pfile.h"
+#include "ed3e/progress.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -839,6 +840,7 @@ bool pfile_ui_set_hero_infos(bool (*uiAddHeroInfo)(_uiheroinfo *))
 				CalcPlrInv(player, false);
 
 				Game2UiPlayer(player, &uihero, hasSaveGame);
+				uihero.titleRank = hasSaveGame ? Ed3eReadHeroTitleRank(static_cast<int>(i)) : 0;
 				uiAddHeroInfo(&uihero);
 			}
 		}

@@ -587,7 +587,9 @@ void selhero_List_Init()
 	vecSelHeroDlgItems.clear();
 	for (std::size_t i = 0; i < selhero_SaveCount; i++) {
 		// ed-3e: expert heroes and dead heroes are marked in the list.
-		std::string displayName = selhero_heros[i].name;
+		// ed-3e: the earned title goes in front of the name, the expert marker stays behind it.
+		const bool femaleHero = selhero_heros[i].heroclass == HeroClass::Rogue || selhero_heros[i].heroclass == HeroClass::Bard;
+		std::string displayName = Ed3eTitledName(selhero_heros[i].name, static_cast<Ed3eTitleRank>(selhero_heros[i].titleRank), femaleHero);
 		if (selhero_heros[i].hardcore)
 			StrAppend(displayName, " ", _("[Hardcore]"));
 		if (selhero_heros[i].dead)

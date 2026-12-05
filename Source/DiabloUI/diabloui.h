@@ -73,6 +73,8 @@ struct _uiheroinfo {
 	bool hardcore;
 	/** ed-3e: the hero died in expert mode, the save can no longer be played. */
 	bool dead;
+	/** ed-3e: earned title rank (0 = none, 1..3 ordinary, 4..6 expert). */
+	uint8_t titleRank;
 };
 
 extern OptionalOwnedClxSpriteList ArtLogo;
