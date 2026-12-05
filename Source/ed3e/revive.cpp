@@ -178,6 +178,42 @@ bool Ed3eReviveCorpseAt(Point tile)
 	return true;
 }
 
+/** @brief Puts the revive on a free tile next to the player, like PlaceNearPlayer() does for the mercenary. */
+bool PlaceReviveNearPlayer(Monster &monster)
+{
+	static const Displacement Offsets[] = {
+		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 }
+	};
+	const Point base = MyPlayer->position.tile;
+	Point target = base;
+	bool found = false;
+	for (const Displacement &offset : Offsets) {
+		const Point candidate = base + offset;
+		if (!InDungeonBounds(candidate))
+			continue;
+		if (dMonster[candidate.x][candidate.y] != 0 || dPlayer[candidate.x][candidate.y] != 0)
+			continue;
+		if (TileHasAny(candidate, TileProperties::Solid))
+			continue;
+		target = candidate;
+		found = true;
+		break;
+	}
+	if (!found)
+		return false;
+
+	M_ClearSquares(monster);
+	monster.position.tile = target;
+	monster.position.old = target;
+	monster.position.future = target;
+	monster.position.last = target;
+	monster.position.temp = target;
+	monster.occupyTile(target, false);
+	monster.mode = MonsterMode::Stand;
+	monster.changeAnimationData(MonsterGraphic::Stand, monster.direction);
+	return true;
+}
+
 void Ed3eTickRevivedMonster()
 {
 	Monster *monster = Ed3eGetRevivedMonster();
@@ -190,9 +226,17 @@ void Ed3eTickRevivedMonster()
 	    || monster->isWalking())
 		return;
 
+	// Same numbers the mercenary uses: walk while close enough, teleport once it is lost.
 	constexpr int FollowDistance = 3;
-	if (monster->position.tile.WalkingDistance(MyPlayer->position.tile) <= FollowDistance)
+	constexpr int TeleportDistance = 12;
+	const int distanceToPlayer = monster->position.tile.WalkingDistance(MyPlayer->position.tile);
+	if (distanceToPlayer <= FollowDistance)
 		return; // close enough: its own AI roams and picks fights
+	if (distanceToPlayer > TeleportDistance) {
+		// The player teleported, took a portal or changed level: reappear next to the player.
+		PlaceReviveNearPlayer(*monster);
+		return;
+	}
 
 	// Player speed: monsters advance their animation every few ticks, the revive one frame per tick.
 	if (monster->isWalking() || IsAnyOf(monster->mode, MonsterMode::MeleeAttack, MonsterMode::SpecialMeleeAttack,
