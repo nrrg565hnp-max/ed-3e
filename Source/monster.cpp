@@ -4456,6 +4456,9 @@ void ProcessMonsters()
 
 			GroupUnity(monster);
 		}
+		// ed-3e: the revived monster follows the player when it lags behind.
+		if (Ed3eGetRevivedMonster() == &monster)
+			Ed3eTickRevivedMonster();
 		if (monster.mode != MonsterMode::Petrified && (monster.flags & MFLAG_ALLOW_SPECIAL) == 0) {
 			monster.animInfo.processAnimation((monster.flags & MFLAG_LOCK_ANIMATION) != 0);
 		}

@@ -37,6 +37,14 @@ bool Ed3eHasRevivedMonster();
 /** @brief The revived monster, or nullptr. */
 Monster *Ed3eGetRevivedMonster();
 
+/**
+ * @brief Steers the revived monster toward the player when it lags behind.
+ *
+ * Called once per game tick after the monster AI ran. Combat, wandering and everything else stay
+ * with the monster's own AI, so the revive attacks exactly like the creature it was.
+ */
+void Ed3eTickRevivedMonster();
+
 /** @brief Draws the revive portrait (monster picture and health bar) under the mercenary one. */
 void Ed3eDrawRevivePortrait(const Surface &out);
 

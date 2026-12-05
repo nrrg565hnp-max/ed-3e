@@ -26,6 +26,15 @@ int8_t CorpseMonsterType[MAXDUNX][MAXDUNY];
 /** Index of the currently revived monster in the Monsters array, -1 when there is none. */
 int RevivedMonsterIndex = -1;
 
+/** @brief The 4 way direction from one tile toward another. */
+Direction NeighbourDirectionToward(Point from, Point to)
+{
+	const Displacement delta = to - from;
+	if (std::abs(delta.deltaX) >= std::abs(delta.deltaY))
+		return delta.deltaX > 0 ? Direction::East : Direction::West;
+	return delta.deltaY > 0 ? Direction::South : Direction::North;
+}
+
 constexpr int PortraitSize = 32;
 constexpr int HealthBarHeight = 4;
 constexpr int PortraitGap = 2;
@@ -118,6 +127,33 @@ bool Ed3eReviveCorpseAt(Point tile)
 	CorpseMonsterType[tile.x][tile.y] = 0;
 	LogInfo(StrCat("ed3e: revived monster type ", static_cast<int>(monsterType), " at ", tile.x, ",", tile.y));
 	return true;
+}
+
+void Ed3eTickRevivedMonster()
+{
+	Monster *monster = Ed3eGetRevivedMonster();
+	if (monster == nullptr || MyPlayer == nullptr || !MyPlayer->isOnActiveLevel())
+		return;
+	// Same guard the golem uses: only steer an idle monster, never interrupt a fight.
+	if (IsAnyOf(monster->mode, MonsterMode::Death, MonsterMode::SpecialStand) || monster->isWalking())
+		return;
+	if (monster->mode != MonsterMode::Stand)
+		return;
+
+	constexpr int FollowDistance = 5;
+	if (monster->position.tile.WalkingDistance(MyPlayer->position.tile) <= FollowDistance)
+		return; // close enough: its own AI roams and picks fights
+
+	// Step toward the player, trying the neighbouring directions when the direct one is blocked.
+	const Direction dir = NeighbourDirectionToward(monster->position.tile, MyPlayer->position.tile);
+	if (Walk(*monster, dir))
+		return;
+	Direction next = Left(dir);
+	for (int i = 0; i < 7; i++) {
+		next = Right(next);
+		if (Walk(*monster, next))
+			return;
+	}
 }
 
 void Ed3eDrawRevivePortrait(const Surface &out)
