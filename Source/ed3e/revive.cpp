@@ -263,63 +263,17 @@ void Ed3eTickRevivedMonster()
 
 void Ed3eOnLevelChanged()
 {
-	// The level's monsters are being replaced: forget the entity, keep the owed state.
+	// The revive belongs to the level it was raised on: leaving the level ends it.
 	RevivedMonsterIndex = -1;
+	ReviveOwed = false;
+	RevivedHitPoints = 0;
+	RevivedLevel = -1;
 }
 
 void Ed3eOnReviveDied()
 {
 	ReviveOwed = false;
 	RevivedMonsterIndex = -1;
-}
-
-void Ed3eUpdateReviveEntity()
-{
-	if (!ReviveOwed || MyPlayer == nullptr || !MyPlayer->isOnActiveLevel())
-		return;
-	// The town cannot hold monsters. Keep the revive owed and bring it back in the dungeon.
-	if (leveltype == DTYPE_TOWN)
-		return;
-	if (Ed3eHasRevivedMonster() && RevivedLevel == MyPlayer->plrlevel)
-		return;
-
-	// Level changed: the old entity belonged to the previous level, so raise a fresh one next
-	// to the player and hand the stored hit points back to it.
-	RevivedMonsterIndex = -1;
-	if (RevivedLevel == MyPlayer->plrlevel)
-		return; // it died on this level, nothing to bring back
-
-	if (LevelMonsterTypeCount >= MaxLvlMTypes)
-		return;
-	const std::expected<size_t, std::string> typeIndex = AddMonsterType(RevivedType, PLACE_SPECIAL);
-	if (!typeIndex.has_value())
-		return;
-	// Find a free tile next to the player.
-	Point spawn = MyPlayer->position.tile;
-	bool placed = false;
-	for (int radius = 1; radius <= 3 && !placed; radius++) {
-		for (int dy = -radius; dy <= radius && !placed; dy++) {
-			for (int dx = -radius; dx <= radius && !placed; dx++) {
-				const Point candidate = MyPlayer->position.tile + Displacement { dx, dy };
-				if (!InDungeonBounds(candidate))
-					continue;
-				if (dMonster[candidate.x][candidate.y] != 0 || dPlayer[candidate.x][candidate.y] != 0)
-					continue;
-				if (!TileHasAny(candidate, TileProperties::Solid)) {
-					spawn = candidate;
-					placed = true;
-				}
-			}
-		}
-	}
-	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
-	if (monster == nullptr)
-		return;
-	monster->flags |= MFLAG_GOLEM;
-	if (RevivedHitPoints > 0)
-		monster->hitPoints = Fixed26_6::fromInt(std::min(RevivedHitPoints, monster->maxHitPoints.whole()));
-	RevivedMonsterIndex = static_cast<int>(monster->getId());
-	RevivedLevel = MyPlayer->plrlevel;
 }
 
 void Ed3eUpdateReviveHealth()

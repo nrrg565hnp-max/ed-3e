@@ -38,11 +38,10 @@ bool Ed3eHasRevivedMonster();
 Monster *Ed3eGetRevivedMonster();
 
 /**
- * @brief Called when a new level is initialised: the revive entity of the old level is gone.
+ * @brief Called when a new level is initialised: the revive does not leave its level.
  *
- * The revive carries the golem flag, so the engine keeps it across a level change together with
- * its stale monster type index, which broke the level it was carried into. Forgetting the entity
- * here makes UpdateReviveEntity() raise a fresh one on the new level.
+ * The revive carries the golem flag, so the engine would keep it across a level change together
+ * with its stale monster type index, which broke the level it was carried into.
  */
 void Ed3eOnLevelChanged();
 
@@ -51,14 +50,6 @@ void Ed3eOnReviveDied();
 
 /** @brief Keeps the stored hit points of the revive up to date. */
 void Ed3eUpdateReviveHealth();
-
-/**
- * @brief Keeps the revive with the player across level changes.
- *
- * Monsters belong to one level, so the revive would be lost on every stairs. The spell remembers
- * what it raised, and this re-spawns it next to the player when the level changed.
- */
-void Ed3eUpdateReviveEntity();
 
 /**
  * @brief Steers the revived monster toward the player when it lags behind.

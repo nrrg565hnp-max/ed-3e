@@ -1637,8 +1637,6 @@ void GameLogic()
 	// ed-3e: the mercenary is driven by the game logic step, like the players, so its
 	// walk animation and movement speed stay in sync with everything else.
 	UpdateMercenaryEntity();
-	// ed-3e: keeps the revived monster with the player across level changes.
-	Ed3eUpdateReviveEntity();
 	if (leveltype != DTYPE_TOWN) {
 		gGameLogicStep = GameLogicStep::ProcessMonsters;
 #ifdef _DEBUG
