@@ -32,6 +32,8 @@ set(libdevilutionx_SRCS
   ed3e/mercenary_portrait_art.cpp
   ed3e/respec.cpp
   ed3e/revive.cpp
+  ed3e/spell_icon.cpp
+  ed3e/spell_icon_art.cpp
   ed3e/sockets.cpp
   ed3e/titles.cpp
   ed3e/test_build.cpp
