@@ -21,6 +21,10 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/titles.hpp"
+#include "utils/log.hpp"
+#include "utils/str_cat.hpp"
+#include "ed3e/progress.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/sockets.hpp"
 #include "engine/backbuffer_state.hpp"
@@ -143,6 +147,15 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 				const Point spot = MyPlayer->position.tile + Displacement { i - 1, 1 };
 				SpawnQuestItem(Ed3eRollGemItem(sgGameInitInfo.nDifficulty), spot, 0, SelectionRegion::None, false);
 			}
+		}
+		return true;
+	case SDLK_F8:
+		// ed-3e test: mark the current difficulty as beaten, so titles can be checked quickly.
+		if (MyPlayer != nullptr) {
+			Ed3eProgress[Ed3eActiveDifficulty].completed = 1;
+			Ed3eSyncDiabloKillLevel(*MyPlayer);
+			Ed3eAnnounceTitle(*MyPlayer);
+			LogInfo(StrCat("ed3e: F8 completed difficulty ", static_cast<int>(Ed3eActiveDifficulty), ", kill level ", static_cast<int>(MyPlayer->pDiabloKillLevel)));
 		}
 		return true;
 	case SDLK_F7:

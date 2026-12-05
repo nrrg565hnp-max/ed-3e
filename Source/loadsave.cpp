@@ -5,6 +5,7 @@
  */
 #include "loadsave.h"
 #include "ed3e/sockets.hpp"
+#include "ed3e/titles.hpp"
 
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
@@ -2892,6 +2893,8 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	}
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	Ed3eApplyProgress();
+	// ed-3e: keep the saved kill level in sync with the completion flags (hero list titles).
+	Ed3eSyncDiabloKillLevel(*MyPlayer);
 	LogInfo("ed-3e: LoadGame done");
 	(void)firstflag;
 	return {};

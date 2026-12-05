@@ -9,6 +9,7 @@
 
 #include "diablo_msg.hpp"
 #include "ed3e/hardcore.hpp"
+#include "ed3e/progress.hpp"
 #include "tables/playerdat.hpp"
 #include "utils/format.hpp"
 #include "utils/language.h"
@@ -82,7 +83,16 @@ Ed3eTitleRank Ed3eTitleRankFromProgress(int diabloKillLevel, bool hardcore)
 
 Ed3eTitleRank Ed3eGetTitleRank(const Player &player)
 {
-	return Ed3eTitleRankFromProgress(player.pDiabloKillLevel, Ed3eIsHardcoreHero(player));
+	// Two sources, whichever is higher: the engine's pDiabloKillLevel and ed-3e's own
+	// "difficulty completed" flags. The flags are what the difficulty menu unlocks on, so the
+	// title follows exactly the difficulties the hero has actually beaten.
+	int conquered = 0;
+	for (int d = 0; d < Ed3eDifficultyCount; d++) {
+		if (Ed3eProgress[d].completed != 0)
+			conquered = std::max(conquered, d + 1);
+	}
+	conquered = std::max<int>(conquered, player.pDiabloKillLevel);
+	return Ed3eTitleRankFromProgress(conquered, Ed3eIsHardcoreHero(player));
 }
 
 std::string_view Ed3eGetTitleName(Ed3eTitleRank rank, bool female)
@@ -104,6 +114,16 @@ std::string Ed3eTitledName(std::string_view name, Ed3eTitleRank rank, bool femal
 std::string Ed3eGetTitledPlayerName(const Player &player)
 {
 	return Ed3eTitledName(player._pName, Ed3eGetTitleRank(player), Ed3eIsFemaleHero(player));
+}
+
+void Ed3eSyncDiabloKillLevel(Player &player)
+{
+	int conquered = player.pDiabloKillLevel;
+	for (int d = 0; d < Ed3eDifficultyCount; d++) {
+		if (Ed3eProgress[d].completed != 0)
+			conquered = std::max(conquered, d + 1);
+	}
+	player.pDiabloKillLevel = static_cast<uint8_t>(std::min<int>(conquered, SoftcoreTitles));
 }
 
 void Ed3eAnnounceTitle(const Player &player)

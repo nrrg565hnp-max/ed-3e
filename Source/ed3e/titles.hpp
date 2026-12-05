@@ -58,6 +58,14 @@ enum class Ed3eTitleRank : uint8_t {
 /** @brief "Title Name", or just the name when the hero has no title yet. */
 [[nodiscard]] std::string Ed3eGetTitledPlayerName(const Player &player);
 
+/**
+ * @brief Raises Player::pDiabloKillLevel to the highest completed difficulty.
+ *
+ * The hero selection list shows that value, so it has to follow ed-3e's completion flags even
+ * for a hero whose engine side value is stale.
+ */
+void Ed3eSyncDiabloKillLevel(Player &player);
+
 /** @brief Shows the new title as a message when the hero earned one, does nothing otherwise. */
 void Ed3eAnnounceTitle(const Player &player);
 
