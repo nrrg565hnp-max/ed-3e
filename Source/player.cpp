@@ -2453,6 +2453,11 @@ void Player::_addExperience(uint32_t experience, int levelDelta)
 	// Adjust xp based on difference between the players current level and the target level (usually a monster level)
 	uint32_t clampedExp = static_cast<uint32_t>(std::clamp<int64_t>(static_cast<int64_t>(experience * (1 + levelDelta / 10.0)), 0, std::numeric_limits<uint32_t>::max()));
 
+	// ed-3e: killing a monster is always worth at least one experience point, even when the
+	// level difference would otherwise reduce it to zero.
+	if (experience > 0 && clampedExp == 0)
+		clampedExp = 1;
+
 	// Prevent power leveling
 	if (gbIsMultiplayer) {
 		// for low level characters experience gain is capped to 1/20 of current levels xp
@@ -2492,7 +2497,8 @@ void AddPlrMonstExper(int lvl, unsigned exp, char pmask)
 	if (totplrs != 0) {
 		// ed-3e: the mercenary levels with the player and is not tracked separately, so
 		// it does not take a share of the experience any more.
-		const unsigned e = exp / totplrs;
+		// ed-3e: a kill is worth at least one point, so the share never rounds down to zero.
+		const unsigned e = exp > 0 ? std::max(exp / totplrs, 1U) : 0;
 		if ((pmask & (1 << MyPlayerId)) != 0)
 			MyPlayer->addExperience(e, lvl);
 	}
