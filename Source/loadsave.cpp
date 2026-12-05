@@ -2749,21 +2749,26 @@ void Ed3eApplyProgress()
 {
 	const Ed3eDifficultyProgress &diff = Ed3eProgress[Ed3eActiveDifficulty];
 	for (int i = 0; i < Ed3eQuestCount; i++) {
+		// ed-3e: a snapshot entry without a dungeon level was captured before the quest table
+		// was set up (everything held 0). The dungeon level of a quest is a constant of the game
+		// data, so such an entry carries no usable information: keeping the freshly initialised
+		// quest is both correct and self healing. Restoring the zeros killed every quest
+		// entrance - the poisoned water, the skeleton king, the bone chamber - and the red
+		// portal of the unholy altar that leads to level sixteen.
+		if (diff.quests[i].level == 0)
+			continue;
 		Quest &quest = Quests[i];
 		quest._qactive = static_cast<quest_state>(diff.quests[i].active);
-		// ed-3e: the dungeon level of a quest comes from the game data, never from our
-		// snapshot. A snapshot written before the quest table was initialised holds 0 there,
-		// and restoring that made every quest entrance (poisoned water, skeleton king, bone
-		// chamber) dead: the entrance needs currlevel == quest level to fire.
-		if (diff.quests[i].level != 0)
-			quest._qlevel = diff.quests[i].level;
+		quest._qlevel = diff.quests[i].level;
 		quest._qvar1 = diff.quests[i].var1;
 		quest._qvar2 = diff.quests[i].var2;
 		quest._qlog = diff.quests[i].log != 0;
 		quest._qmsg = static_cast<_speech_id>(diff.quests[i].msg);
 	}
-	LogInfo("ed3e: applied progress, quest levels {} {} {}",
-	    Quests[Q_PWATER]._qlevel, Quests[Q_SKELKING]._qlevel, Quests[Q_SCHAMB]._qlevel);
+	LogInfo("ed3e: applied progress, quest levels {} {} {}, betrayer {} active {} var1 {} var2 {}",
+	    Quests[Q_PWATER]._qlevel, Quests[Q_SKELKING]._qlevel, Quests[Q_SCHAMB]._qlevel,
+	    Quests[Q_BETRAYER]._qlevel, static_cast<int>(Quests[Q_BETRAYER]._qactive),
+	    Quests[Q_BETRAYER]._qvar1, Quests[Q_BETRAYER]._qvar2);
 }
 
 namespace {
