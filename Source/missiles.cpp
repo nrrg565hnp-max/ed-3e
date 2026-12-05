@@ -521,7 +521,15 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 				// summons.
 				if (missile._micaster == TARGET_MONSTERS && monster.isPlayerMinion())
 					return;
-				isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
+				// ed-3e: the bone spirit takes half of the current life of whatever it touches,
+				// so a monster that blocks its way before the aim point is hit by the very same
+				// effect instead of swallowing a harmless missile.
+				if (missile._mitype == MissileID::BoneSpirit) {
+					const int halfLife = monster.hitPoints.raw() >> 7;
+					isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, halfLife, halfLife, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
+				} else {
+					isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
+				}
 			}
 		}
 	}
