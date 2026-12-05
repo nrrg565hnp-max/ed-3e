@@ -27,7 +27,7 @@ BloodStar	AddGenericMagicMissile	ProcessGenericProjectile			BloodStar	Magic	Bloc
 BloodStarExplosion	AddMissileExplosion	ProcessMissileExplosion			BloodStarExplosion	Magic	
 Teleport	AddTeleport	ProcessTeleport	SpellElemental			Physical,Invisible	
 FireArrow	AddElementalArrow	ProcessElementalArrow			FireArrow	Fire,Arrow	Blockable
-DoomSerpents			SpellDoomSerpents		DoomSerpents	Magic,Invisible	
+DoomSerpents	AddLightningWallRow		SpellLightning	SpellLightningHit	Lightning	Lightning	
 FireOnly					FireWall	Fire	
 StoneCurse	AddStoneCurse	ProcessStoneCurse	SpellStoneCurse			Magic,Invisible	
 BloodRitual						Physical	

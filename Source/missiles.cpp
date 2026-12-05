@@ -1640,6 +1640,46 @@ void AddWarp(Missile &missile, AddMissileParameter &parameter)
 	}
 }
 
+/**
+ * @brief Places the lightning wall: a line of single tile walls across the cast direction.
+ *
+ * The hellfire spell fired one missile that flew off and left a single segment behind, which was
+ * neither a wall nor useful. This builds a proper row of stationary segments instead.
+ */
+void AddLightningWallRow(Missile &missile, AddMissileParameter &parameter)
+{
+	missile._miDelFlag = true;
+	if (missile._misource < 0)
+		return;
+
+	const Point centre = parameter.dst;
+	const Point start = missile.position.start;
+	const int spellLevel = missile._mispllvl;
+	// Three to nine tiles long, growing with the spell level.
+	const int reach = std::min(4, 1 + spellLevel / 3);
+	const Displacement delta = centre - start;
+	// The wall runs across the casting direction.
+	const Displacement step = std::abs(delta.deltaX) >= std::abs(delta.deltaY) ? Displacement { 0, 1 } : Displacement { 1, 0 };
+
+	const auto placeSegment = [&](Point tile) {
+		if (!CanPlaceWall(tile))
+			return false;
+		AddMissile(tile, tile, Direction::South, MissileID::ChainBall, TARGET_MONSTERS, missile._misource, 0, spellLevel);
+		return true;
+	};
+
+	if (!placeSegment(centre))
+		return;
+	for (int i = 1; i <= reach; i++) {
+		if (!placeSegment(centre + step * i))
+			break;
+	}
+	for (int i = 1; i <= reach; i++) {
+		if (!placeSegment(centre - step * i))
+			break;
+	}
+}
+
 void AddLightningWall(Missile &missile, AddMissileParameter &parameter)
 {
 	UpdateMissileVelocity(missile, parameter.dst, 16);
@@ -3334,7 +3374,15 @@ void ProcessLightningWall(Missile &missile)
 	std::optional<Direction> onlyHitWalking = {};
 	if (missile.var3 != 0)
 		onlyHitWalking = static_cast<Direction>(missile.var3 - 1);
-	CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile, false, onlyHitWalking);
+	// ed-3e: a monster standing in the wall would be hit on every frame otherwise. var4 counts the
+	// cooldown down, so a segment hits at most once per second.
+	if (missile.var4 > 0) {
+		missile.var4--;
+	} else {
+		CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile, false, onlyHitWalking);
+		if (missile._miHitFlag)
+			missile.var4 = 20;
+	}
 	if (missile._miHitFlag)
 		missile.duration = range;
 	if (missile.duration == 0)

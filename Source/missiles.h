@@ -307,6 +307,9 @@ void AddStealPotions(Missile &missile, AddMissileParameter &parameter);
 void AddStealMana(Missile &missile, AddMissileParameter &parameter);
 void AddSpectralArrow(Missile &missile, AddMissileParameter &parameter);
 void AddWarp(Missile &missile, AddMissileParameter &parameter);
+/** @brief ed-3e: places the row of lightning wall segments and removes itself. */
+void AddLightningWallRow(Missile &missile, AddMissileParameter &parameter);
+
 void AddLightningWall(Missile &missile, AddMissileParameter &parameter);
 void AddBigExplosion(Missile &missile, AddMissileParameter &parameter);
 void AddImmolation(Missile &missile, AddMissileParameter &parameter);

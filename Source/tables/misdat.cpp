@@ -195,6 +195,7 @@ std::expected<MissileData::AddFn, std::string> ParseMissileAddFn(std::string_vie
 	if (value == "AddStealMana") return AddStealMana;
 	if (value == "AddSpectralArrow") return AddSpectralArrow;
 	if (value == "AddWarp") return AddWarp;
+	if (value == "AddLightningWallRow") return AddLightningWallRow;
 	if (value == "AddLightningWall") return AddLightningWall;
 	if (value == "AddBigExplosion") return AddBigExplosion;
 	if (value == "AddImmolation") return AddImmolation;

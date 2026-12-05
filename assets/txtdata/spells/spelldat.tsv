@@ -38,4 +38,4 @@ BoneSpirit	Bone Spirit	CastFire	1150	80	48	Magic	9	7	34	BoneSpirit	1	12	20	60
 Mana	Mana	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
 Magi	Magi	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
 Jester	Jester	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
-LightningWall	Lightning Wall	CastLightning	2400	150	50	Lightning	11	9	80	ChainBall	2	30	16	32
+LightningWall	Lightning Wall	CastLightning	2400	150	50	Lightning	11	9	80	DoomSerpents	2	30	16	32
