@@ -4898,7 +4898,7 @@ void Item::updateRequiredStatsCacheForPlayer(const Player &player)
 		//   level 0 -> minIntelligence, level 15 -> 255, linear in between.
 		const int baseIntelligence = GetSpellData(_iSpell).minInt;
 		const int learnedLevel = player._pSplLvl[static_cast<int8_t>(_iSpell)];
-		_iMinMag = static_cast<int16_t>(baseIntelligence + (255 - baseIntelligence) * learnedLevel / MaxSpellLevel);
+		_iMinMag = static_cast<uint8_t>(std::min(255, baseIntelligence + (255 - baseIntelligence) * learnedLevel / MaxSpellLevel));
 	}
 	_iStatFlag = player.CanUseItem(*this);
 }

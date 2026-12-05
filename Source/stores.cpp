@@ -820,7 +820,7 @@ void WitchBookLevel(Item &bookItem)
 	// the last learnable level.
 	const int baseIntelligence = GetSpellData(bookItem._iSpell).minInt;
 	const int learnedLevel = MyPlayer->_pSplLvl[static_cast<int8_t>(bookItem._iSpell)];
-	bookItem._iMinMag = static_cast<int16_t>(baseIntelligence + (255 - baseIntelligence) * learnedLevel / MaxSpellLevel);
+	bookItem._iMinMag = static_cast<uint8_t>(std::min(255, baseIntelligence + (255 - baseIntelligence) * learnedLevel / MaxSpellLevel));
 }
 
 void StartWitchBuy()
