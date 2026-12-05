@@ -37,6 +37,20 @@ bool Ed3eHasRevivedMonster();
 /** @brief The revived monster, or nullptr. */
 Monster *Ed3eGetRevivedMonster();
 
+/** @brief The revived monster died (no corpse): the revive is gone for good. */
+void Ed3eOnReviveDied();
+
+/** @brief Keeps the stored hit points of the revive up to date. */
+void Ed3eUpdateReviveHealth();
+
+/**
+ * @brief Keeps the revive with the player across level changes.
+ *
+ * Monsters belong to one level, so the revive would be lost on every stairs. The spell remembers
+ * what it raised, and this re-spawns it next to the player when the level changed.
+ */
+void Ed3eUpdateReviveEntity();
+
 /**
  * @brief Steers the revived monster toward the player when it lags behind.
  *

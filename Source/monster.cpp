@@ -1609,7 +1609,10 @@ void MonsterDeath(Monster &monster)
 	} else if (monster.animInfo.isLastFrame()) {
 		// ed-3e: a revived monster is gone for good when it dies - no corpse, so it can not be
 		// raised a second time.
-		if (!monster.isPlayerMinion()) {
+		if (monster.isPlayerMinion()) {
+			if (Ed3eGetRevivedMonster() == &monster)
+				Ed3eOnReviveDied();
+		} else {
 			if (monster.isUnique())
 				AddCorpse(monster.position.tile, monster.corpseId, monster.direction);
 			else

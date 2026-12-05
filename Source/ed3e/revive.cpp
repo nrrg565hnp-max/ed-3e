@@ -11,6 +11,7 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "levels/dun_tile_data.hpp"
+#include "levels/tile_properties.hpp"
 #include "monster.h"
 #include "player.h"
 #include "tables/monstdat.h"
@@ -25,6 +26,15 @@ int8_t CorpseMonsterType[MAXDUNX][MAXDUNY];
 
 /** Index of the currently revived monster in the Monsters array, -1 when there is none. */
 int RevivedMonsterIndex = -1;
+
+/** Monster type the revive was raised from, so it can be brought back on a new level. */
+_monster_id RevivedType = static_cast<_monster_id>(0);
+/** True while a revive is owed to the player (raised, not dead). */
+bool ReviveOwed = false;
+/** Hit points the revive had when it last existed, restored when it is re-spawned. */
+int RevivedHitPoints = 0;
+/** Level the revive currently lives on. */
+int RevivedLevel = -1;
 
 /** @brief The 4 way direction from one tile toward another. */
 Direction NeighbourDirectionToward(Point from, Point to)
@@ -60,6 +70,9 @@ void Ed3eClearReviveState()
 {
 	std::fill(&CorpseMonsterType[0][0], &CorpseMonsterType[0][0] + sizeof(CorpseMonsterType), 0);
 	RevivedMonsterIndex = -1;
+	ReviveOwed = false;
+	RevivedHitPoints = 0;
+	RevivedLevel = -1;
 }
 
 Monster *Ed3eGetRevivedMonster()
@@ -153,6 +166,10 @@ bool Ed3eReviveCorpseAt(Point tile)
 	// cannot be targeted by the player or the mercenary, and drops no loot.
 	monster->flags |= MFLAG_GOLEM;
 	RevivedMonsterIndex = static_cast<int>(monster->getId());
+	RevivedType = monsterType;
+	ReviveOwed = true;
+	RevivedHitPoints = monster->maxHitPoints.whole();
+	RevivedLevel = MyPlayer->plrlevel;
 
 	// The corpse is used up.
 	dCorpse[tile.x][tile.y] = 0;
@@ -177,6 +194,12 @@ void Ed3eTickRevivedMonster()
 	if (monster->position.tile.WalkingDistance(MyPlayer->position.tile) <= FollowDistance)
 		return; // close enough: its own AI roams and picks fights
 
+	// Player speed: monsters advance their animation every few ticks, the revive one frame per tick.
+	if (monster->isWalking() || IsAnyOf(monster->mode, MonsterMode::MeleeAttack, MonsterMode::SpecialMeleeAttack,
+	                              MonsterMode::RangedAttack, MonsterMode::SpecialRangedAttack)) {
+		monster->animInfo.tickCounterOfCurrentFrame = 0;
+	}
+
 	// Step toward the player, trying the neighbouring directions when the direct one is blocked.
 	const Direction dir = NeighbourDirectionToward(monster->position.tile, MyPlayer->position.tile);
 	if (Walk(*monster, dir))
@@ -189,11 +212,69 @@ void Ed3eTickRevivedMonster()
 	}
 }
 
+void Ed3eOnReviveDied()
+{
+	ReviveOwed = false;
+	RevivedMonsterIndex = -1;
+}
+
+void Ed3eUpdateReviveEntity()
+{
+	if (!ReviveOwed || MyPlayer == nullptr || !MyPlayer->isOnActiveLevel())
+		return;
+	if (Ed3eHasRevivedMonster() && RevivedLevel == MyPlayer->plrlevel)
+		return;
+
+	// Level changed: the old entity belonged to the previous level, so raise a fresh one next
+	// to the player and hand the stored hit points back to it.
+	RevivedMonsterIndex = -1;
+	if (RevivedLevel == MyPlayer->plrlevel)
+		return; // it died on this level, nothing to bring back
+
+	const std::expected<size_t, std::string> typeIndex = AddMonsterType(RevivedType, PLACE_SPECIAL);
+	if (!typeIndex.has_value())
+		return;
+	// Find a free tile next to the player.
+	Point spawn = MyPlayer->position.tile;
+	bool placed = false;
+	for (int radius = 1; radius <= 3 && !placed; radius++) {
+		for (int dy = -radius; dy <= radius && !placed; dy++) {
+			for (int dx = -radius; dx <= radius && !placed; dx++) {
+				const Point candidate = MyPlayer->position.tile + Displacement { dx, dy };
+				if (!InDungeonBounds(candidate))
+					continue;
+				if (dMonster[candidate.x][candidate.y] != 0 || dPlayer[candidate.x][candidate.y] != 0)
+					continue;
+				if (!TileHasAny(candidate, TileProperties::Solid)) {
+					spawn = candidate;
+					placed = true;
+				}
+			}
+		}
+	}
+	Monster *monster = AddMonster(spawn, Direction::South, *typeIndex, true);
+	if (monster == nullptr)
+		return;
+	monster->flags |= MFLAG_GOLEM;
+	if (RevivedHitPoints > 0)
+		monster->hitPoints = Fixed26_6::fromInt(std::min(RevivedHitPoints, monster->maxHitPoints.whole()));
+	RevivedMonsterIndex = static_cast<int>(monster->getId());
+	RevivedLevel = MyPlayer->plrlevel;
+}
+
+void Ed3eUpdateReviveHealth()
+{
+	if (const Monster *monster = Ed3eGetRevivedMonster(); monster != nullptr)
+		RevivedHitPoints = monster->hitPoints.whole();
+}
+
 void Ed3eDrawRevivePortrait(const Surface &out)
 {
 	const Monster *monster = Ed3eGetRevivedMonster();
 	if (monster == nullptr)
 		return;
+
+	Ed3eUpdateReviveHealth();
 
 	const Point position = RevivePortraitPosition();
 	// Frame background.
