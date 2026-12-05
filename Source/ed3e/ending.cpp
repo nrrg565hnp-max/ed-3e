@@ -73,10 +73,12 @@ void Ed3eStartEndingCountdown()
 		ViewPosition = MyPlayer->position.tile;
 	// The difficulty is completed as soon as Diablo falls.
 	Ed3eProgress[Ed3eActiveDifficulty].completed = 1;
+	if (MyPlayer != nullptr) {
+		Ed3eRaiseTitleRank(*MyPlayer);
+		Ed3eAnnounceTitle(*MyPlayer);
+	}
 	LogInfo(StrCat("ed3e: Diablo killed on difficulty ", static_cast<int>(Ed3eActiveDifficulty), ", kill level ", static_cast<int>(MyPlayer != nullptr ? MyPlayer->pDiabloKillLevel : 0)));
 	// ed-3e: the title is derived from these flags, so keep the engine value in sync too.
-	if (MyPlayer != nullptr)
-		Ed3eSyncDiabloKillLevel(*MyPlayer);
 }
 
 void Ed3eEndingCountdownTick()

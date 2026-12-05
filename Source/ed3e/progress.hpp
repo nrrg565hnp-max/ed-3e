@@ -42,6 +42,17 @@ extern Ed3eDifficultyProgress Ed3eProgress[Ed3eDifficultyCount];
 extern uint8_t Ed3eActiveDifficulty;
 /** @brief Set when the player picked a difficulty this session; the saved value must not override it. */
 extern bool Ed3eDifficultyLocked;
+/** @brief Kill level stored in the save's ed-3e block (0 = Diablo never beaten). */
+extern uint8_t Ed3eSavedKillLevel;
+/** @brief Expert (hardcore) flag stored in the save's ed-3e block. */
+extern bool Ed3eSavedHardcore;
+/**
+ * @brief The hero's title rank (0 = none, 1..3 ordinary, 4..6 expert).
+ *
+ * Stored on its own so it can only ever be raised by an actual Diablo kill. Deriving it from
+ * other fields was unreliable: they are shared with data written by other versions of the game.
+ */
+extern uint8_t Ed3eTitleRankValue;
 
 /** @brief Copy the live quest state into the active difficulty's progress slot. */
 void Ed3eCaptureProgress();

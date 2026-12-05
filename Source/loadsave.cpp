@@ -2498,6 +2498,9 @@ void RemoveEmptyInventory(Player &player)
 Ed3eDifficultyProgress Ed3eProgress[Ed3eDifficultyCount];
 uint8_t Ed3eActiveDifficulty;
 bool Ed3eDifficultyLocked;
+uint8_t Ed3eSavedKillLevel;
+bool Ed3eSavedHardcore;
+uint8_t Ed3eTitleRankValue;
 
 namespace {
 
@@ -2602,7 +2605,7 @@ void RebuildMercenaryGrid(MercenaryProfile &profile)
 void SaveEd3eProgress(SaveWriter &saveWriter)
 {
 	SaveHelper file(saveWriter, "ed3e", 256 * 1024);
-	file.WriteLE<uint8_t>(6); // format version
+	file.WriteLE<uint8_t>(9); // format version
 	file.WriteLE<uint8_t>(Ed3eActiveDifficulty);
 	file.WriteLE<uint8_t>(MercenaryStateData.hired ? 1 : 0);
 	file.WriteLE<uint8_t>(static_cast<uint8_t>(MercenaryStateData.activeClass));
@@ -2633,6 +2636,11 @@ void SaveEd3eProgress(SaveWriter &saveWriter)
 			file.WriteLE<int16_t>(quest.msg);
 		}
 	}
+	// Version 9: the hero title rank. It is stored on its own so it can only be raised. Both values used to live in fields that other
+	// versions of the game filled with unrelated data, so they are stored here from now on.
+	file.WriteLE<uint8_t>(MyPlayer != nullptr && MyPlayer->pHardcore ? 1 : 0);
+	file.WriteLE<uint8_t>(MyPlayer != nullptr ? MyPlayer->pDiabloKillLevel : 0);
+	file.WriteLE<uint8_t>(Ed3eTitleRankValue);
 }
 
 bool LoadEd3eProgress(std::optional<SaveReader> archive)
@@ -2641,7 +2649,7 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 	if (!file.IsValid())
 		return false;
 	const uint8_t formatVersion = file.NextLE<uint8_t>();
-	if (formatVersion < 1 || formatVersion > 6)
+	if (formatVersion < 1 || formatVersion > 9)
 		return false;
 	if (formatVersion < 3) {
 		// Version 1/2 used the old (broken) mercenary item layout; drop it.
@@ -2700,6 +2708,15 @@ bool LoadEd3eProgress(std::optional<SaveReader> archive)
 			quest.msg = file.NextLE<int16_t>();
 		}
 	}
+
+	if (formatVersion >= 8) {
+		Ed3eSavedHardcore = file.NextLE<uint8_t>() != 0;
+		Ed3eSavedKillLevel = file.NextLE<uint8_t>();
+	} else {
+		Ed3eSavedHardcore = false;
+		Ed3eSavedKillLevel = 0;
+	}
+	Ed3eTitleRankValue = formatVersion >= 9 ? file.NextLE<uint8_t>() : 0;
 	return true;
 }
 
@@ -2864,12 +2881,15 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 
 	// ed-3e: restore the per-difficulty progress. Saves written before this
 	// feature have no progress entry; their quests become normal difficulty.
+	Ed3eSavedHardcore = false;
+	Ed3eSavedKillLevel = 0;
 	if (!LoadEd3eProgress(OpenSaveArchive(gSaveNumber))) {
 		// Migration: a save without progress data becomes normal difficulty progress.
 		Ed3eActiveDifficulty = 0;
 		Ed3eResetProgress();
 		Ed3eCaptureProgress();
 	}
+	// ed-3e: the expert flag and the hero record stay untouched, only the title rank is ours.
 
 	// ed-3e: the dungeon is not part of the save any more. Generate a fresh world
 	// and always start in town. Quest progress is restored afterwards.
@@ -2893,8 +2913,6 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	}
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	Ed3eApplyProgress();
-	// ed-3e: keep the saved kill level in sync with the completion flags (hero list titles).
-	Ed3eSyncDiabloKillLevel(*MyPlayer);
 	LogInfo("ed-3e: LoadGame done");
 	(void)firstflag;
 	return {};

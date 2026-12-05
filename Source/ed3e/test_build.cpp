@@ -153,7 +153,7 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		// ed-3e test: mark the current difficulty as beaten, so titles can be checked quickly.
 		if (MyPlayer != nullptr) {
 			Ed3eProgress[Ed3eActiveDifficulty].completed = 1;
-			Ed3eSyncDiabloKillLevel(*MyPlayer);
+			MyPlayer->pDiabloKillLevel = std::max<uint8_t>(MyPlayer->pDiabloKillLevel, static_cast<uint8_t>(Ed3eActiveDifficulty + 1));
 			Ed3eAnnounceTitle(*MyPlayer);
 			LogInfo(StrCat("ed3e: F8 completed difficulty ", static_cast<int>(Ed3eActiveDifficulty), ", kill level ", static_cast<int>(MyPlayer->pDiabloKillLevel)));
 		}
