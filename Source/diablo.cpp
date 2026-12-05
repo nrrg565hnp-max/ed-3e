@@ -399,6 +399,14 @@ void LeftMouseDown(uint16_t modState)
 
 	if (!GetMainPanel().contains(MousePosition)) {
 		if (!gmenu_is_active() && !TryIconCurs()) {
+			// ed-3e: a heal aimed at the mercenary portrait heals the mercenary. The tile based
+			// target is unreliable (the sprite covers several tiles), the portrait never misses.
+			if (pcurs == CURSOR_HEALOTHER && IsMercenaryPortraitVisible()
+			    && GetMercenaryPortraitRect().contains(MousePosition)) {
+				DoHealOther(*MyPlayer, GetMercenaryPlayer());
+				NewCursor(CURSOR_HAND);
+				return;
+			}
 			// ed-3e: dropping a potion onto the mercenary portrait feeds it to the mercenary.
 			if (!MyPlayer->HoldItem.isEmpty() && IsMercenaryPortraitVisible()
 			    && GetMercenaryPortraitRect().contains(MousePosition) && FeedMercenaryPotionFromCursor()) {
