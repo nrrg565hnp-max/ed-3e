@@ -172,6 +172,14 @@ void RemoveElemental()
 	// its animation points into monster graphics that may already be gone. Dropping the sprite
 	// makes the renderer skip it instead of dereferencing freed data.
 	monster->animInfo.sprites = std::nullopt;
+	// Park the monster in the golem holding cell and give it the golem AI. A removed minion in
+	// one of the reserved golem slots is *not* dropped by DeleteMonsterList: the engine moves it
+	// to the holding cell and revives the slot. With its own AI it kept acting from there (an
+	// invisible creature firing fireballs), the golem AI returns early on that cell.
+	monster->ai = MonsterAIID::Golem;
+	monster->position.tile = GolemHoldingCell;
+	monster->position.old = GolemHoldingCell;
+	monster->position.future = GolemHoldingCell;
 	M_UpdateRelations(*monster);
 }
 
@@ -188,6 +196,10 @@ void Ed3eClearOtherMinions()
 		MarkWalkabilityChanged();
 		monster.isInvalid = true;
 		monster.animInfo.sprites = std::nullopt;
+		monster.ai = MonsterAIID::Golem;
+		monster.position.tile = GolemHoldingCell;
+		monster.position.old = GolemHoldingCell;
+		monster.position.future = GolemHoldingCell;
 		M_UpdateRelations(monster);
 	}
 	ElementalIndex = -1;
