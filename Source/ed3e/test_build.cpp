@@ -20,6 +20,7 @@
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
+#include "ed3e/gemdrop.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/sockets.hpp"
 #include "engine/backbuffer_state.hpp"
@@ -134,6 +135,15 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		// without walking to the shack.
 		if (MyPlayer != nullptr && leveltype == DTYPE_TOWN)
 			StartStore(TalkID::Witch);
+		return true;
+	case SDLK_F5:
+		// ed-3e test: roll three gems with the real drop table and drop them at the hero.
+		if (MyPlayer != nullptr) {
+			for (int i = 0; i < 3; i++) {
+				const Point spot = MyPlayer->position.tile + Displacement { i - 1, 1 };
+				SpawnQuestItem(Ed3eRollGemItem(sgGameInitInfo.nDifficulty), spot, 0, SelectionRegion::None, false);
+			}
+		}
 		return true;
 	case SDLK_F7:
 		// ed-3e test: give a socketed white item and a gem, so the socket system can be tested.

@@ -14,6 +14,7 @@ set(libdevilutionx_SRCS
   doom.cpp
   ed3e/difficulty_ui.cpp
   ed3e/ending.cpp
+  ed3e/gemdrop.cpp
   ed3e/gold_pile.cpp
   ed3e/gold_ui.cpp
   ed3e/hardcore.cpp

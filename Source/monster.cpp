@@ -37,6 +37,7 @@
 #include "cursor.h"
 #include "dead.h"
 #include "diablo.h"
+#include "ed3e/gemdrop.hpp"
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
@@ -938,6 +939,9 @@ void SpawnLoot(Monster &monster, bool sendmsg)
 	if (monster.type().type == MT_HORKSPWN) {
 		return;
 	}
+
+	// ed-3e: an independent gem roll, on top of whatever the monster drops normally.
+	Ed3eTryDropGem(monster, monster.position.tile, sendmsg);
 
 	if (Quests[Q_GARBUD].IsAvailable() && monster.uniqueType == UniqueMonsterType::Garbud) {
 		CreateTypeItem(monster.position.tile + Displacement { 1, 1 }, true, ItemType::Mace, IMISC_NONE, sendmsg, false);
