@@ -45,6 +45,8 @@
 
 namespace devilution {
 
+#if ED3E_TEST_BUILD
+
 namespace {
 
 /** @brief Armed by F9: level 16 is prepared as soon as it is loaded. */
@@ -299,5 +301,15 @@ void Ed3eTestBuildTick()
 	diablo->hitPoints = Fixed26_6::fromInt(20);
 	TestDiabloPrepared = true;
 }
+
+#else // ED3E_TEST_BUILD
+
+bool Ed3eTestBuildHandleKey(uint32_t /*vkey*/)
+{
+	return false;
+}
+
+void Ed3eTestBuildTick() { }
+#endif // ED3E_TEST_BUILD
 
 } // namespace devilution

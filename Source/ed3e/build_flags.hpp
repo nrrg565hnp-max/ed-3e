@@ -3,16 +3,21 @@
 namespace devilution {
 
 /**
- * @brief ed-3e: enables the test-only helpers.
+ * @brief ed-3e: 1 builds the test binary, 0 the released one.
  *
- * While this is true the game
- *  - keeps its saves and settings in a separate folder (`devxmods/ed3e_test`), so a test
- *    never touches the real save,
- *  - lets F9 warp the player to Diablo's level with an invincible character and a weakened
- *    Diablo, and F10 kill him outright (see ed3e/test_build.cpp).
+ * This is deliberately a macro and not just a constant: the test helpers (the cheat hotkeys in
+ * ed3e/test_build.cpp) must not be compiled into the released binary at all, and only the
+ * preprocessor can remove them. `Ed3eTestBuild` mirrors it for the code that has to stay.
+ *
+ * Building a test binary:
+ *  - set this to 1, rebuild, copy the result to ed-3e-test.exe, set it back to 0, rebuild,
+ *  - while it is 1 the saves and settings live in a separate folder (`devxmods/ed3e_test`), so a
+ *    test never touches the real save.
  *
  * Never ship a build with this enabled.
  */
-constexpr bool Ed3eTestBuild = false;
+#define ED3E_TEST_BUILD 0
+
+constexpr bool Ed3eTestBuild = ED3E_TEST_BUILD != 0;
 
 } // namespace devilution
