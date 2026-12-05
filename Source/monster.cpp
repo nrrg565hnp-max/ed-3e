@@ -5094,7 +5094,9 @@ bool Monster::isImmune(MissileID missileType, DamageType missileElement) const
 	    || ((resistance & IMMUNE_LIGHTNING) != 0 && missileElement == DamageType::Lightning)
 	    || ((resistance & IMMUNE_ACID) != 0 && missileElement == DamageType::Acid))
 		return true;
-	if (missileType == MissileID::HolyBolt && type().type != MT_DIABLO && data().monsterClass != MonsterClass::Undead)
+	// ed-3e: Diablo is no longer exempt from the undead only rule of the holy bolt (the vanilla
+	// quirk let it damage him).
+	if (missileType == MissileID::HolyBolt && data().monsterClass != MonsterClass::Undead)
 		return true;
 	return false;
 }

@@ -2701,10 +2701,8 @@ void AddInferno(Missile &missile, AddMissileParameter &parameter)
 	missile.duration = missile.var2 + 20;
 	missile._mlid = AddLight(missile.position.start, 1);
 	if (missile._micaster == TARGET_MONSTERS) {
-		// ed-3e: the old amount was 1.5x the rolled base, which left the three short segments
-		// weak. Each segment is worth twice the base now.
 		const int i = GenerateRnd(Players[missile._misource].getCharacterLevel()) + GenerateRnd(2);
-		missile._midam = (8 * i + 16) * 2;
+		missile._midam = 8 * i + 16 + ((8 * i + 16) / 2);
 		// ed-3e: no distance penalty, the flame starts on the tile that was aimed at.
 		missile._midist = 0;
 	} else {
@@ -2777,8 +2775,9 @@ void AddHolyBolt(Missile &missile, AddMissileParameter &parameter)
 	missile.var1 = missile.position.start.x;
 	missile.var2 = missile.position.start.y;
 	missile._mlid = AddLight(missile.position.start, 8);
-	// ed-3e: holy bolt only ever hurts the undead, so it is worth more than a normal bolt.
-	missile._midam = (GenerateRnd(10) + player.getCharacterLevel() + 9) * 2;
+	// ed-3e: holy bolt only ever hurts the undead, so it is worth about a fireball instead of a
+	// fraction of one (the fireball rolls (2 * level) + 4 .. (2 * level) + 40, average + 22).
+	missile._midam = ScaleSpellEffect((2 * player.getCharacterLevel()) + 22, missile._mispllvl);
 }
 
 void AddResurrect(Missile &missile, AddMissileParameter & /*parameter*/)
@@ -4002,7 +4001,9 @@ void ProcessInferno(Missile &missile)
 	missile.duration--;
 	missile.var2--;
 	int k = missile.duration;
-	CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, true, missile.position.tile, false);
+	// ed-3e: the segment damage is a plain hit point amount, the engine shifts it. Passing true
+	// made every segment 1/64 of the formula, which is why the flames barely scratched anything.
+	CheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), missile._midam, missile._midam, false, missile.position.tile, false);
 	if (missile.duration == 0 && missile._miHitFlag)
 		missile.duration = k;
 	if (missile.var2 == 0)
