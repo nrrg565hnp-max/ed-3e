@@ -196,6 +196,13 @@ SpellCheckResult CheckSpell(const Player &player, SpellID sn, SpellType st, bool
 		return SpellCheckResult::Success;
 	}
 
+	// ed-3e: the warp (former phasing) is a spellbook only spell. Its scroll was removed from
+	// the item data and no staff can roll it any more, but a save may still hold one: reading
+	// such an item must not cast it.
+	if (sn == SpellID::Phasing && IsAnyOf(st, SpellType::Scroll, SpellType::Charges)) {
+		return SpellCheckResult::Fail_Level0;
+	}
+
 	if (player.GetSpellLevel(sn) <= 0) {
 		return SpellCheckResult::Fail_Level0;
 	}
