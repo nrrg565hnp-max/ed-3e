@@ -294,6 +294,12 @@ bool Ed3eSummonElemental(const Player &caster)
 	// The golem flag turns it into a player minion: monsters attack it, the player and the
 	// mercenary leave it alone, and it picks monsters as its own enemies.
 	monster->flags |= MFLAG_GOLEM;
+	// It borrows the golem sprites, and the golem has no stand animation: without this the
+	// creature keeps an empty animation (nothing to draw) and the renderer crashes.
+	monster->changeAnimationData(MonsterGraphic::Special, Direction::South);
+	monster->mode = MonsterMode::SpecialStand;
+	monster->position.future = monster->position.tile;
+	monster->position.old = monster->position.tile;
 	// Its fireball is cast as the elemental spell level the summoner has: the monster path reads
 	// min/max damage as fixed point, so the intended hit is scaled by 64 here.
 	const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
