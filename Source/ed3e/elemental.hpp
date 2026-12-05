@@ -19,7 +19,7 @@ struct Surface;
  *
  * @return false when no room or no monster graphics could be found (the spell then fizzles).
  */
-bool Ed3eSummonElemental(const Player &caster);
+bool Ed3eSummonElemental(const Player &caster, Point target);
 
 /**
  * @brief Removes every other player minion (revive, golem, older elemental).

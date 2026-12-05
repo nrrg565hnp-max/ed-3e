@@ -284,7 +284,7 @@ void Ed3eClearElementalState()
 	ElementalUnavailable = false;
 }
 
-bool Ed3eSummonElemental(const Player &caster)
+bool Ed3eSummonElemental(const Player &caster, Point target)
 {
 	// The town has no monster type table and no monster graphics, so nothing can be raised there.
 	if (leveltype == DTYPE_TOWN)
@@ -294,9 +294,14 @@ bool Ed3eSummonElemental(const Player &caster)
 		return false;
 
 	LogInfo("ed3e: elemental summon start");
+	// The creature appears where the player aimed; when that tile is taken it looks outward from
+	// there and only falls back to the caster when nothing around the target is free.
 	Point spawn;
-	if (!FindSummonTile(caster.position.tile, spawn))
+	if (SummonTileIsFree(target)) {
+		spawn = target;
+	} else if (!FindSummonTile(target, spawn) && !FindSummonTile(caster.position.tile, spawn)) {
 		return false;
+	}
 
 	// Only one companion at a time: the revive, the golem and an older elemental all go.
 	Ed3eClearOtherMinions();
@@ -378,6 +383,22 @@ void Ed3eOnElementalDied()
 
 void Ed3eCheckElementalLevel()
 {
+	// Anything of our type that is not the tracked companion is a leftover: a level change can
+	// revive the reserved monster slots, and such an orphan keeps its own AI and shoots from an
+	// empty tile. Retire it here, unconditionally.
+	for (size_t i = 0; i < ActiveMonsterCount; i++) {
+		Monster &orphan = Monsters[ActiveMonsters[i]];
+		if (orphan.isInvalid || orphan.hitPoints <= 0)
+			continue;
+		if (orphan.type().type != ElementalMonsterType)
+			continue;
+		if (Ed3eGetElemental() == &orphan)
+			continue;
+		LogInfo("ed3e: reaping orphaned elemental at {}:{}", orphan.position.tile.x, orphan.position.tile.y);
+		orphan.ai = MonsterAIID::Golem;
+		StartMonsterDeath(orphan, *MyPlayer, false);
+	}
+
 	if (ElementalIndex < 0)
 		return;
 	const Player *owner = ElementalOwnerPlayer();
