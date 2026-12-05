@@ -2988,6 +2988,14 @@ bool TryIconCurs()
 			return true;
 		}
 
+		// ed-3e: the mercenary has no player slot, so PlayerUnderCursor never finds it. A heal
+		// aimed at the mercenary goes straight to it.
+		if (MyPlayer != nullptr && IsMercenarySpawned() && IsMercenaryAt(cursPosition)) {
+			DoHealOther(*MyPlayer, GetMercenaryPlayer());
+			NewCursor(CURSOR_HAND);
+			return true;
+		}
+
 		return false;
 	}
 

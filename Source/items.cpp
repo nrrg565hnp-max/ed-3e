@@ -687,10 +687,6 @@ void GetBookSpell(Item &item, int lvl)
 			if (s == static_cast<int8_t>(SpellID::Resurrect))
 				s = static_cast<int8_t>(SpellID::Telekinesis);
 		}
-		if (!gbIsMultiplayer) {
-			if (s == static_cast<int8_t>(SpellID::HealOther))
-				s = static_cast<int8_t>(SpellID::BloodStar);
-		}
 		if (static_cast<size_t>(s) == SpellsData.size())
 			s = 1;
 	}
@@ -1314,8 +1310,6 @@ void GetStaffSpell(const Player &player, Item &item, int lvl, bool onlygood)
 		s++;
 		if (!gbIsMultiplayer && s == static_cast<int8_t>(SpellID::Resurrect))
 			s = static_cast<int8_t>(SpellID::Telekinesis);
-		if (!gbIsMultiplayer && s == static_cast<int8_t>(SpellID::HealOther))
-			s = static_cast<int8_t>(SpellID::BloodStar);
 		if (static_cast<size_t>(s) == SpellsData.size())
 			s = static_cast<int8_t>(SpellID::Firebolt);
 	}
@@ -1416,7 +1410,8 @@ _item_indexes GetItemIndexForDroppableItem(bool considerDropRate, tl::function_r
 		const ItemData &item = AllItemsList[i];
 		if (item.dropRate == 0)
 			continue;
-		if (IsAnyOf(item.iSpell, SpellID::Resurrect, SpellID::HealOther) && !gbIsMultiplayer)
+		// ed-3e: Heal Other is obtainable in single player now; Resurrect stays multiplayer only.
+		if (item.iSpell == SpellID::Resurrect && !gbIsMultiplayer)
 			continue;
 		if (!isItemOkay(item))
 			continue;
@@ -2081,8 +2076,6 @@ bool WitchItemOk(const Player & /*player*/, const ItemData &item)
 		return false;
 	if (item.iSpell == SpellID::Resurrect && !gbIsMultiplayer)
 		return false;
-	if (item.iSpell == SpellID::HealOther && !gbIsMultiplayer)
-		return false;
 
 	return true;
 }
@@ -2104,8 +2097,9 @@ bool HealerItemOk(const Player &player, const ItemData &item)
 
 	if (item.iMiscId == IMISC_SCROLL)
 		return item.iSpell == SpellID::Healing;
+	// ed-3e: the healer sells the Heal Other scroll in single player as well.
 	if (item.iMiscId == IMISC_SCROLLT)
-		return item.iSpell == SpellID::HealOther && gbIsMultiplayer;
+		return item.iSpell == SpellID::HealOther;
 
 	if (!gbIsMultiplayer) {
 		if (item.iMiscId == IMISC_ELIXSTR)
