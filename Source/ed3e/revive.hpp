@@ -52,6 +52,14 @@ void Ed3eOnReviveDied();
 void Ed3eUpdateReviveHealth();
 
 /**
+ * @brief Ends the revive once the player left its level.
+ *
+ * Called every frame. Revisiting a level reuses the monsters that are still in memory, so a
+ * revive would otherwise still be standing there when the player comes back.
+ */
+void Ed3eCheckReviveLevel();
+
+/**
  * @brief Steers the revived monster toward the player when it lags behind.
  *
  * Called once per game tick after the monster AI ran. Combat, wandering and everything else stay

@@ -225,6 +225,18 @@ bool PlaceReviveNearPlayer(Monster &monster)
 	return true;
 }
 
+void Ed3eCheckReviveLevel()
+{
+	if (!ReviveOwed || MyPlayer == nullptr || MyPlayer->plrlevel == RevivedLevel)
+		return;
+	// The player left the level the revive lives on. Levels stay in memory when they are
+	// revisited, so the engine would keep the creature alive there: remove it for good.
+	RemoveRevivedMonster();
+	ReviveOwed = false;
+	RevivedHitPoints = 0;
+	RevivedLevel = -1;
+}
+
 void Ed3eTickRevivedMonster()
 {
 	Monster *monster = Ed3eGetRevivedMonster();
