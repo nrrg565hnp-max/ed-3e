@@ -11,6 +11,7 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "levels/dun_tile_data.hpp"
+#include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
 #include "monster.h"
 #include "player.h"
@@ -145,6 +146,10 @@ bool Ed3eReviveCorpseAt(Point tile)
 {
 	if (!InDungeonBounds(tile))
 		return false;
+	// The town has no monster type table or monster graphics, so a revive there renders as
+	// whatever sprite happens to be at that index (the blacksmith, for example).
+	if (leveltype == DTYPE_TOWN)
+		return false;
 	if (!FindRevivableCorpse(tile))
 		return false;
 	const int8_t storedType = CorpseMonsterType[tile.x][tile.y];
@@ -271,6 +276,9 @@ void Ed3eOnReviveDied()
 void Ed3eUpdateReviveEntity()
 {
 	if (!ReviveOwed || MyPlayer == nullptr || !MyPlayer->isOnActiveLevel())
+		return;
+	// The town cannot hold monsters. Keep the revive owed and bring it back in the dungeon.
+	if (leveltype == DTYPE_TOWN)
 		return;
 	if (Ed3eHasRevivedMonster() && RevivedLevel == MyPlayer->plrlevel)
 		return;
