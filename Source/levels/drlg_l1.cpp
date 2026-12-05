@@ -11,6 +11,7 @@
 #include "levels/crypt.h"
 #include "levels/drlg_quests.hpp"
 #include "levels/gendung.h"
+#include "utils/log.hpp"
 #include "player.h"
 #include "utils/bitset2d.hpp"
 #include "utils/is_of.hpp"
@@ -1112,8 +1113,13 @@ bool PlaceCathedralStairs(lvl_entry entry)
 	std::optional<Point> position;
 
 	// Place poison water entrance
+	LogInfo("ed3e: poison water entrance, available {} active {} level {} currlevel {} position {} {}",
+	    Quests[Q_PWATER].IsAvailable(), static_cast<int>(Quests[Q_PWATER]._qactive),
+	    Quests[Q_PWATER]._qlevel, currlevel, Quests[Q_PWATER].position.x, Quests[Q_PWATER].position.y);
 	if (Quests[Q_PWATER].IsAvailable()) {
 		position = PlaceMiniSet(PWATERIN, DMAXX * DMAXY, true);
+		LogInfo("ed3e: poison water miniset placed {} -> {} {}",
+		    position.has_value(), position ? position->x : -1, position ? position->y : -1);
 		if (!position) {
 			success = false;
 		} else {
