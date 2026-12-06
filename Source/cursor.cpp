@@ -26,6 +26,7 @@
 #include "doom.h"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/demomode.h"
 #include "engine/point.hpp"
@@ -884,6 +885,10 @@ bool CheckPanelsAndFlags(Rectangle mainPanel)
 	}
 	if (IsVisualStoreOpen && GetLeftPanel().contains(MousePosition)) {
 		pcursstoreitem = CheckVisualStoreHLight(MousePosition);
+	}
+	if (IsCubeOpen) {
+		// ed-3e: hover over the combine window shows the item lying in the slot.
+		CubePanelHover(MousePosition);
 	}
 	if (SpellbookFlag && GetRightPanel().contains(MousePosition)) {
 		return true;

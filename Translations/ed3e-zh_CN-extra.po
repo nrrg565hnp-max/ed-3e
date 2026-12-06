@@ -947,3 +947,9 @@ msgstr "+{:d}% 对恶魔伤害"
 
 msgid "Combine"
 msgstr "合成"
+
+msgid "These items cannot be combined."
+msgstr "这些物品无法合成。"
+
+msgid "The backpack has no room for the items in the slots."
+msgstr "背包放不下格子里的物品。"

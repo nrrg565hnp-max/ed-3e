@@ -28,6 +28,14 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
   - `Source/CMakeLists.txt`：加 `ed3e/cube_ui.cpp`
 - **翻译**：新增 `Combine` → "合成"（`zh_CN.mo` 2448 条）
 - **验证**：编译通过；从归档里把 `data\cube.clx` 抽出来用 `tools/clx_tool.py decode` 还原成 PNG，与生成源一致（尺寸 176×246、格子与按钮都在）；客户端能正常启动（进程存活、无启动崩溃日志）。**面板本身的显示还没在游戏里看过**（自动进城镇这一步这几天不稳定，日志一直是空的），下一轮做配方时会一起截图确认
+- **第二轮：把交互接上**（用户要求"合成能点击、物品能放进格子"）
+  - 格子内容放在 `cube_ui.cpp` 的内部数组 `CubeItems[12]`，**不进存档**。因此关闭窗口时会把格子里的物品自动放回背包（`AutoPlaceItemInInventory`），放不下的留在格子里并**拒绝关闭**、提示"背包放不下格子里的物品"——宁可关不掉也不丢东西
+  - 拿取/放置沿用仓库那套 `HoldItem` 机制：空手点格子 → 拿在手上（`NewCursor` + 拾取音效）；手上有东西点格子 → 放进去，格子非空就互换。格子的判定用 `SlotAt()`，几何参数（网格原点 22,26、格子 40、间隔 6）与美术生成器一一对应
+  - 物品绘制：`GetInvItemSprite(item._iCurs + CURSOR_FIRSTITEM)` + `DrawItem()`，按 `ClxDraw` 的左下角锚点算到格子正中（28×28 的物品居中在 40×40 的格子里），凹槽点也一起画
+  - 悬停提示：`CubePanelHover()` 在 `cursor.cpp` 的 `CheckPanelsAndFlags()` 里挂上，直接复用 `Ed3eItemTooltip()` / `PrintItemDetails()` / `PrintItemDur()`，和仓库/背包的提示一致
+  - 按钮：`CubeButtonRect` 命中后调 `TryCraft()`；**目前只有一条临时配方**——三颗同色同阶宝石 → 同色高一阶（`IDI_GEM_CHIPPED_RUBY + index + 5`），成功播放 `SpellRepair` 音效，失败提示"这些物品无法合成"（等用户的配方表来了替换这一条）
+  - 翻译新增两条（失败提示、背包放不下），`zh_CN.mo` 2450 条
+  - 自检加了一项 `Ed3eCubeSelfCheck()`：12 个格子的中心点必须解析回同一个格子；三颗同色碎裂红宝石必须合成出一颗裂开的红宝石且三格清空；三颗不同色的宝石必须**不**成立。实跑日志 `PASS combine window (slots and the three gem recipe)`，全部 30 项自检 `0 failure(s)`
 
 ### 2026-12-06 下午（版本号 1.0test2；符文之语 18 种）
 

@@ -23,6 +23,7 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "diablo_msg.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "ed3e/gemdrop.hpp"
 #include "ed3e/runes.hpp"
 #include "ed3e/titles.hpp"
@@ -473,7 +474,13 @@ void RunSelfCheck()
 	if (!maceSocketable)
 		failures++;
 
-	// 14. Every rune word of the design table: the allowed item types form it, the finished item
+	// 14. The combine window: the cell geometry round trips and the provisional gem recipe works.
+	const bool cubeOk = Ed3eCubeSelfCheck();
+	LogInfo(StrCat("ed3e self-check: ", cubeOk ? "PASS" : "FAIL", " combine window (slots and the three gem recipe)"));
+	if (!cubeOk)
+		failures++;
+
+	// 15. Every rune word of the design table: the allowed item types form it, the finished item
 	// carries exactly the word's numbers (the base runes are replaced), the name is the word's, and
 	// a wrong type / order / socket count never forms it.
 	int wordFailures = 0;
