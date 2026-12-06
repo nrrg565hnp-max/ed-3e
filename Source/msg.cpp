@@ -1452,7 +1452,10 @@ size_t OnRequestGetItem(const TCmdGItem &message, Player &player)
 	const uint32_t dwSeed = Swap32LE(message.def.dwSeed);
 	const uint16_t wCI = Swap16LE(message.def.wCI);
 	const auto wIndx = static_cast<_item_indexes>(Swap16LE(message.def.wIndx));
-	const bool recordFree = GetItemRecord(dwSeed, wCI, wIndx);
+	// ed-3e: the record exists to swallow duplicate pickup requests from the network. Items that
+	// happen to share a seed (drops of the same kind do) cannot be told apart by it, and in single
+	// player it only produced a six second lock out: pick one potion and the next one is refused.
+	const bool recordFree = !gbIsMultiplayer || GetItemRecord(dwSeed, wCI, wIndx);
 #if ED3E_TEST_BUILD
 	TracePickup("click", dwSeed, wCI, static_cast<int>(wIndx), recordFree ? 1 : 0,
 	    InDungeonBounds(position) ? dItem[position.x][position.y] : -1, 0);
@@ -1482,7 +1485,8 @@ size_t OnRequestGetItem(const TCmdGItem &message, Player &player)
 			SyncGetItem(position, dwSeed, wIndx, wCI);
 		else
 			InvGetItem(*MyPlayer, ii);
-		SetItemRecord(dwSeed, wCI, wIndx);
+		if (gbIsMultiplayer)
+			SetItemRecord(dwSeed, wCI, wIndx);
 	} else if (!NetSendCmdReq2(CMD_REQUESTGITEM, *MyPlayer, message.bPnum, message)) {
 		NetSendCmdExtra(message);
 	}
@@ -1551,7 +1555,7 @@ size_t OnRequestAutoGetItem(const TCmdGItem &message, Player &player)
 		const uint32_t dwSeed = Swap32LE(message.def.dwSeed);
 		const uint16_t wCI = Swap16LE(message.def.wCI);
 		const auto wIndx = static_cast<_item_indexes>(Swap16LE(message.def.wIndx));
-		const bool recordFree = GetItemRecord(dwSeed, wCI, wIndx);
+		const bool recordFree = !gbIsMultiplayer || GetItemRecord(dwSeed, wCI, wIndx);
 #if ED3E_TEST_BUILD
 		TracePickup("auto", dwSeed, wCI, static_cast<int>(wIndx), recordFree ? 1 : 0,
 		    FindGetItem(dwSeed, wIndx, wCI), static_cast<int>(message.bCursitem));
@@ -1568,7 +1572,7 @@ size_t OnRequestAutoGetItem(const TCmdGItem &message, Player &player)
 				// seconds, so it may only be written when the item really left the ground. A pile of
 				// potions that did not fit used to be locked out again on every frame the auto
 				// pickup retried, which made it feel like the potion could not be picked up at all.
-				if (taken)
+				if (taken && gbIsMultiplayer)
 					SetItemRecord(dwSeed, wCI, wIndx);
 			} else if (!NetSendCmdReq2(CMD_REQUESTAGITEM, *MyPlayer, message.bPnum, message)) {
 				NetSendCmdExtra(message);
