@@ -2488,7 +2488,10 @@ void InitItems()
 		DiscardRandomValues(1);
 		if (Quests[Q_ROCK].IsAvailable())
 			SpawnRock();
-		if (Quests[Q_ANVIL].IsAvailable())
+		// ed-3e: only once per run - the level (and this spawn) is rebuilt on every load, so the
+		// anvil came back each time while one was already carried or the quest was finished.
+		if (Quests[Q_ANVIL].IsAvailable() && Quests[Q_ANVIL]._qactive != QUEST_DONE
+		    && !HasInventoryItemWithId(*MyPlayer, IDI_ANVIL))
 			SpawnQuestItem(IDI_ANVIL, SetPiece.position.megaToWorld() + Displacement { 11, 11 }, 0, SelectionRegion::Bottom, false);
 		if (sgGameInitInfo.bCowQuest != 0 && currlevel == 20)
 			SpawnQuestItem(IDI_BROWNSUIT, { 25, 25 }, 3, SelectionRegion::Bottom, false);
@@ -2498,7 +2501,8 @@ void InitItems()
 		if (gbIsMultiplayer) {
 			if (Quests[Q_MUSHROOM].IsAvailable())
 				SpawnQuestItem(IDI_FUNGALTM, { 0, 0 }, 5, SelectionRegion::Bottom, false);
-			if (currlevel == Quests[Q_VEIL]._qlevel + 1 && Quests[Q_VEIL]._qactive != QUEST_NOTAVAIL)
+			if (currlevel == Quests[Q_VEIL]._qlevel + 1 && Quests[Q_VEIL]._qactive != QUEST_NOTAVAIL
+			    && !HasInventoryItemWithId(*MyPlayer, IDI_GLDNELIX))
 				SpawnQuestItem(IDI_GLDNELIX, { 0, 0 }, 5, SelectionRegion::Bottom, false);
 		}
 		if (currlevel > 0 && currlevel < 16)

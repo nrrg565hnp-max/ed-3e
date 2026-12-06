@@ -1116,7 +1116,8 @@ bool PlaceCathedralStairs(lvl_entry entry)
 	LogInfo("ed3e: poison water entrance, available {} active {} level {} currlevel {} position {} {}",
 	    Quests[Q_PWATER].IsAvailable(), static_cast<int>(Quests[Q_PWATER]._qactive),
 	    Quests[Q_PWATER]._qlevel, currlevel, Quests[Q_PWATER].position.x, Quests[Q_PWATER].position.y);
-	if (Quests[Q_PWATER].IsAvailable()) {
+	// ed-3e: a purified supply no longer needs an entrance, so the structure is not rebuilt.
+	if (Quests[Q_PWATER].IsAvailable() && Quests[Q_PWATER]._qactive != QUEST_DONE) {
 		position = PlaceMiniSet(PWATERIN, DMAXX * DMAXY, true);
 		LogInfo("ed3e: poison water miniset placed {} -> {} {}",
 		    position.has_value(), position ? position->x : -1, position ? position->y : -1);

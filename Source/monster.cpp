@@ -555,7 +555,9 @@ std::expected<void, std::string> PlaceQuestMonsters()
 			}
 		}
 
-		if (Quests[Q_LTBANNER].IsAvailable()) {
+		// ed-3e: once Ogden has his sign the room and Snotspill stay gone, the level is rebuilt
+		// on every load otherwise.
+		if (Quests[Q_LTBANNER].IsAvailable() && Quests[Q_LTBANNER]._qactive != QUEST_DONE) {
 			auto dunData = LoadFileInMem<uint16_t>("levels\\l1data\\banner1.dun");
 			RETURN_IF_ERROR(SetMapMonsters(dunData.get(), SetPiece.position.megaToWorld()));
 		}
