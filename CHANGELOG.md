@@ -39,6 +39,55 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
   - 伤害单位：`dam` 在调用点是 26.6 定点（`dam <<= 6` 之后、抗性削减之后），和近战那边完全一致，所以百分比计算不用改
 - `更新日志.md` 的骷髅那条补一句"近战、弓、佣兵手上的武器都一样生效"
 
+### 2026-12-06 下午（符文：12 颗，和宝石同一套凹槽）
+
+**数据与美术**
+- `itemdat.tsv` 追加 12 行（索引 193..204，`IDI_RUNE_AR`..`IDI_RUNE_MYRREN`），`Misc` / `Unequippable` / `dropRate 0`，价值按阶位 1000 / 3000 / 9000。索引必须和 `_item_indexes` 对齐：宝石是 168..192，符文接在后面
+- `itemdat.h`：`ICURS_RUNE_AR = 227`..`ICURS_RUNE_MYRREN = 238`。这 12 个值原本是 `ICURS_EXTRA_1..12`（预留槽），现在改名占用，剩下的 `ICURS_EXTRA_13..28`（239..254）还是空的；新增 `RuneCursorGraphics[]`（做法和 `GemCursorGraphics[]` 一样）
+- `itemdat.cpp` 的 `ParseItemCursorGraphic` 增加 `RUNE_AR`..`RUNE_MYRREN`；`EXTRA_1..12` 的映射删掉
+- 美术：`tools/make_gem_sprites.py` 扩成"宝石 + 符文"一起出图。用户的 12 张图是 28×28，GIF 带透明底（第 1 张是 JPG 白底），先用 `tools/art_src` 下的脚本压平成白底 JPG（`rune_ar.jpg` 等 12 个），再走原来的洪水填白 + 调色板映射，写进同一个 `objcurs2.cel`（帧号 = ICURS − 168，符文落在 59..70 帧）。现在这张表 37 张图，文件 17437 字节
+- `assets/data/inv/objcurs2.cel` + `objcurs2-widths.txt` 重新生成后，临时放进 `assets/mpqfiles/data/inv/` 交给 `tools/repack_assets.py`（它只替换归档里已存在的同名文件），打包完把临时副本删掉，仓库里仍然只有 `assets/data/inv/` 那一份
+- `items.cpp` 的 `GemItemAnimInitializer` 也遍历 `RuneCursorGraphics`：地上的符文用戒指的翻滚动画和拾取音效，和宝石一致
+
+**凹槽：一个槽要么宝石，要么符文**
+- 内存里 `Item::_iSockGems[i]` 的最高位（0x80）表示"这个槽是符文"，低 5 位是索引 + 1（宝石 1..25，符文 1..12）。这样不用给 `Item` 加新字段（改结构体要全量重编，风险大）
+- dwBuff 里：低 5 位照旧存索引，**bits 22..24** 每个槽一位符文标志。老存档这三位是 0，读出来就是宝石，**v0.3 / 1.0test1 的旧档完全兼容**
+- `Ed3eSocketGem()` 遇到符文槽返回 -1，`Ed3eSocketRune()` 反之；`Ed3eSocketHoldsRune()` / `Ed3eHasFilledSockets()` 配套。`items.cpp` 的 `Item::getName()` 原来用 `Ed3eHasGems`，改成 `Ed3eHasFilledSockets`
+- `Ed3eTryInsertGem()` 改名 `Ed3eTryInsertSocketContent()`：手里的东西是宝石或符文都进同一个槽；`inv.cpp` 的"拖到装备上镶嵌"判断同步
+- `Ed3eUpdateSocketName()`：有符文叫"镶上符文的{:s}"（`Runed {:s}`），只有宝石还是"镶上宝石的{:s}"；两者都进 `_iIName`
+- `Ed3eLoadSockets()` 按符文标志校验范围（符文 1..12 / 宝石 1..25），越界清零
+- 测试用 `Ed3eSetSocketRune()`（公开）：把符文塞进指定空槽并结算，自检和以后的手工测试都用它
+
+**效果映射**（`ed3e/runes.cpp`，`RuneBonus` 结构 + 两张表，武器列 / 其他列）
+| 符文 | 武器 | 引擎落点 | 其他 | 引擎落点 |
+|---|---|---|---|---|
+| 阿尔 | +20% 光照 | `_iPLLight += 2`（引擎按 ×10 显示成 +20%） | 同左 | 同左 |
+| 恩 | +20 命中 | `_iPLToHit += 20` | +10 护甲 | `_iPLAC += 10` |
+| 伊斯 | +50% 对亡灵 | `Ed3eSocketUndeadDamagePercent()` 汇总 | -2 受伤 | `_iPLGetHit -= 2` |
+| 奥姆 | +50 耐久上限 | `_iMaxDur/_iDurability += 50`（不可破坏的不吃） | 同左 | 同左 |
+| 沃尔 | 反击 | `ItemSpecialEffect::Thorns` | 快速格挡 | `FastBlock` |
+| 伦 | +3 充能 | `_iMaxCharges/_iCharges += 3`，只对**本来就有法术**的装备生效 | 陷阱减半 | `HalfTrapDamage` |
+| 凯尔 | +7 力量 | `_iPLStr` | +7 敏捷 | `_iPLDex` |
+| 祖尔 | +2 法术等级 | `_iSplLvlAdd` | 攻击者 1-3 | `Thorns` |
+| 萨恩 | 极快攻击 | `FastestAttack` | 极快打击恢复 | `FastestHitRecovery` |
+| 维尔姆 | 5% 吸魔 | `Ed3eSocketManaStealPercent()` 汇总 | +50 法力 | `_iPLMana` |
+| 佐拉克 | 5% 吸血 | `Ed3eSocketLifeStealPercent()` 汇总 | +50 生命 | `_iPLHP` |
+| 米伦 | +10 全属性 | `_iPLStr/Dex/Mag/Vit` | +10 全抗 | `_iPLFR/LR/MR` |
+- 这些 flag 引擎里本来就有（`ItemSpecialEffect` 的 Thorns / FastBlock / HalfTrapDamage / Fastest* 都在 `monster.cpp`、`player.cpp`、`missiles.cpp` 里有实现），所以没用新机制
+- 三个"玩家级"数值（对亡灵伤害、吸血、吸魔）和宝石一样走 `CalcPlrItemVals()` 的汇总，不写进物品字段；其余全部烧进物品字段，靠 `SocketBonusApplied` 位保证只结算一次
+- 恩的 +50% 按用户决定取 **+20 命中点**（引擎里命中本来就是百分比点数，+50 会直接顶到 95% 上限）
+- 伦的充能对没有法术的武器无效，`Ed3eSocketBonusLines()` 里也把这条提示过滤掉了，免得显示一个不存在的效果
+
+**掉落**（`Ed3eTryDropRune()`，接在 `SpawnLoot()` 里宝石之后，独立掷一次）
+- 第一层（basis points，100 = 1%）：普通 小怪 10..20 / 暗金 100..200；噩梦 20..50 / 200..400；地狱 50..100 / 400..600。区间内按"怪在本难度里的深度"线性插值，和宝石掉落同一套 `ProgressInDifficulty()`
+- 第二层阶位权重（‰）：普通 900/100/0，噩梦 650/320/30，地狱 380/480/140；同阶四颗平分
+- 玩家随从、`T_NODROP` 的怪不掷；联机用主机难度（和宝石一致）
+
+**其它**
+- 翻译：`ed3e-zh_CN-extra.po` 增加 17 条（12 个符文名字 + `+{:d} Durability`、`+{:d} Spell Charges`、`+{:d} Spell Levels`、`+{:d}% To all Resistances`、`Runed {:s}`）。能在原版目录里复用的就直接复用原 msgid（`attacker takes 1-3 damage`、`fast block`、`absorbs half of trap damage`、`+{:d}% light radius`、`{:+d} to all attributes`、`{:+d} damage from enemies`），免得同一句话两种译法。`zh_CN.mo` 2443 条
+- 测试版：F7 现在除了"带孔白剑 + 一颗宝石"也会给一颗随机符文；`RunSelfCheck()` 增加两项（符文进槽 / 读档往返 / 吸血汇总；符文加成只结算一次）
+- `Source/CMakeLists.txt` 增加 `ed3e/runes.cpp`
+
 ## v0.3 —「新纪元」
 
 - 取消各职业的硬属性上限：力量 / 魔法 / 敏捷 / 活力四项的存档字段从 8 位改成 **16 位**（`PlayerPack` / `PlayerNetPack`），六职业数据表 `attributes.tsv` 的 `maxStr/maxMag/maxDex/maxVit` 全部设为 **65535**。所以现在没有"250"这种数字上限，真正的约束是"每级 5 点"的点数供给；战士也能把魔法练到 100 以上、法师也能把力量练上去

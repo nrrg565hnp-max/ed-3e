@@ -40,6 +40,7 @@
 #include "hwcursor.hpp"
 #include "inv_iterators.hpp"
 #include "ed3e/sockets.hpp"
+#include "ed3e/runes.hpp"
 #include "levels/tile_properties.hpp"
 #include "levels/town.h"
 #include "minitext.h"
@@ -584,8 +585,8 @@ void CheckInvPaste(Player &player, Point cursorPosition, Point panelPosition)
 	if (slot == NUM_XY_SLOTS)
 		return;
 
-	// ed-3e: a gem dropped onto a socketed item goes into a socket instead of swapping.
-	if (&player == MyPlayer && !player.HoldItem.isEmpty() && IsEd3eGemItem(player.HoldItem)) {
+	// ed-3e: a gem or rune dropped onto a socketed item goes into a socket instead of swapping.
+	if (&player == MyPlayer && !player.HoldItem.isEmpty() && (IsEd3eGemItem(player.HoldItem) || Ed3eIsRuneItem(player.HoldItem))) {
 		Item *target = nullptr;
 		if (slot >= SLOTXY_INV_FIRST && slot <= SLOTXY_INV_LAST) {
 			const int inventoryIndex = std::abs(player.InvGrid[slot - SLOTXY_INV_FIRST]) - 1;
@@ -604,7 +605,7 @@ void CheckInvPaste(Player &player, Point cursorPosition, Point panelPosition)
 			if (bodyLocation != NUM_INVLOC)
 				target = &player.InvBody[bodyLocation];
 		}
-		if (target != nullptr && Ed3eTryInsertGem(player, *target))
+		if (target != nullptr && Ed3eTryInsertSocketContent(player, *target))
 			return;
 	}
 

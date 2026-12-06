@@ -15,10 +15,13 @@ struct Surface;
 /**
  * @brief True when the item type can carry sockets.
  *
- * Sockets go on normal (white) swords, axes, staves, shields and armour (up to three) and on
- * normal helmets (up to two). Everything else, and every magic or unique item, stays plain.
+ * Sockets go on normal (white) swords, axes, staves, bows, shields and armour (up to three) and
+ * on normal helmets (up to two). Everything else, and every magic or unique item, stays plain.
  */
 bool Ed3eIsSocketable(const Item &item);
+
+/** @brief True when the item is a weapon, i.e. the rune and gem weapon column applies. */
+bool Ed3eIsWeaponItem(const Item &item);
 
 /** @brief Number of sockets the item has (0 when it has none). */
 int Ed3eSocketCount(const Item &item);
@@ -26,11 +29,26 @@ int Ed3eSocketCount(const Item &item);
 /** @brief True when at least one socket of the item holds a gem. */
 bool Ed3eHasGems(const Item &item);
 
+/** @brief True when at least one socket of the item holds a gem or a rune. */
+bool Ed3eHasFilledSockets(const Item &item);
+
+/** @brief True when the given socket holds a rune instead of a gem. */
+bool Ed3eSocketHoldsRune(const Item &item, int socket);
+
 /** @brief Number of sockets that are still empty. */
 int Ed3eFreeSocketCount(const Item &item);
 
-/** @brief Index (0..24) of the gem in the given socket, or -1 when the socket is empty. */
+/** @brief Index (0..24) of the gem in the given socket, or -1 when it is empty or holds a rune. */
 int Ed3eSocketGem(const Item &item, int socket);
+
+/** @brief Index (0..11) of the rune in the given socket, or -1 when it is empty or holds a gem. */
+int Ed3eSocketRune(const Item &item, int socket);
+
+/**
+ * @brief Puts a rune into an empty socket and bakes its bonus (the test build and future
+ * crafting use this; the player's own path is Ed3eTryInsertSocketContent()).
+ */
+bool Ed3eSetSocketRune(Item &item, int socket, int runeIndex);
 
 /** @brief Item table index (IDI_GEM_*) of a gem from its 0..24 index. */
 uint16_t Ed3eGemItemIndex(int gemIndex);
@@ -47,44 +65,44 @@ void Ed3eRollSockets(Item &item);
 /** @brief Writes the rolled socket count into the item dwBuff, so it survives a reload. */
 void Ed3eStoreSocketCount(Item &item);
 
-/** @brief Restores the inserted gems from a packed dwBuff and applies their bonuses. */
+/** @brief Restores the inserted gems and runes from a packed dwBuff. */
 void Ed3eLoadSockets(Item &item, uint32_t dwBuff);
 
-/** @brief Encodes the inserted gems into a dwBuff value, keeping the unrelated bits. */
+/** @brief Encodes the inserted gems and runes into a dwBuff value, keeping the unrelated bits. */
 uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff);
 
-/** @brief Damage percent against undead granted by the diamonds socketed into this item. */
+/** @brief Damage percent against undead granted by the diamonds and Is runes socketed into this item. */
 int Ed3eSocketUndeadDamagePercent(const Item &item);
-/** @brief ed-3e: sum of the life steal percent of the weapon's socketed skulls. */
+/** @brief ed-3e: sum of the life steal percent of the weapon's socketed skulls and Zorak runes. */
 int Ed3eSocketLifeStealPercent(const Item &item);
-/** @brief ed-3e: sum of the mana steal percent of the weapon's socketed skulls. */
+/** @brief ed-3e: sum of the mana steal percent of the weapon's socketed skulls and Velm runes. */
 int Ed3eSocketManaStealPercent(const Item &item);
 
-/** @brief Applies the bonuses of the inserted gems to the item's stat bonuses. */
+/** @brief Applies the bonuses of the inserted gems and runes to the item's stat fields. */
 void Ed3eApplySocketBonuses(Item &item);
 
-/** @brief Renames the item to "Gemmed <name>" once it holds at least one gem. */
+/** @brief Renames the item to "Gemmed <name>" / "Runed <name>" once it holds something. */
 void Ed3eUpdateSocketName(Item &item);
 
 /**
- * @brief Inserts the gem the player is holding into the given item.
- * @return True when a gem was inserted (the caller then stops handling the click).
+ * @brief Inserts the gem or rune the player is holding into the given item.
+ * @return True when something was inserted (the caller then stops handling the click).
  */
-bool Ed3eTryInsertGem(Player &player, Item &target);
+bool Ed3eTryInsertSocketContent(Player &player, Item &target);
 
 /** @brief Draws one hole per socket inside the bottom edge of the item icon. */
 void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const Item &item);
 
 /**
  * @brief The full hover text for an item: its name, a sockets marker and the bonuses of the
- * inserted gems, one per line.
+ * inserted gems and runes, one per line.
  */
 std::string Ed3eItemTooltip(const Item &item);
 
 /** @brief The item name plus the sockets marker, for single line lists (shop stock). */
 std::string Ed3eItemNameWithSockets(const Item &item);
 
-/** @brief One line per inserted gem, each starting with a newline. Empty when there is none. */
+/** @brief One line per inserted gem or rune, each starting with a newline. Empty when there is none. */
 std::string Ed3eSocketBonusLines(const Item &item);
 
 } // namespace devilution

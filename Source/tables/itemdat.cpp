@@ -277,19 +277,20 @@ std::expected<item_cursor_graphic, std::string> ParseItemCursorGraphic(std::stri
 	if (value == "GEM_PERFECT_AMETHYST") return ICURS_GEM_PERFECT_AMETHYST;
 	if (value == "GEM_PERFECT_DIAMOND") return ICURS_GEM_PERFECT_DIAMOND;
 	if (value == "GEM_PERFECT_SKULL") return ICURS_GEM_PERFECT_SKULL;
+	// ed-3e: the rune graphics.
+	if (value == "RUNE_AR") return ICURS_RUNE_AR;
+	if (value == "RUNE_EN") return ICURS_RUNE_EN;
+	if (value == "RUNE_IS") return ICURS_RUNE_IS;
+	if (value == "RUNE_OM") return ICURS_RUNE_OM;
+	if (value == "RUNE_VOR") return ICURS_RUNE_VOR;
+	if (value == "RUNE_REN") return ICURS_RUNE_REN;
+	if (value == "RUNE_KAEL") return ICURS_RUNE_KAEL;
+	if (value == "RUNE_ZUR") return ICURS_RUNE_ZUR;
+	if (value == "RUNE_THARN") return ICURS_RUNE_THARN;
+	if (value == "RUNE_VELM") return ICURS_RUNE_VELM;
+	if (value == "RUNE_ZORAK") return ICURS_RUNE_ZORAK;
+	if (value == "RUNE_MYRREN") return ICURS_RUNE_MYRREN;
 	// ed-3e: the reserved artwork slots (see ICURS_EXTRA_* in itemdat.h).
-	if (value == "EXTRA_1") return ICURS_EXTRA_1;
-	if (value == "EXTRA_2") return ICURS_EXTRA_2;
-	if (value == "EXTRA_3") return ICURS_EXTRA_3;
-	if (value == "EXTRA_4") return ICURS_EXTRA_4;
-	if (value == "EXTRA_5") return ICURS_EXTRA_5;
-	if (value == "EXTRA_6") return ICURS_EXTRA_6;
-	if (value == "EXTRA_7") return ICURS_EXTRA_7;
-	if (value == "EXTRA_8") return ICURS_EXTRA_8;
-	if (value == "EXTRA_9") return ICURS_EXTRA_9;
-	if (value == "EXTRA_10") return ICURS_EXTRA_10;
-	if (value == "EXTRA_11") return ICURS_EXTRA_11;
-	if (value == "EXTRA_12") return ICURS_EXTRA_12;
 	if (value == "EXTRA_13") return ICURS_EXTRA_13;
 	if (value == "EXTRA_14") return ICURS_EXTRA_14;
 	if (value == "EXTRA_15") return ICURS_EXTRA_15;

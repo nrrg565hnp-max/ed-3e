@@ -881,3 +881,54 @@ msgstr "偷取 {:d}% 伤害的法力"
 
 msgid "steals a random share of the damage as life (up to 1/8)"
 msgstr "随机偷取生命（最多为伤害的 1/8）"
+
+msgid "Ar"
+msgstr "阿尔"
+
+msgid "En"
+msgstr "恩"
+
+msgid "Is"
+msgstr "伊斯"
+
+msgid "Om"
+msgstr "奥姆"
+
+msgid "Vor"
+msgstr "沃尔"
+
+msgid "Ren"
+msgstr "伦"
+
+msgid "Kael"
+msgstr "凯尔"
+
+msgid "Zur"
+msgstr "祖尔"
+
+msgid "Tharn"
+msgstr "萨恩"
+
+msgid "Velm"
+msgstr "维尔姆"
+
+msgid "Zorak"
+msgstr "佐拉克"
+
+msgid "Myrren"
+msgstr "米伦"
+
+msgid "+{:d} Durability"
+msgstr "+{:d} 耐久度"
+
+msgid "+{:d} Spell Charges"
+msgstr "+{:d} 法术充能"
+
+msgid "+{:d} Spell Levels"
+msgstr "+{:d} 法术等级"
+
+msgid "+{:d}% To all Resistances"
+msgstr "+{:d}% 所有抗性"
+
+msgid "Runed {:s}"
+msgstr "镶上符文的{:s}"

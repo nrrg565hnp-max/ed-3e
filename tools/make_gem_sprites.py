@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the ed-3e gem inventory artwork.
+"""Build the ed-3e gem and rune inventory artwork.
 
-The 25 gem icons (5 kinds x 5 quality tiers) are 28x28 pixels, the size of one inventory
-cell. The game draws item icons from `data/inv/objcurs.cel`, which only covers the vanilla
-items of the retail game (it lives in DIABDAT.MPQ, so ed-3e must not modify it). The engine
-supports a second sheet for exactly this case: `data/inv/objcurs2.cel` plus its width list.
-Frame 0 of that sheet is item cursor graphic ICURS 168, so this script emits 87 frames
-(covering ICURS 168..254) and only fills the ones the gem items use (169, 171, 172, ...), one per gem.
+The 25 gem icons (5 kinds x 5 quality tiers) and the 12 rune icons are 28x28 pixels, the size
+of one inventory cell. The game draws item icons from `data/inv/objcurs.cel`, which only covers
+the vanilla items of the retail game (it lives in DIABDAT.MPQ, so ed-3e must not modify it). The
+engine supports a second sheet for exactly this case: `data/inv/objcurs2.cel` plus its width
+list. Frame 0 of that sheet is item cursor graphic ICURS 168, so this script emits 87 frames
+(covering ICURS 168..254) and only fills the ones the gem and rune items use.
 
 The source images are JPGs with a white background; the background is flood filled away from
 the border and every remaining pixel is mapped onto the closest colour of the game palette
@@ -34,12 +34,13 @@ PALETTE = os.path.join(SRC_DIR, 'gems_palette.bin')
 CEL_SIZE = 28
 ICURS_BASE = 168
 FRAME_COUNT = 87
+PREVIEW_COLUMNS = 6
 
 # The item cursor graphics that no vanilla item uses, in the order the gems are listed below.
-UNUSED_ICURS = [169, 171, 172, 174, 175, 178, 182, 185, 201, 202, 207, 208,
-                211, 212, 213, 214, 215, 216, 217, 218, 220, 221, 222, 223, 224]
+GEM_ICURS = [169, 171, 172, 174, 175, 178, 182, 185, 201, 202, 207, 208,
+             211, 212, 213, 214, 215, 216, 217, 218, 220, 221, 222, 223, 224]
 
-# One gem per entry, in the order of UNUSED_ICURS: the five quality tiers of each kind.
+# One gem per entry, in the order of GEM_ICURS: the five quality tiers of each kind.
 GEMS = [
     'gem_chipped_ruby', 'gem_chipped_topaz', 'gem_chipped_amethyst', 'gem_chipped_diamond', 'gem_chipped_skull',
     'gem_cracked_ruby', 'gem_cracked_topaz', 'gem_cracked_amethyst', 'gem_cracked_diamond', 'gem_cracked_skull',
@@ -47,6 +48,17 @@ GEMS = [
     'gem_flawless_ruby', 'gem_flawless_topaz', 'gem_flawless_amethyst', 'gem_flawless_diamond', 'gem_flawless_skull',
     'gem_perfect_ruby', 'gem_perfect_topaz', 'gem_perfect_amethyst', 'gem_perfect_diamond', 'gem_perfect_skull',
 ]
+
+# The runes take the first twelve of the reserved artwork slots (ICURS_EXTRA_1 .. ICURS_EXTRA_12).
+RUNE_ICURS = [227, 228, 229, 230, 231, 232, 233, 234, 235, 236, 237, 238]
+
+# One rune per entry, in the order of RUNE_ICURS: rune 1 (Ar) .. rune 12 (Myrren).
+RUNES = [
+    'rune_ar', 'rune_en', 'rune_is', 'rune_om', 'rune_vor', 'rune_ren',
+    'rune_kael', 'rune_zur', 'rune_tharn', 'rune_velm', 'rune_zorak', 'rune_myrren',
+]
+
+SPRITES = list(zip(GEM_ICURS, GEMS)) + list(zip(RUNE_ICURS, RUNES))
 
 
 def load_palette():
@@ -72,13 +84,13 @@ def nearest_index(colors, rgb):
     return best
 
 
-def load_gem(colors, name):
+def load_sprite(colors, name):
     image = Image.open(os.path.join(SRC_DIR, name + '.jpg')).convert('RGB')
     if image.size != (CEL_SIZE, CEL_SIZE):
         raise SystemExit('%s must be %dx%d, not %s' % (name, CEL_SIZE, CEL_SIZE, image.size))
     pixels = image.load()
 
-    # Flood fill the white background from the border so highlights inside the gem survive.
+    # Flood fill the white background from the border so highlights inside the sprite survive.
     transparent = [[False] * CEL_SIZE for _ in range(CEL_SIZE)]
     stack = []
     for i in range(CEL_SIZE):
@@ -130,19 +142,20 @@ def main():
     colors = load_palette()
     empty = encode_frame(1, 1, [[True]], [[0]])
 
+    rows = (len(SPRITES) + PREVIEW_COLUMNS - 1) // PREVIEW_COLUMNS
+    preview = Image.new('RGB', ((CEL_SIZE + 6) * PREVIEW_COLUMNS, (CEL_SIZE + 6) * rows), (24, 24, 24))
+
     bodies = {}
-    preview = Image.new('RGB', ((CEL_SIZE + 6) * 5, (CEL_SIZE + 6) * 5), (24, 24, 24))
-    for order, name in enumerate(GEMS):
-        transparent, indices = load_gem(colors, name)
-        frame = UNUSED_ICURS[order] - ICURS_BASE
-        bodies[frame] = encode_frame(CEL_SIZE, CEL_SIZE, transparent, indices)
+    for order, (icurs, name) in enumerate(SPRITES):
+        transparent, indices = load_sprite(colors, name)
+        bodies[icurs - ICURS_BASE] = encode_frame(CEL_SIZE, CEL_SIZE, transparent, indices)
         tile = Image.new('RGB', (CEL_SIZE, CEL_SIZE), (24, 24, 24))
         tile_pixels = tile.load()
         for y in range(CEL_SIZE):
             for x in range(CEL_SIZE):
                 if not transparent[y][x]:
                     tile_pixels[x, y] = colors[indices[y][x]]
-        preview.paste(tile, ((order % 5) * (CEL_SIZE + 6), (order // 5) * (CEL_SIZE + 6)))
+        preview.paste(tile, ((order % PREVIEW_COLUMNS) * (CEL_SIZE + 6), (order // PREVIEW_COLUMNS) * (CEL_SIZE + 6)))
 
     header_size = 4 + 4 * (FRAME_COUNT + 1)
     frames = [bodies.get(frame, empty) for frame in range(FRAME_COUNT)]

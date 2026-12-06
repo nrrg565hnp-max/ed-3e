@@ -12,6 +12,7 @@
  * only the inserted gems are stored, in spare bits of the item's dwBuff.
  */
 #include "ed3e/sockets.hpp"
+#include "ed3e/runes.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -23,6 +24,7 @@
 #include "items.h"
 #include "panels/ui_panels.hpp"
 #include "player.h"
+#include "spells.h"
 #include "tables/itemdat.h"
 #include "utils/clx_decode.hpp"
 #include "utils/format.hpp"
@@ -39,11 +41,25 @@ constexpr int GemKindCount = 5;
 constexpr int GemTierCount = 5;
 constexpr int GemCount = GemKindCount * GemTierCount;
 
-/** dwBuff layout: bits 0..4 belong to the engine, 5..6 the socket count, 7..21 three gems. */
+/**
+ * dwBuff layout: bits 0..4 belong to the engine, 5..6 the socket count, 7..21 the contents of the
+ * three sockets and 22..24 one "that socket holds a rune" flag each. A socket holds either a gem
+ * (1..25) or a rune (1..12), so the five bits carry the index of whichever one is inside.
+ */
 constexpr uint32_t SocketCountShift = 5;
 constexpr uint32_t SocketCountMask = 0x3;
 constexpr uint32_t GemShift = 7;
 constexpr uint32_t GemMask = 0x1F;
+constexpr uint32_t RuneFlagShift = 22;
+constexpr uint32_t RuneFlagMask = 0x7;
+
+/**
+ * @brief High bit of Item::_iSockGems: the socket holds a rune, the low bits are then its index + 1.
+ *
+ * A gem index is 1..25, so the bit is free and the in-memory field stays the single place that
+ * says what is inside a socket.
+ */
+constexpr uint8_t SocketHoldsRune = 0x80;
 
 int GemKind(int gemIndex)
 {
@@ -156,6 +172,11 @@ bool Ed3eIsSocketable(const Item &item)
 	return IsWeaponType(item._itype) || item._itype == ItemType::Shield || IsArmourType(item._itype);
 }
 
+bool Ed3eIsWeaponItem(const Item &item)
+{
+	return IsWeaponType(item._itype);
+}
+
 int Ed3eSocketCount(const Item &item)
 {
 	// ed-3e: the single place that decides whether an item has sockets. Anything that is not gear
@@ -169,10 +190,26 @@ int Ed3eSocketCount(const Item &item)
 bool Ed3eHasGems(const Item &item)
 {
 	for (int i = 0; i < Ed3eSocketCount(item); i++) {
+		if (item._iSockGems[i] != 0 && (item._iSockGems[i] & SocketHoldsRune) == 0)
+			return true;
+	}
+	return false;
+}
+
+bool Ed3eHasFilledSockets(const Item &item)
+{
+	for (int i = 0; i < Ed3eSocketCount(item); i++) {
 		if (item._iSockGems[i] != 0)
 			return true;
 	}
 	return false;
+}
+
+bool Ed3eSocketHoldsRune(const Item &item, int socket)
+{
+	if (socket < 0 || socket >= Ed3eSocketCount(item))
+		return false;
+	return (item._iSockGems[socket] & SocketHoldsRune) != 0;
 }
 
 int Ed3eFreeSocketCount(const Item &item)
@@ -189,8 +226,37 @@ int Ed3eSocketGem(const Item &item, int socket)
 {
 	if (socket < 0 || socket >= Ed3eSocketCount(item))
 		return -1;
-	const int gem = item._iSockGems[socket];
-	return gem > 0 ? gem - 1 : -1;
+	const uint8_t value = item._iSockGems[socket];
+	if (value == 0 || (value & SocketHoldsRune) != 0)
+		return -1;
+	return value - 1;
+}
+
+int Ed3eSocketRune(const Item &item, int socket)
+{
+	if (!Ed3eSocketHoldsRune(item, socket))
+		return -1;
+	const int runeIndex = static_cast<int>(static_cast<uint8_t>(item._iSockGems[socket] & static_cast<uint8_t>(~SocketHoldsRune))) - 1;
+	if (runeIndex < 0 || runeIndex >= RuneCount)
+		return -1;
+	return runeIndex;
+}
+
+bool Ed3eSetSocketRune(Item &item, int socket, int runeIndex)
+{
+	if (socket < 0 || socket >= Ed3eSocketCount(item))
+		return false;
+	if (runeIndex < 0 || runeIndex >= RuneCount)
+		return false;
+	if (item._iSockGems[socket] != 0)
+		return false;
+
+	item._iSockGems[socket] = static_cast<uint8_t>(SocketHoldsRune | static_cast<uint8_t>(runeIndex + 1));
+	item.dwBuff = Ed3eSaveSockets(item, item.dwBuff);
+	Ed3eApplyRuneBonus(item, runeIndex);
+	item._iFlags |= ItemSpecialEffect::SocketBonusApplied;
+	Ed3eUpdateSocketName(item);
+	return true;
 }
 
 uint16_t Ed3eGemItemIndex(int gemIndex)
@@ -251,11 +317,18 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 	item._iSockGems[1] = static_cast<uint8_t>((dwBuff >> (GemShift + 5)) & GemMask);
 	item._iSockGems[2] = static_cast<uint8_t>((dwBuff >> (GemShift + 10)) & GemMask);
 
-	// Only keep the gems the item can actually hold.
+	// Only keep the contents the item can actually hold. A socket holds either a gem (1..25) or a
+	// rune (1..12); the per socket flag in bits 22..24 says which of the two.
 	for (int i = 0; i < 3; i++) {
-		const int gem = item._iSockGems[i];
-		if (i >= item._iSockets || gem < 1 || gem > GemCount)
+		const int value = item._iSockGems[i];
+		const bool holdsRune = ((dwBuff >> (RuneFlagShift + i)) & 1U) != 0;
+		const int limit = holdsRune ? RuneCount : GemCount;
+		if (i >= item._iSockets || value < 1 || value > limit) {
 			item._iSockGems[i] = 0;
+			continue;
+		}
+		if (holdsRune)
+			item._iSockGems[i] = static_cast<uint8_t>(value | SocketHoldsRune);
 	}
 
 	// ed-3e: before the exact steal shares existed, gem steal was expressed with the engine's fixed
@@ -276,11 +349,16 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 
 uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
 {
-	dwBuff &= ~((SocketCountMask << SocketCountShift) | (GemMask << GemShift) | (GemMask << (GemShift + 5)) | (GemMask << (GemShift + 10)));
+	dwBuff &= ~((SocketCountMask << SocketCountShift) | (GemMask << GemShift) | (GemMask << (GemShift + 5)) | (GemMask << (GemShift + 10))
+	    | (RuneFlagMask << RuneFlagShift));
 	dwBuff |= (static_cast<uint32_t>(item._iSockets) & SocketCountMask) << SocketCountShift;
-	dwBuff |= (static_cast<uint32_t>(item._iSockGems[0]) & GemMask) << GemShift;
-	dwBuff |= (static_cast<uint32_t>(item._iSockGems[1]) & GemMask) << (GemShift + 5);
-	dwBuff |= (static_cast<uint32_t>(item._iSockGems[2]) & GemMask) << (GemShift + 10);
+	for (int i = 0; i < 3; i++) {
+		const uint8_t value = item._iSockGems[i];
+		const bool holdsRune = (value & SocketHoldsRune) != 0;
+		dwBuff |= (static_cast<uint32_t>(value & GemMask)) << (GemShift + 5 * i);
+		if (holdsRune)
+			dwBuff |= 1U << (RuneFlagShift + i);
+	}
 	return dwBuff;
 }
 
@@ -290,6 +368,9 @@ int Ed3eSocketLifeStealPercent(const Item &item)
 		return 0;
 	int percent = 0;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int runeIndex = Ed3eSocketRune(item, socket);
+		if (runeIndex >= 0)
+			percent += Ed3eRuneWeaponBonus(runeIndex).stealLifePercent;
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0 || GemKind(gemIndex) != 4) // skull
 			continue;
@@ -304,6 +385,9 @@ int Ed3eSocketManaStealPercent(const Item &item)
 		return 0;
 	int percent = 0;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int runeIndex = Ed3eSocketRune(item, socket);
+		if (runeIndex >= 0)
+			percent += Ed3eRuneWeaponBonus(runeIndex).stealManaPercent;
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0 || GemKind(gemIndex) != 4) // skull
 			continue;
@@ -322,6 +406,9 @@ int Ed3eSocketUndeadDamagePercent(const Item &item)
 
 	int percent = 0;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int runeIndex = Ed3eSocketRune(item, socket);
+		if (runeIndex >= 0)
+			percent += Ed3eRuneWeaponBonus(runeIndex).undeadDamagePercent;
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0)
 			continue;
@@ -406,6 +493,9 @@ void Ed3eApplySocketBonuses(Item &item)
 		return;
 
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int runeIndex = Ed3eSocketRune(item, socket);
+		if (runeIndex >= 0)
+			Ed3eApplyRuneBonus(item, runeIndex);
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex >= 0)
 			ApplyOneGemBonus(item, gemIndex);
@@ -419,24 +509,37 @@ void Ed3eUpdateSocketName(Item &item)
 		return;
 
 	bool hasGem = false;
-	for (int i = 0; i < Ed3eSocketCount(item); i++)
-		hasGem = hasGem || item._iSockGems[i] != 0;
-	if (!hasGem)
+	bool hasRune = false;
+	for (int i = 0; i < Ed3eSocketCount(item); i++) {
+		if (item._iSockGems[i] == 0)
+			continue;
+		if (Ed3eSocketHoldsRune(item, i))
+			hasRune = true;
+		else
+			hasGem = true;
+	}
+	if (!hasGem && !hasRune)
 		return;
 
-	CopyUtf8(item._iIName, FormatRuntime(_("Gemmed {:s}"), _(item._iName)), ItemNameLength);
+	// ed-3e: a rune changes the name the same way a gem does, only with its own wording.
+	if (hasRune)
+		CopyUtf8(item._iIName, FormatRuntime(_("Runed {:s}"), _(item._iName)), ItemNameLength);
+	else
+		CopyUtf8(item._iIName, FormatRuntime(_("Gemmed {:s}"), _(item._iName)), ItemNameLength);
 	item._iIdentified = true;
 }
 
-bool Ed3eTryInsertGem(Player &player, Item &target)
+bool Ed3eTryInsertSocketContent(Player &player, Item &target)
 {
-	if (&player != MyPlayer || player.HoldItem.isEmpty() || !IsEd3eGemItem(player.HoldItem))
+	if (&player != MyPlayer || player.HoldItem.isEmpty())
+		return false;
+	if (!IsEd3eGemItem(player.HoldItem) && !Ed3eIsRuneItem(player.HoldItem))
 		return false;
 	if (target.isEmpty() || target.IDidx == IDI_GOLD)
 		return false;
 	if (target._iMagical != ITEM_QUALITY_NORMAL || Ed3eSocketCount(target) == 0)
 		return false;
-	// ed-3e: only gear can hold a gem, never another gem.
+	// ed-3e: only gear can hold a gem or a rune, never another one of them.
 	if (!Ed3eIsSocketable(target))
 		return false;
 
@@ -450,16 +553,27 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 	if (freeSocket < 0)
 		return false;
 
-	const int gemIndex = static_cast<int>(player.HoldItem.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
-	if (gemIndex < 0 || gemIndex >= GemCount)
+	// The two item ranges (gems, runes) do not overlap, so the item kind decides the column of
+	// the effect table and the value that goes into the socket.
+	const bool holdsRune = Ed3eIsRuneItem(player.HoldItem);
+	const int contentIndex = holdsRune
+	    ? Ed3eRuneIndex(player.HoldItem)
+	    : static_cast<int>(player.HoldItem.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+	if (contentIndex < 0 || contentIndex >= (holdsRune ? RuneCount : GemCount))
 		return false;
 
-	target._iSockGems[freeSocket] = static_cast<uint8_t>(gemIndex + 1);
+	if (holdsRune)
+		target._iSockGems[freeSocket] = static_cast<uint8_t>(SocketHoldsRune | static_cast<uint8_t>(contentIndex + 1));
+	else
+		target._iSockGems[freeSocket] = static_cast<uint8_t>(contentIndex + 1);
 	target.dwBuff = Ed3eSaveSockets(target, target.dwBuff);
 	target._iIdentified = true;
 	Ed3eUpdateSocketName(target);
-	// ed-3e: only the gem that was just inserted is new, the earlier ones are already baked in.
-	ApplyOneGemBonus(target, gemIndex);
+	// ed-3e: only the piece that was just inserted is new, the earlier ones are already baked in.
+	if (holdsRune)
+		Ed3eApplyRuneBonus(target, contentIndex);
+	else
+		ApplyOneGemBonus(target, contentIndex);
 	target._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 	player.HoldItem.clear();
 	NewCursor(CURSOR_HAND);
@@ -502,6 +616,67 @@ std::string Ed3eItemNameWithSockets(const Item &item)
 	return StrCat(item.getName().str(), _(" (Sockets)"));
 }
 
+namespace {
+
+/** @brief Appends the tooltip lines of one rune, already resolved for the item's column. */
+void AppendRuneLines(std::string &text, const RuneBonus &bonus, bool canHoldCharges)
+{
+	// The engine expresses the light radius in tenths of a percent ("+20% light radius" for a
+	// +2 radius), so the table value is scaled the same way here and the base translation is used.
+	if (bonus.lightRadius != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% light radius"), 10 * bonus.lightRadius));
+	if (bonus.toHit != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} To Hit"), bonus.toHit));
+	if (bonus.armorClass != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Armor"), bonus.armorClass));
+	if (bonus.undeadDamagePercent != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage vs undead"), bonus.undeadDamagePercent));
+	if (bonus.damageTaken != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("{:+d} damage from enemies"), bonus.damageTaken));
+	if (bonus.durability != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Durability"), bonus.durability));
+	// ed-3e: the Ren rune only does something on an item that already carries a spell.
+	if (bonus.charges != 0 && canHoldCharges)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Spell Charges"), bonus.charges));
+	if (bonus.spellLevels != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Spell Levels"), bonus.spellLevels));
+	if (bonus.stealLifePercent != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("steals {:d}% of the damage as life"), bonus.stealLifePercent));
+	if (bonus.stealManaPercent != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("steals {:d}% of the damage as mana"), bonus.stealManaPercent));
+	if (bonus.life != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Life"), bonus.life));
+	if (bonus.mana != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Mana"), bonus.mana));
+	if (bonus.strength != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Strength"), bonus.strength));
+	if (bonus.dexterity != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Dexterity"), bonus.dexterity));
+	if (bonus.magic != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Magic"), bonus.magic));
+	if (bonus.vitality != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Vitality"), bonus.vitality));
+	if (bonus.allAttributes != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("{:+d} to all attributes"), bonus.allAttributes));
+	if (bonus.allResist != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% To all Resistances"), bonus.allResist));
+
+	const ItemSpecialEffect effects = static_cast<ItemSpecialEffect>(
+	    std::to_underlying(bonus.weaponEffect) | std::to_underlying(bonus.otherEffect));
+	if (HasAnyOf(effects, ItemSpecialEffect::Thorns))
+		text = StrCat(text, "\n", _("attacker takes 1-3 damage"));
+	if (HasAnyOf(effects, ItemSpecialEffect::FastBlock))
+		text = StrCat(text, "\n", _("fast block"));
+	if (HasAnyOf(effects, ItemSpecialEffect::HalfTrapDamage))
+		text = StrCat(text, "\n", _("absorbs half of trap damage"));
+	if (HasAnyOf(effects, ItemSpecialEffect::FastestAttack))
+		text = StrCat(text, "\n", _("fastest attack"));
+	if (HasAnyOf(effects, ItemSpecialEffect::FastestHitRecovery))
+		text = StrCat(text, "\n", _("fastest hit recovery"));
+}
+
+} // namespace
+
 std::string Ed3eSocketBonusLines(const Item &item)
 {
 	std::string text;
@@ -513,6 +688,12 @@ std::string Ed3eSocketBonusLines(const Item &item)
 	const bool shield = item._itype == ItemType::Shield;
 
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int runeIndex = Ed3eSocketRune(item, socket);
+		if (runeIndex >= 0) {
+			const bool canHoldCharges = item._iMaxCharges > 0 && IsValidSpell(item._iSpell);
+			AppendRuneLines(text, weapon ? Ed3eRuneWeaponBonus(runeIndex) : Ed3eRuneOtherBonus(runeIndex), canHoldCharges);
+			continue;
+		}
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0)
 			continue;

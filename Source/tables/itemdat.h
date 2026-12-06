@@ -110,6 +110,20 @@ enum _item_indexes : int16_t { // TODO defines all indexes in AllItemsList
 	IDI_GEM_PERFECT_DIAMOND = 191,
 	IDI_GEM_PERFECT_SKULL = 192,
 
+	// ed-3e: runes (Ar .. Myrren).
+	IDI_RUNE_AR = 193,
+	IDI_RUNE_EN,
+	IDI_RUNE_IS,
+	IDI_RUNE_OM,
+	IDI_RUNE_VOR,
+	IDI_RUNE_REN,
+	IDI_RUNE_KAEL,
+	IDI_RUNE_ZUR,
+	IDI_RUNE_THARN,
+	IDI_RUNE_VELM,
+	IDI_RUNE_ZORAK,
+	IDI_RUNE_MYRREN,
+
 	IDI_NONE = -1,
 };
 
@@ -338,20 +352,21 @@ enum item_cursor_graphic : uint8_t {
 	ICURS_GEM_PERFECT_SKULL = 224,
 
 
+	// ed-3e: runes. They use the first twelve reserved artwork slots (ICURS 227..238).
+	ICURS_RUNE_AR = 227,
+	ICURS_RUNE_EN = 228,
+	ICURS_RUNE_IS = 229,
+	ICURS_RUNE_OM = 230,
+	ICURS_RUNE_VOR = 231,
+	ICURS_RUNE_REN = 232,
+	ICURS_RUNE_KAEL = 233,
+	ICURS_RUNE_ZUR = 234,
+	ICURS_RUNE_THARN = 235,
+	ICURS_RUNE_VELM = 236,
+	ICURS_RUNE_ZORAK = 237,
+	ICURS_RUNE_MYRREN = 238,
 	// ed-3e: reserved artwork slots for future items. Frame index in objcurs2.cel is
-	// ICURS - 168, and 255 is ICURS_DEFAULT, so 227..254 are the last free values.
-	ICURS_EXTRA_1 = 227,
-	ICURS_EXTRA_2 = 228,
-	ICURS_EXTRA_3 = 229,
-	ICURS_EXTRA_4 = 230,
-	ICURS_EXTRA_5 = 231,
-	ICURS_EXTRA_6 = 232,
-	ICURS_EXTRA_7 = 233,
-	ICURS_EXTRA_8 = 234,
-	ICURS_EXTRA_9 = 235,
-	ICURS_EXTRA_10 = 236,
-	ICURS_EXTRA_11 = 237,
-	ICURS_EXTRA_12 = 238,
+	// ICURS - 168, and 255 is ICURS_DEFAULT, so 239..254 are the last free values.
 	ICURS_EXTRA_13 = 239,
 	ICURS_EXTRA_14 = 240,
 	ICURS_EXTRA_15 = 241,
@@ -379,6 +394,13 @@ constexpr item_cursor_graphic GemCursorGraphics[] = {
 	ICURS_GEM_RUBY, ICURS_GEM_TOPAZ, ICURS_GEM_AMETHYST, ICURS_GEM_DIAMOND, ICURS_GEM_SKULL,
 	ICURS_GEM_FLAWLESS_RUBY, ICURS_GEM_FLAWLESS_TOPAZ, ICURS_GEM_FLAWLESS_AMETHYST, ICURS_GEM_FLAWLESS_DIAMOND, ICURS_GEM_FLAWLESS_SKULL,
 	ICURS_GEM_PERFECT_RUBY, ICURS_GEM_PERFECT_TOPAZ, ICURS_GEM_PERFECT_AMETHYST, ICURS_GEM_PERFECT_DIAMOND, ICURS_GEM_PERFECT_SKULL,
+};
+
+/** @brief ed-3e: the item cursor graphics used by the runes (their artwork is in objcurs2.cel). */
+constexpr item_cursor_graphic RuneCursorGraphics[] = {
+	ICURS_RUNE_AR, ICURS_RUNE_EN, ICURS_RUNE_IS, ICURS_RUNE_OM,
+	ICURS_RUNE_VOR, ICURS_RUNE_REN, ICURS_RUNE_KAEL, ICURS_RUNE_ZUR,
+	ICURS_RUNE_THARN, ICURS_RUNE_VELM, ICURS_RUNE_ZORAK, ICURS_RUNE_MYRREN,
 };
 
 enum class ItemType : int8_t {

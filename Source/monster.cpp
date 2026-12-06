@@ -38,6 +38,7 @@
 #include "dead.h"
 #include "diablo.h"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/runes.hpp"
 #include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
 #include "ed3e/progress.hpp"
@@ -976,6 +977,8 @@ void SpawnLoot(Monster &monster, bool sendmsg)
 
 	// ed-3e: an independent gem roll, on top of whatever the monster drops normally.
 	Ed3eTryDropGem(monster, monster.position.tile, sendmsg);
+	// ed-3e: and an independent rune roll with its own, much lower chance.
+	Ed3eTryDropRune(monster, monster.position.tile, sendmsg);
 
 	if (Quests[Q_GARBUD].IsAvailable() && Quests[Q_GARBUD]._qactive != QUEST_DONE
 	    && monster.uniqueType == UniqueMonsterType::Garbud) {

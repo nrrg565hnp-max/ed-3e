@@ -192,3 +192,15 @@ IDI_GEM_PERFECT_TOPAZ	0	Misc	Unequippable	GEM_PERFECT_TOPAZ	Misc	NONE	Perfect To
 IDI_GEM_PERFECT_AMETHYST	0	Misc	Unequippable	GEM_PERFECT_AMETHYST	Misc	NONE	Perfect Amethyst		1	0	0	0	0	0	0	0	0		NONE	Null	false	5000
 IDI_GEM_PERFECT_DIAMOND	0	Misc	Unequippable	GEM_PERFECT_DIAMOND	Misc	NONE	Perfect Diamond		1	0	0	0	0	0	0	0	0		NONE	Null	false	5000
 IDI_GEM_PERFECT_SKULL	0	Misc	Unequippable	GEM_PERFECT_SKULL	Misc	NONE	Perfect Skull		1	0	0	0	0	0	0	0	0		NONE	Null	false	5000
+IDI_RUNE_AR	0	Misc	Unequippable	RUNE_AR	Misc	NONE	Ar		1	0	0	0	0	0	0	0	0		NONE	Null	false	1000
+IDI_RUNE_EN	0	Misc	Unequippable	RUNE_EN	Misc	NONE	En		1	0	0	0	0	0	0	0	0		NONE	Null	false	1000
+IDI_RUNE_IS	0	Misc	Unequippable	RUNE_IS	Misc	NONE	Is		1	0	0	0	0	0	0	0	0		NONE	Null	false	1000
+IDI_RUNE_OM	0	Misc	Unequippable	RUNE_OM	Misc	NONE	Om		1	0	0	0	0	0	0	0	0		NONE	Null	false	1000
+IDI_RUNE_VOR	0	Misc	Unequippable	RUNE_VOR	Misc	NONE	Vor		1	0	0	0	0	0	0	0	0		NONE	Null	false	3000
+IDI_RUNE_REN	0	Misc	Unequippable	RUNE_REN	Misc	NONE	Ren		1	0	0	0	0	0	0	0	0		NONE	Null	false	3000
+IDI_RUNE_KAEL	0	Misc	Unequippable	RUNE_KAEL	Misc	NONE	Kael		1	0	0	0	0	0	0	0	0		NONE	Null	false	3000
+IDI_RUNE_ZUR	0	Misc	Unequippable	RUNE_ZUR	Misc	NONE	Zur		1	0	0	0	0	0	0	0	0		NONE	Null	false	3000
+IDI_RUNE_THARN	0	Misc	Unequippable	RUNE_THARN	Misc	NONE	Tharn		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000
+IDI_RUNE_VELM	0	Misc	Unequippable	RUNE_VELM	Misc	NONE	Velm		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000
+IDI_RUNE_ZORAK	0	Misc	Unequippable	RUNE_ZORAK	Misc	NONE	Zorak		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000
+IDI_RUNE_MYRREN	0	Misc	Unequippable	RUNE_MYRREN	Misc	NONE	Myrren		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000

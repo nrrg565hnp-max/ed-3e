@@ -22,6 +22,7 @@
 #include "ed3e/mercenary_entity.hpp"
 #include "diablo_msg.hpp"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/runes.hpp"
 #include "ed3e/titles.hpp"
 #include "utils/log.hpp"
 #include "utils/str_cat.hpp"
@@ -206,6 +207,13 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 			gem._iIdentified = true;
 			gem.updateRequiredStatsCacheForPlayer(*MyPlayer);
 			AutoPlaceItemInInventory(*MyPlayer, gem, true);
+
+			// ed-3e test: and one rune, so the rune side of the socket system can be checked too.
+			Item rune;
+			InitializeItem(rune, static_cast<_item_indexes>(static_cast<int>(IDI_RUNE_AR) + AdvanceRndSeed() % RuneCount));
+			rune._iIdentified = true;
+			rune.updateRequiredStatsCacheForPlayer(*MyPlayer);
+			AutoPlaceItemInInventory(*MyPlayer, rune, true);
 			CalcPlrInv(*MyPlayer, true);
 			RedrawEverything();
 		}
@@ -283,6 +291,38 @@ void RunSelfCheck()
 	LogInfo(StrCat("ed3e self-check: ", ownsOk ? "PASS" : "FAIL", " quest reward ownership counts worn and stashed items (worn ",
 	    wornCounts ? 1 : 0, ", stash ", stashCounts ? 1 : 0, ")"));
 	if (!ownsOk)
+		failures++;
+
+	// 6. Runes go into sockets like gems: the rune survives the dwBuff round trip, the socket is not
+	// reported as a gem and the weapon column reaches the player level steal share.
+	Item runeSword;
+	InitializeItem(runeSword, IDI_WARRIOR);
+	runeSword._iSockets = 3;
+	const bool runeInserted = Ed3eSetSocketRune(runeSword, 0, 10 /* Zorak: 5% life steal */);
+	const int runeOnWeapon = Ed3eSocketRune(runeSword, 0);
+	const int stealPercent = Ed3eSocketLifeStealPercent(runeSword);
+	const uint32_t packedRuneBuffer = Ed3eSaveSockets(runeSword, runeSword.dwBuff);
+	Item runeReloaded = runeSword;
+	runeReloaded._iSockGems[0] = 0;
+	Ed3eLoadSockets(runeReloaded, packedRuneBuffer);
+	const bool runeOk = runeInserted && runeOnWeapon == 10 && stealPercent == 5
+	    && Ed3eSocketRune(runeReloaded, 0) == 10 && Ed3eSocketGem(runeReloaded, 0) == -1
+	    && Ed3eSocketRune(runeSword, 1) == -1;
+	LogInfo(StrCat("ed3e self-check: ", runeOk ? "PASS" : "FAIL", " runes socket like gems (index ", runeOnWeapon,
+	    ", steal ", stealPercent, "%, reloaded ", Ed3eSocketRune(runeReloaded, 0), ")"));
+	if (!runeOk)
+		failures++;
+
+	// 7. A rune's baked bonus must be applied once, exactly like a gem's.
+	Item runeArmour;
+	InitializeItem(runeArmour, IDI_WARRIOR);
+	Ed3eSetSocketRune(runeArmour, 0, 6 /* Kael: +7 strength on a weapon */);
+	const int strengthAfterFirst = runeArmour._iPLStr;
+	Ed3eApplySocketBonuses(runeArmour);
+	const bool runeBonusOk = strengthAfterFirst == 7 && runeArmour._iPLStr == 7;
+	LogInfo(StrCat("ed3e self-check: ", runeBonusOk ? "PASS" : "FAIL", " rune bonus is applied once (strength ",
+	    strengthAfterFirst, ", after second call ", runeArmour._iPLStr, ")"));
+	if (!runeBonusOk)
 		failures++;
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));

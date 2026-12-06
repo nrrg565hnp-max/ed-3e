@@ -163,17 +163,20 @@ int8_t ItemCAnimTbl[] = {
 namespace {
 
 /**
- * ed-3e: gives the gem item graphics the ring's ground animation and pickup sound.
+ * ed-3e: gives the gem and rune item graphics the ring's ground animation and pickup sound.
  *
- * The gems live in item cursor graphics that no vanilla item uses, so the table above has
- * arbitrary values there (a few slots only by coincidence the ring value). Using the ring entry
- * makes a dropped gem look like a ring and play the ring sound, which is what the artwork wants.
+ * The gems and runes live in item cursor graphics that no vanilla item uses, so the table above
+ * has arbitrary values there (a few slots only by coincidence the ring value). Using the ring
+ * entry makes a dropped gem or rune look like a ring and play the ring sound, which is what the
+ * artwork wants.
  */
 struct GemItemAnimInitializer {
 	GemItemAnimInitializer()
 	{
 		for (const item_cursor_graphic gem : GemCursorGraphics)
 			ItemCAnimTbl[gem] = ItemCAnimTbl[ICURS_RING];
+		for (const item_cursor_graphic rune : RuneCursorGraphics)
+			ItemCAnimTbl[rune] = ItemCAnimTbl[ICURS_RING];
 	}
 };
 
@@ -4976,8 +4979,8 @@ StringOrView Item::getName() const
 	if (isEmpty()) {
 		return std::string_view("");
 	}
-	// ed-3e: an item with gems in its sockets is named "Gemmed <name>" (stored in _iIName).
-	if (Ed3eHasGems(*this) && _iIName[0] != '\0')
+	// ed-3e: an item with gems or runes in its sockets is named "Gemmed <name>" (stored in _iIName).
+	if (Ed3eHasFilledSockets(*this) && _iIName[0] != '\0')
 		return std::string_view(_iIName);
 	if (!_iIdentified || _iCreateInfo == 0 || _iMagical == ITEM_QUALITY_NORMAL) {
 		return GetTranslatedItemName(*this);
