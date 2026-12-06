@@ -1,0 +1,31 @@
+table	name	power	power.value1	power.value2	minLevel	itemTypes	alignment	chance	useful	minVal	maxVal	multVal
+item_prefixes.tsv	Tin	TOHIT_CURSE	6	10	3	Weapon,Bow,Misc	Any	2	false	0	0	-3
+item_prefixes.tsv	Brass	TOHIT_CURSE	1	5	1	Weapon,Bow,Misc	Any	2	false	0	0	-2
+item_prefixes.tsv	Useless	DAMP_CURSE	100	100	5	Weapon,Bow	Any	2	false	0	0	-8
+item_prefixes.tsv	Bent	DAMP_CURSE	50	75	3	Weapon,Bow	Any	2	false	0	0	-4
+item_prefixes.tsv	Weak	DAMP_CURSE	25	45	1	Weapon,Bow	Any	2	false	0	0	-3
+item_prefixes.tsv	Clumsy	TOHIT_DAMP_CURSE	50	75	5	Weapon,Staff,Bow	Any	2	false	0	0	-7
+item_prefixes.tsv	Dull	TOHIT_DAMP_CURSE	25	45	1	Weapon,Staff,Bow	Any	2	false	0	0	-5
+item_prefixes.tsv	Vulnerable	ACP_CURSE	51	100	3	Armor,Shield	Any	2	false	0	0	-3
+item_prefixes.tsv	Rusted	ACP_CURSE	25	50	1	Armor,Shield	Any	2	false	0	0	-2
+item_prefixes.tsv	Hyena's	MANA_CURSE	11	25	4	Staff,Misc	Any	1	false	100	1000	-2
+item_prefixes.tsv	Frog's	MANA_CURSE	1	10	1	Staff,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	pain	GETHIT_CURSE	2	4	4	Armor,Shield,Misc	Evil	1	false	0	0	-4
+item_suffixes.tsv	tears	GETHIT_CURSE	1	1	2	Armor,Shield,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	frailty	STR_CURSE	6	10	3	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-3
+item_suffixes.tsv	weakness	STR_CURSE	1	5	1	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	paralysis	DEX_CURSE	6	10	3	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-3
+item_suffixes.tsv	atrophy	DEX_CURSE	1	5	1	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	the fool	MAG_CURSE	6	10	3	Armor,Shield,Weapon,Staff,Bow,Misc	Evil	1	false	0	0	-3
+item_suffixes.tsv	dyslexia	MAG_CURSE	1	5	1	Armor,Shield,Weapon,Staff,Bow,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	illness	VIT_CURSE	6	10	3	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-3
+item_suffixes.tsv	disease	VIT_CURSE	1	5	1	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	trouble	ATTRIBS_CURSE	6	10	12	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-10
+item_suffixes.tsv	the pit	ATTRIBS_CURSE	1	5	5	Armor,Shield,Weapon,Bow,Misc	Evil	1	false	0	0	-5
+item_suffixes.tsv	the vulture	LIFE_CURSE	11	25	4	Armor,Shield,Misc	Evil	1	false	0	0	-4
+item_suffixes.tsv	the jackal	LIFE_CURSE	1	10	1	Armor,Shield,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	fragility	DUR_CURSE	100	100	3	Armor,Shield,Weapon	Evil	1	false	0	0	-4
+item_suffixes.tsv	brittleness	DUR_CURSE	26	75	1	Armor,Shield,Weapon	Evil	1	false	0	0	-2
+item_suffixes.tsv	the dark	LIGHT_CURSE	4	4	6	Armor,Weapon,Misc	Evil	1	false	0	0	-3
+item_suffixes.tsv	the night	LIGHT_CURSE	2	2	3	Armor,Weapon,Misc	Evil	1	false	0	0	-2
+item_suffixes.tsv	corruption	NOMANA			5	Armor,Shield,Weapon	Evil	1	false	-1000	-1000	2

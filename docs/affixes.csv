@@ -1,6 +1,4 @@
 kind,name,name_zh,effect,value1,value2,minLevel,itemTypes,alignment,useful
-prefix,Tin,锡,命中率 −6-10%,6,10,3,Weapon,Bow,Misc,Any,false
-prefix,Brass,黄​铜,命中率 −1-5%,1,5,1,Weapon,Bow,Misc,Any,false
 prefix,Bronze,青铜,命中率 +1-5%,1,5,1,Weapon,Bow,Misc,Any,true
 prefix,Iron,精铁,命中率 +6-10%,6,10,4,Weapon,Bow,Misc,Any,true
 prefix,Steel,钢铁,命中率 +11-15%,11,15,6,Weapon,Bow,Misc,Any,true
@@ -11,9 +9,6 @@ prefix,Mithril,秘银,命中率 +41-60%,41,60,20,Weapon,Bow,Good,true
 prefix,Meteoric,陨​铁,命中率 +61-80%,61,80,23,Weapon,Bow,Any,true
 prefix,Weird,诡​异,命中率 +81-100%,81,100,35,Weapon,Bow,Any,true
 prefix,Strange,奇​异,命中率 +101-150%,101,150,60,Weapon,Bow,Any,true
-prefix,Useless,无​用,伤害 −100%,100,100,5,Weapon,Bow,Any,false
-prefix,Bent,弯曲,伤害 −50-75%,50,75,3,Weapon,Bow,Any,false
-prefix,Weak,软弱,伤害 −25-45%,25,45,1,Weapon,Bow,Any,false
 prefix,Jagged,参差,伤害 +20-35%,20,35,4,Weapon,Bow,Any,true
 prefix,Deadly,致命,伤害 +36-50%,36,50,6,Weapon,Bow,Any,true
 prefix,Heavy,沉重,伤害 +51-65%,51,65,9,Weapon,Bow,Any,true
@@ -23,8 +18,6 @@ prefix,Massive,蛮​横,伤害 +96-110%,96,110,20,Weapon,Bow,Any,true
 prefix,Savage,野​蛮,伤害 +111-125%,111,125,23,Weapon,Bow,Any,true
 prefix,Ruthless,无情,伤害 +126-150%,126,150,35,Weapon,Bow,Any,true
 prefix,Merciless,无情,伤害 +151-175%,151,175,60,Weapon,Bow,Any,true
-prefix,Clumsy,笨拙,伤害 −50-75%，命中 −6-10%,50,75,5,Weapon,Staff,Bow,Any,false
-prefix,Dull,迟钝,伤害 −25-45%，命中 −1-5%,25,45,1,Weapon,Staff,Bow,Any,false
 prefix,Sharp,锋利,伤害 +20-35%，命中 +1-5%,20,35,1,Weapon,Staff,Bow,Any,false
 prefix,Fine,优良,伤害 +36-50%，命中 +6-10%,36,50,6,Weapon,Staff,Bow,Any,true
 prefix,Warrior's,战士​的,伤害 +51-65%，命中 +11-15%,51,65,10,Weapon,Staff,Bow,Any,true
@@ -34,8 +27,6 @@ prefix,Knight's,骑士​的,伤害 +96-110%，命中 +0%,96,110,23,Weapon,Staff
 prefix,Master's,大师​的,伤害 +111-125%，命中 +0%,111,125,28,Weapon,Staff,Any,true
 prefix,Champion's,勇士​的,伤害 +126-150%，命中 +0%,126,150,40,Weapon,Staff,Any,true
 prefix,King's,国王​的,伤害 +151-175%，命中 +0%,151,175,28,Weapon,Staff,Any,true
-prefix,Vulnerable,脆弱,护甲 −51-100%,51,100,3,Armor,Shield,Any,false
-prefix,Rusted,生锈,护甲 −25-50%,25,50,1,Armor,Shield,Any,false
 prefix,Fine,优良,护甲 +20-30%,20,30,1,Armor,Shield,Any,true
 prefix,Strong,强​壮,护甲 +31-40%,31,40,3,Armor,Shield,Any,true
 prefix,Grand,巨型,护甲 +41-55%,41,55,6,Armor,Shield,Any,true
@@ -66,8 +57,6 @@ prefix,Amber,琥​珀,全抗 +16-20%,16,20,12,Armor,Shield,Weapon,Staff,Bow,Mis
 prefix,Jade,碧玉,全抗 +21-30%,21,30,18,Armor,Shield,Weapon,Staff,Bow,Misc,Any,true
 prefix,Obsidian,黑​曜石,全抗 +31-40%,31,40,24,Armor,Shield,Weapon,Staff,Bow,Misc,Any,true
 prefix,Emerald,绿​宝石,全抗 +41-50%,41,50,31,Shield,Weapon,Staff,Bow,Any,true
-prefix,Hyena's,鬣​狗​的,法力 −11-25,11,25,4,Staff,Misc,Any,false
-prefix,Frog's,青蛙​的,法力 −1-10,1,10,1,Staff,Misc,Evil,false
 prefix,Spider's,蜘蛛​的,法力 +10-15,10,15,1,Staff,Misc,Evil,true
 prefix,Raven's,乌鸦​的,法力 +15-20,15,20,5,Staff,Misc,Any,true
 prefix,Snake's,毒​蛇​的,法力 +21-30,21,30,9,Staff,Misc,Any,true
@@ -88,50 +77,36 @@ suffix,slaying,杀​戮,伤害 +6-8%,6,8,15,Weapon,Any,true
 suffix,gore,血腥,伤害 +9-12%,9,12,25,Weapon,Any,true
 suffix,carnage,屠杀,伤害 +13-16%,13,16,35,Weapon,Any,true
 suffix,slaughter,屠宰,伤害 +17-20%,17,20,60,Weapon,Any,true
-suffix,pain,疼痛,受到伤害 +2-4,2,4,4,Armor,Shield,Misc,Evil,false
-suffix,tears,眼泪,受到伤害 +1,1,1,2,Armor,Shield,Misc,Evil,false
 suffix,health,健康,受到伤害 −1,1,1,2,Armor,Shield,Misc,Good,true
 suffix,protection,保护,受到伤害 −2,2,2,6,Armor,Shield,Good,true
 suffix,absorption,吸收,受到伤害 −3,3,3,12,Armor,Shield,Good,true
 suffix,deflection,偏转,受到伤害 −4,4,4,20,Armor,Good,true
 suffix,osmosis,渗透,受到伤害 −5-6,5,6,50,Armor,Good,true
-suffix,frailty,脆弱,力量 −6-10,6,10,3,Armor,Shield,Weapon,Bow,Misc,Evil,false
-suffix,weakness,弱点,力量 −1-5,1,5,1,Armor,Shield,Weapon,Bow,Misc,Evil,false
 suffix,strength,强健,力量 +1-5,1,5,1,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,might,力量,力量 +6-10,6,10,5,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,power,强力,力量 +11-15,11,15,11,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,giants,巨人,力量 +16-20,16,20,17,Armor,Weapon,Bow,Misc,Any,true
 suffix,titans,泰坦,力量 +21-30,21,30,23,Weapon,Misc,Any,true
-suffix,paralysis,麻痹,敏捷 −6-10,6,10,3,Armor,Shield,Weapon,Bow,Misc,Evil,false
-suffix,atrophy,萎缩,敏捷 −1-5,1,5,1,Armor,Shield,Weapon,Bow,Misc,Evil,false
 suffix,dexterity,敏捷,敏捷 +1-5,1,5,1,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,skill,技能,敏捷 +6-10,6,10,5,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,accuracy,精准,敏捷 +11-15,11,15,11,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,precision,精确,敏捷 +16-20,16,20,17,Armor,Weapon,Bow,Misc,Any,true
 suffix,perfection,完美,敏捷 +21-30,21,30,23,Bow,Misc,Any,true
-suffix,the fool,傻瓜,魔法 −6-10,6,10,3,Armor,Shield,Weapon,Staff,Bow,Misc,Evil,false
-suffix,dyslexia,文​盲,魔法 −1-5,1,5,1,Armor,Shield,Weapon,Staff,Bow,Misc,Evil,false
 suffix,magic,魔法,魔法 +1-5,1,5,1,Armor,Shield,Weapon,Staff,Bow,Misc,Any,true
 suffix,the mind,头脑,魔法 +6-10,6,10,5,Armor,Shield,Weapon,Staff,Bow,Misc,Any,true
 suffix,brilliance,辉煌,魔法 +11-15,11,15,11,Armor,Shield,Weapon,Staff,Bow,Misc,Any,true
 suffix,sorcery,咒术,魔法 +16-20,16,20,17,Armor,Weapon,Staff,Bow,Misc,Any,true
 suffix,wizardry,巫术,魔法 +21-30,21,30,23,Staff,Misc,Any,true
-suffix,illness,疾病,体力 −6-10,6,10,3,Armor,Shield,Weapon,Bow,Misc,Evil,false
-suffix,disease,病痛,体力 −1-5,1,5,1,Armor,Shield,Weapon,Bow,Misc,Evil,false
 suffix,vitality,活力,体力 +1-5,1,5,1,Armor,Shield,Weapon,Bow,Misc,Good,true
 suffix,zest,热情,体力 +6-10,6,10,5,Armor,Shield,Weapon,Bow,Misc,Good,true
 suffix,vim,活跃,体力 +11-15,11,15,11,Armor,Shield,Weapon,Bow,Misc,Good,true
 suffix,vigor,精力,体力 +16-20,16,20,17,Armor,Weapon,Bow,Misc,Good,true
 suffix,life,生命,体力 +21-30,21,30,23,Misc,Good,true
-suffix,trouble,麻烦,全属性 −6-10,6,10,12,Armor,Shield,Weapon,Bow,Misc,Evil,false
-suffix,the pit,坑​洞,全属性 −1-5,1,5,5,Armor,Shield,Weapon,Bow,Misc,Evil,false
 suffix,the sky,天空,全属性 +1-3,1,3,5,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,the moon,月亮,全属性 +4-7,4,7,11,Armor,Shield,Weapon,Bow,Misc,Any,true
 suffix,the stars,星星,全属性 +8-11,8,11,17,Armor,Weapon,Bow,Misc,Any,true
 suffix,the heavens,天堂,全属性 +12-15,12,15,25,Weapon,Bow,Misc,Any,true
 suffix,the zodiac,星象,全属性 +16-20,16,20,30,Misc,Any,true
-suffix,the vulture,秃​鹫,生命 −11-25,11,25,4,Armor,Shield,Misc,Evil,false
-suffix,the jackal,豺​狼,生命 −1-10,1,10,1,Armor,Shield,Misc,Evil,false
 suffix,the fox,狐狸,生命 +10-15,10,15,1,Armor,Shield,Misc,Any,true
 suffix,the jaguar,捷豹,生命 +16-20,16,20,5,Armor,Shield,Misc,Any,true
 suffix,the eagle,老鹰,生命 +21-30,21,30,9,Armor,Shield,Misc,Any,true
@@ -140,14 +115,10 @@ suffix,the tiger,老虎,生命 +41-50,41,50,21,Armor,Shield,Misc,Any,true
 suffix,the lion,狮子,生命 +51-60,51,60,27,Armor,Misc,Any,true
 suffix,the mammoth,猛犸,生命 +61-80,61,80,35,Armor,Any,true
 suffix,the whale,鲸​鱼,生命 +81-100,81,100,60,Armor,Any,true
-suffix,fragility,易​损,耐久 −100%,100,100,3,Armor,Shield,Weapon,Evil,false
-suffix,brittleness,脆弱,耐久 −26-75%,26,75,1,Armor,Shield,Weapon,Evil,false
 suffix,sturdiness,稳固,耐久 +26-75%,26,75,1,Armor,Shield,Weapon,Any,true
 suffix,craftsmanship,工艺,耐久 +51-100%,51,100,6,Armor,Shield,Weapon,Any,true
 suffix,structure,结构,耐久 +101-200%,101,200,12,Armor,Shield,Weapon,Any,true
 suffix,the ages,久远,无法破坏,,,25,Armor,Shield,Weapon,Any,true
-suffix,the dark,黑暗,光照范围 −4,4,4,6,Armor,Weapon,Misc,Evil,false
-suffix,the night,夜晚,光照范围 −2,2,2,3,Armor,Weapon,Misc,Evil,false
 suffix,light,光芒,光照范围 +2,2,2,4,Armor,Weapon,Misc,Good,true
 suffix,radiance,光辉,光照范围 +4,4,4,8,Armor,Weapon,Misc,Good,true
 suffix,flame,火焰,火焰箭伤害 1-3,1,3,1,Bow,Any,true
@@ -159,7 +130,6 @@ suffix,thunder,雷​电,闪电箭伤害 1-20,1,20,60,Bow,Any,true
 suffix,many,充裕,耐久 +100%,100,100,3,Bow,Any,true
 suffix,plenty,丰足,耐久 +200%,200,200,7,Bow,Any,true
 suffix,thorns,荆棘,攻击者受到 1-3 点伤害,1,3,1,Armor,Shield,Any,true
-suffix,corruption,腐败,最大法力归零（不能施法）,,,5,Armor,Shield,Weapon,Evil,false
 suffix,thieves,窃​贼,陷阱伤害减半,,,11,Armor,Shield,Misc,Any,true
 suffix,the bear,野​熊,击退敌人,,,5,Weapon,Staff,Bow,Evil,true
 suffix,the bat,蝙​蝠,偷取法力 3%,3,3,8,Weapon,Any,true

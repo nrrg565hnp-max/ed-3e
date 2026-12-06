@@ -115,6 +115,19 @@ def effect_text(power, v1, v2):
     return power + " " + range_text(v1, v2)
 
 
+REMOVED_TSV = os.path.join(ROOT, "docs", "removed_curse_affixes.tsv")
+
+
+def removed_rows():
+    rows = [line.rstrip("\n").split("\t") for line in io.open(REMOVED_TSV, encoding="utf-8") if line.strip()]
+    header = rows[0]
+    return [dict(zip(header, row)) for row in rows[1:]]
+
+
+def removed_effect(row):
+    return effect_text(row["power"], row["power.value1"], row["power.value2"])
+
+
 def load_rows(path):
     lines = [line.rstrip("\n").split("\t") for line in io.open(path, encoding="utf-8") if line.strip()]
     header = lines[0]
@@ -161,14 +174,13 @@ def main():
     doc.append("# 一代（不含地狱火）全部前后缀")
     doc.append("")
     doc.append("数据来自游戏自己的词缀表（`assets/txtdata/items/item_prefixes.tsv` / `item_suffixes.tsv`），"
-               "共 **%d 个前缀 + %d 个后缀**。分类按表里的 `useful` 列：`true` 为**加属性**的好词缀，"
-               "`false` 为**减属性**的差词缀（诅咒）。" % (len(prefixes), len(suffixes)))
+               "现在共 **%d 个前缀 + %d 个后缀**，全部是**加属性**的好词缀（差词缀已删除，见第二节）。"
+               % (len(prefixes), len(suffixes)))
     doc.append("")
     doc.append("地狱火专属的 power（Doppelganger / Crystalline / Fireball / TripleDemonDamage / "
                "AllResZero / MultipleArrows / RandomArrowVelocity）在这些表里**一条都没有**，所以这份就是原版一代的完整表。")
     doc.append("")
-    doc.append("统计：好前缀 **%d**、差前缀 **%d**、好后缀 **%d**、差后缀 **%d**。" % (
-        len(good_prefixes), len(bad_prefixes), len(good_suffixes), len(bad_suffixes)))
+    doc.append("统计：前缀 **%d**、后缀 **%d**。" % (len(prefixes), len(suffixes)))
     doc.append("")
     doc.append("说明：")
     doc.append("- **可出类型**：近战武器（剑/斧/棍棒）、弓、法杖、盔甲、盾牌、杂项（戒指/项链/其它）")
@@ -178,29 +190,33 @@ def main():
     doc.append("- 中文名取自游戏的中文翻译（`Translations/zh_CN.po`），也就是游戏里实际显示的字样；"
                "个别词条复用了法术/物品的译名（例如 Lightning 前缀显示为「闪电术」、Gold 前缀显示为「金币」），这里照抄游戏显示")
     doc.append("")
-    doc.append("## 一、好词缀（加属性）")
+    doc.append("## 一、现有词缀（全部加属性）")
     doc.append("")
-    doc.append("### 1.1 前缀（%d 个）" % len(good_prefixes))
+    doc.append("### 1.1 前缀（%d 个）" % len(prefixes))
     doc.append("")
-    doc.extend(render(good_prefixes, "prefix"))
+    doc.extend(render(prefixes, "prefix"))
     doc.append("")
-    doc.append("### 1.2 后缀（%d 个）" % len(good_suffixes))
+    doc.append("### 1.2 后缀（%d 个）" % len(suffixes))
     doc.append("")
-    doc.extend(render(good_suffixes, "suffix"))
+    doc.extend(render(suffixes, "suffix"))
     doc.append("")
-    doc.append("## 二、差词缀（减属性 / 诅咒）")
+    doc.append("## 二、差词缀（减属性 / 诅咒）：已全部删除")
     doc.append("")
-    doc.append("### 2.1 前缀（%d 个）" % len(bad_prefixes))
+    doc.append("2026-12-06 按需求把 30 条差词缀从 `item_prefixes.tsv` / `item_suffixes.tsv` 里**整行删掉**了，"
+               "新掉落的物品不可能再带它们。原版表里的 `Sharp`（TOHIT_DAMP：加伤害和少量命中）虽然 `useful` 标成 false，"
+               "但效果是**加属性**，所以保留。")
     doc.append("")
-    doc.extend(render(bad_prefixes, "prefix"))
+    doc.append("| 表 | 英文名 | power | 删掉的效果 |")
+    doc.append("|---|---|---|---|")
+    for row in removed_rows():
+        doc.append("| %s | %s | %s | %s |" % (row["table"].replace("item_prefixes.tsv", "前缀").replace("item_suffixes.tsv", "后缀"),
+                                               row["name"], row["power"], removed_effect(row)))
     doc.append("")
-    doc.append("### 2.2 后缀（%d 个）" % len(bad_suffixes))
-    doc.append("")
-    doc.extend(render(bad_suffixes, "suffix"))
+    doc.append("存档兼容：物品存的是词缀的 power（`_iPrePower` / `_iSufPower`）和已经算好的数值，名字也早就写进 "
+               "`_iIName`，表里没有按位置索引，所以老存档里已有的诅咒装备照样保留名字和属性。")
     doc.append("")
     io.open(DOC, "w", encoding="utf-8", newline="").write("\n".join(doc) + "\n")
-    print("wrote", DOC, "(%d good / %d bad prefixes, %d good / %d bad suffixes)" % (
-        len(good_prefixes), len(bad_prefixes), len(good_suffixes), len(bad_suffixes)))
+    print("wrote", DOC, "(%d prefixes, %d suffixes)" % (len(prefixes), len(suffixes)))
 
     csv = ["kind,name,name_zh,effect,value1,value2,minLevel,itemTypes,alignment,useful"]
     for kind, rows in (("prefix", prefixes), ("suffix", suffixes)):

@@ -11,6 +11,8 @@
 
 #include <cstring>
 
+#include <magic_enum/magic_enum.hpp>
+
 #ifdef USE_SDL3
 #include <SDL3/SDL_keycode.h>
 #else
@@ -581,6 +583,26 @@ void RunSelfCheck()
 			wordFailures++;
 	}
 	LogInfo(StrCat("ed3e self-check: rune words ", Ed3eRuneWordCount(), " checked, ", wordFailures, " failed"));
+
+	// 16. ed-3e removed every cursed affix from the tables; guard against reintroducing one.
+	const auto isCursedAffix = [](const PLStruct &affix) {
+		const std::string_view power = magic_enum::enum_name(affix.power.type);
+		return power == "NOMANA" || power.ends_with("_CURSE");
+	};
+	int cursedAffixes = 0;
+	for (const PLStruct &affix : ItemPrefixes) {
+		if (isCursedAffix(affix))
+			cursedAffixes++;
+	}
+	for (const PLStruct &affix : ItemSuffixes) {
+		if (isCursedAffix(affix))
+			cursedAffixes++;
+	}
+	const bool affixesOk = cursedAffixes == 0 && !ItemPrefixes.empty() && !ItemSuffixes.empty();
+	LogInfo(StrCat("ed3e self-check: ", affixesOk ? "PASS" : "FAIL", " no cursed affixes (", ItemPrefixes.size(),
+	    " prefixes, ", ItemSuffixes.size(), " suffixes, cursed ", cursedAffixes, ")"));
+	if (!affixesOk)
+		failures++;
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));

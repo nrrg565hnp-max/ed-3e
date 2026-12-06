@@ -249,6 +249,28 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
   - 其余判定（三颗同色同品质宝石、三颗同级符文、完美/米伦拒绝）不变；两个红药 + 宝石这种凑数组合仍然不成立
 - 自检加了三组断言：红+蓝+宝石 → 必须出小黄；3 小黄 → 必须出大黄；红+红+宝石 → 必须不成立。实跑 `PASS combine window (...)`, `0 failure(s)`
 
+### 2026-12-06 夜间（删除全部差词缀 / 诅咒）
+
+- **需求**：用户要求"删除所有差词缀（减属性/诅咒）"
+- **判定规则**：按 `power` 判断而不是表里的 `useful` 列 —— 凡是 `*_CURSE`（TOHIT_CURSE / DAMP_CURSE /
+  TOHIT_DAMP_CURSE / ACP_CURSE / MANA_CURSE / GETHIT_CURSE / STR_CURSE / DEX_CURSE / MAG_CURSE /
+  VIT_CURSE / ATTRIBS_CURSE / LIFE_CURSE / DUR_CURSE / LIGHT_CURSE / AC_CURSE）以及 `NOMANA`（corruption）都删
+  - 原版数据把 **`Sharp`（TOHIT_DAMP：加伤害 + 少量命中）的 `useful` 标成了 false**，但它其实是加属性的，
+    所以**保留**；如果按 `useful` 删会误删它
+- **做法**：`tools/remove_curse_affixes.py` 直接从 `assets/txtdata/items/item_prefixes.tsv` / `item_suffixes.tsv`
+  里删掉 30 行（12 → 剩 72 条前缀表行、19 → 剩 76 条后缀表行，含表头）
+  - 这两张表在运行时是 `ItemPrefixes` / `ItemSuffixes`，`SelectAffix()` 线性遍历，**没有按位置索引**
+  - 物品存的是词缀的 power（`_iPrePower` / `_iSufPower`）和算好的数值，名字在建物品时就写进了 `_iIName`，
+    所以老存档里的诅咒装备不受影响
+  - 顺带的好处：`SelectAffix()` 里的 `onlygood` 分支已经形同虚设（表里全是好词缀），但参数保留不动，避免扩散改动
+- **自检**：新增一项 `no cursed affixes`，遍历 `ItemPrefixes` / `ItemSuffixes`，用 `magic_enum::enum_name` 检查
+  power 名是否以 `_CURSE` 结尾或等于 `NOMANA`，期望 0 条。实跑：
+  `PASS no cursed affixes (72 prefixes, 76 suffixes, cursed 0)`、`done, 0 failure(s)`
+  - 注意：第一次跑时忘了重新打包，游戏读的是归档里的旧表（83/95、29 条诅咒）→ 自检 FAIL，正好证明这条断言有效；
+    重新 `repack_assets.py` 后 PASS
+- **文档**：`docs/词缀表.md` 重新生成 —— 第一节是现役的 72 + 76 条全部加属性词缀，第二节列出**被删除的 30 条**及各自原效果；
+  被删行另存 `docs/removed_curse_affixes.tsv`
+
 ## v0.3 —「新纪元」
 
 - 取消各职业的硬属性上限：力量 / 魔法 / 敏捷 / 活力四项的存档字段从 8 位改成 **16 位**（`PlayerPack` / `PlayerNetPack`），六职业数据表 `attributes.tsv` 的 `maxStr/maxMag/maxDex/maxVit` 全部设为 **65535**。所以现在没有"250"这种数字上限，真正的约束是"每级 5 点"的点数供给；战士也能把魔法练到 100 以上、法师也能把力量练上去
