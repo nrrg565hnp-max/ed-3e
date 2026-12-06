@@ -2824,7 +2824,12 @@ void OperateLazStand(Object &stand)
 	stand._oAnimFrame++;
 	stand.selectionRegion = SelectionRegion::None;
 	const Point pos = GetSuperItemLoc(stand.position);
-	SpawnQuestItem(IDI_LAZSTAFF, pos, 0, SelectionRegion::None, true);
+	// ed-3e: the staff is handed out once. The dungeon is regenerated on every load, so without
+	// this check the rack produced a new staff each visit - and the quest state never records that
+	// the staff was already taken, since it only advances when the staff reaches Cain. Dropping
+	// the only staff still allows picking up a replacement here.
+	if (Quests[Q_BETRAYER]._qactive != QUEST_DONE && !HasInventoryItemWithId(*MyPlayer, IDI_LAZSTAFF))
+		SpawnQuestItem(IDI_LAZSTAFF, pos, 0, SelectionRegion::None, true);
 	NetSendCmdLoc(MyPlayerId, false, CMD_OPERATEOBJ, stand.position);
 }
 
