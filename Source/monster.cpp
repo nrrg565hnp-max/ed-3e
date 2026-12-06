@@ -523,11 +523,15 @@ std::expected<void, std::string> PlaceUniqueMonsters()
 			continue;
 
 		const auto uniqueType = static_cast<UniqueMonsterType>(u);
-		if (uniqueType == UniqueMonsterType::Garbud && Quests[Q_GARBUD]._qactive == QUEST_NOTAVAIL)
+		// ed-3e: Gharbad's gifts are talk rewards, not part of the fight, so he must not come back
+		// once his quest is finished (the level is rebuilt on every load).
+		if (uniqueType == UniqueMonsterType::Garbud
+		    && (Quests[Q_GARBUD]._qactive == QUEST_NOTAVAIL || Quests[Q_GARBUD]._qactive == QUEST_DONE))
 			continue;
 		if (uniqueType == UniqueMonsterType::Zhar && Quests[Q_ZHAR]._qactive == QUEST_NOTAVAIL)
 			continue;
-		if (uniqueType == UniqueMonsterType::SnotSpill && Quests[Q_LTBANNER]._qactive == QUEST_NOTAVAIL)
+		if (uniqueType == UniqueMonsterType::SnotSpill
+		    && (Quests[Q_LTBANNER]._qactive == QUEST_NOTAVAIL || Quests[Q_LTBANNER]._qactive == QUEST_DONE))
 			continue;
 		// ed-3e: Lachdanan is a scripted NPC, not a fight - once the quest is done he must not be
 		// placed even when his base monster type happened to be picked for the level.
@@ -973,7 +977,8 @@ void SpawnLoot(Monster &monster, bool sendmsg)
 	// ed-3e: an independent gem roll, on top of whatever the monster drops normally.
 	Ed3eTryDropGem(monster, monster.position.tile, sendmsg);
 
-	if (Quests[Q_GARBUD].IsAvailable() && monster.uniqueType == UniqueMonsterType::Garbud) {
+	if (Quests[Q_GARBUD].IsAvailable() && Quests[Q_GARBUD]._qactive != QUEST_DONE
+	    && monster.uniqueType == UniqueMonsterType::Garbud) {
 		CreateTypeItem(monster.position.tile + Displacement { 1, 1 }, true, ItemType::Mace, IMISC_NONE, sendmsg, false);
 	} else if (monster.uniqueType == UniqueMonsterType::Defiler) {
 		if (effect_is_playing(SfxID::Defiler8))
@@ -3026,14 +3031,21 @@ void LazarusAi(Monster &monster)
 					PlayInGameMovie("gendata\\fprst3.smk");
 				}
 				monster.mode = MonsterMode::Talk;
-				Quests[Q_BETRAYER]._qvar1 = 5;
-				NetSendCmdQuest(true, Quests[Q_BETRAYER]);
+				// ed-3e: never rewind the betrayer state - meeting a re-placed Lazarus after a load
+				// used to set it back from 7/8 to 5/6 and drop Cain's closing dialog.
+				if (Quests[Q_BETRAYER]._qvar1 < 5) {
+					Quests[Q_BETRAYER]._qvar1 = 5;
+					NetSendCmdQuest(true, Quests[Q_BETRAYER]);
+				}
 			}
 
 			if (monster.talkMsg == TEXT_VILE13 && !effect_is_playing(SfxID::LazarusGreeting) && monster.goal == MonsterGoal::Talking) {
 				ObjChangeMap(1, 18, 20, 24);
 				RedoPlayerVision();
-				Quests[Q_BETRAYER]._qvar1 = 6;
+				if (Quests[Q_BETRAYER]._qvar1 < 6) {
+					Quests[Q_BETRAYER]._qvar1 = 6;
+					NetSendCmdQuest(true, Quests[Q_BETRAYER]);
+				}
 				monster.goal = MonsterGoal::Normal;
 				monster.activeForTicks = UINT8_MAX;
 				monster.talkMsg = TEXT_NONE;
@@ -4954,7 +4966,8 @@ void TalktoMonster(Player &player, Monster &monster)
 		}
 	}
 
-	if (monster.uniqueType == UniqueMonsterType::Garbud && MyPlayer == &player) {
+	if (monster.uniqueType == UniqueMonsterType::Garbud && MyPlayer == &player
+	    && Quests[Q_GARBUD]._qactive != QUEST_DONE) {
 		if (monster.talkMsg == TEXT_GARBUD1) {
 			Quests[Q_GARBUD]._qactive = QUEST_ACTIVE;
 			Quests[Q_GARBUD]._qlog = true;

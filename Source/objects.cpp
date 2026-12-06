@@ -2032,7 +2032,7 @@ void OperateMushroomPatch(const Player &player, Object &mushroomPatch)
 		// Adria accepts the mushroom from QS_TOMEGIVEN until QS_MUSHGIVEN, so a lost mushroom can be
 		// picked up again in that whole window - but never after she already has it.
 		const bool stillNeedsMushroom = stage >= QS_TOMEGIVEN && stage < QS_MUSHGIVEN;
-		if (stillNeedsMushroom && !PlayerOwnsItem(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM)) {
+		if (stillNeedsMushroom && !PlayerOwnsItemEverywhere(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM)) {
 			SpawnQuestItem(IDI_MUSHROOM, pos, 0, SelectionRegion::None, true);
 			Quests[Q_MUSHROOM]._qvar1 = QS_MUSHSPAWNED;
 			NetSendCmdQuest(true, Quests[Q_MUSHROOM]);
@@ -2067,7 +2067,7 @@ void OperateInnSignChest(const Player &player, Object &questContainer, bool send
 		// ed-3e: the chest opens but hands out nothing when the sign is already carried - the
 		// dungeon is regenerated on every load, so without this the sign could be collected twice
 		// by taking it and leaving the level before delivering it.
-		if (!HasInventoryItemWithId(*MyPlayer, IDI_BANNER)) {
+		if (!PlayerOwnsItemEverywhere(*MyPlayer, IDI_BANNER)) {
 			const Point pos = GetSuperItemLoc(questContainer.position);
 			SpawnQuestItem(IDI_BANNER, pos, 0, SelectionRegion::None, true);
 		}
@@ -2173,7 +2173,7 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 	// ed-3e: the pedestal counter lives on the level instance, so a regenerated level reset the
 	// chain and produced a fresh stone each time. Only hand out a stone while the quest runs and
 	// the player is not already carrying one.
-	const bool maySpawnStone = Quests[Q_BLOOD]._qactive != QUEST_DONE && !HasInventoryItemWithId(player, IDI_BLDSTONE);
+	const bool maySpawnStone = Quests[Q_BLOOD]._qactive != QUEST_DONE && !PlayerOwnsItemEverywhere(player, IDI_BLDSTONE);
 	if (pedestal._oVar6 == 1) {
 		PlaySfxLoc(SfxID::SpellPuddle, pedestal.position);
 		ObjChangeMap(SetPiece.position.x, SetPiece.position.y + 3, SetPiece.position.x + 2, SetPiece.position.y + 7);
@@ -2183,7 +2183,7 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 	if (pedestal._oVar6 == 2) {
 		PlaySfxLoc(SfxID::SpellPuddle, pedestal.position);
 		ObjChangeMap(SetPiece.position.x + 6, SetPiece.position.y + 3, SetPiece.position.x + SetPiece.size.width, SetPiece.position.y + 7);
-		if (sendmsg && maySpawnStone && !HasInventoryItemWithId(player, IDI_BLDSTONE))
+		if (sendmsg && maySpawnStone && !PlayerOwnsItemEverywhere(player, IDI_BLDSTONE))
 			SpawnQuestItem(IDI_BLDSTONE, SetPiece.position.megaToWorld() + Displacement { 15, 10 }, 0, SelectionRegion::Bottom, true);
 	}
 	if (pedestal._oVar6 == 3) {

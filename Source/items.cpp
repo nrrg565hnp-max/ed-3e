@@ -2489,12 +2489,12 @@ void InitItems()
 		// ed-3e: one magic rock per hero - the level is rebuilt on every load, so the stand got a
 		// fresh rock each visit even while one was already carried.
 		if (Quests[Q_ROCK].IsAvailable() && Quests[Q_ROCK]._qactive != QUEST_DONE
-		    && !HasInventoryItemWithId(*MyPlayer, IDI_ROCK))
+		    && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_ROCK))
 			SpawnRock();
 		// ed-3e: only once per run - the level (and this spawn) is rebuilt on every load, so the
 		// anvil came back each time while one was already carried or the quest was finished.
 		if (Quests[Q_ANVIL].IsAvailable() && Quests[Q_ANVIL]._qactive != QUEST_DONE
-		    && !HasInventoryItemWithId(*MyPlayer, IDI_ANVIL))
+		    && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_ANVIL))
 			SpawnQuestItem(IDI_ANVIL, SetPiece.position.megaToWorld() + Displacement { 11, 11 }, 0, SelectionRegion::Bottom, false);
 		if (sgGameInitInfo.bCowQuest != 0 && currlevel == 20)
 			SpawnQuestItem(IDI_BROWNSUIT, { 25, 25 }, 3, SelectionRegion::Bottom, false);
@@ -2505,7 +2505,7 @@ void InitItems()
 			if (Quests[Q_MUSHROOM].IsAvailable())
 				SpawnQuestItem(IDI_FUNGALTM, { 0, 0 }, 5, SelectionRegion::Bottom, false);
 			if (currlevel == Quests[Q_VEIL]._qlevel + 1 && Quests[Q_VEIL]._qactive != QUEST_NOTAVAIL
-			    && !HasInventoryItemWithId(*MyPlayer, IDI_GLDNELIX))
+			    && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_GLDNELIX))
 				SpawnQuestItem(IDI_GLDNELIX, { 0, 0 }, 5, SelectionRegion::Bottom, false);
 		}
 		if (currlevel > 0 && currlevel < 16)
@@ -3510,7 +3510,7 @@ void SpawnItem(Monster &monster, Point position, bool sendmsg, bool spawn /*= fa
 	// is gone - losing it used to block the quest for good.
 	const bool dropBrain = Quests[Q_MUSHROOM]._qactive == QUEST_ACTIVE
 	    && (Quests[Q_MUSHROOM]._qvar1 == QS_MUSHGIVEN
-	        || (Quests[Q_MUSHROOM]._qvar1 == QS_BRAINSPAWNED && !HasInventoryItemWithId(*MyPlayer, IDI_BRAIN)
+	        || (Quests[Q_MUSHROOM]._qvar1 == QS_BRAINSPAWNED && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_BRAIN)
 	            && !IsItemOnLevel(IDI_BRAIN)));
 
 	if (dropsSpecialTreasure && !UseMultiplayerQuests()) {

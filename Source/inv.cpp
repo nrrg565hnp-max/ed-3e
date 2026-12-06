@@ -2446,6 +2446,8 @@ bool PlayerOwnsItem(const Player &player, _item_indexes id)
 		if (!item.isEmpty() && item.IDidx == id)
 			return true;
 	}
+	if (!player.HoldItem.isEmpty() && player.HoldItem.IDidx == id)
+		return true;
 	return false;
 }
 
