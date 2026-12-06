@@ -56,6 +56,7 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "ed3e/mercenary_portrait.hpp"
 #include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
@@ -171,7 +172,7 @@ uint16_t gnTickDelay = 50;
 char gszProductName[128] = "DevilutionX vUnknown";
 
 /** ed-3e's own version, independent of the upstream base version. */
-constexpr char Ed3eVersion[] = "1.0test2";
+constexpr char Ed3eVersion[] = "1.0test3";
 
 #ifdef _DEBUG
 bool DebugDisableNetworkTimeout = false;
@@ -442,6 +443,11 @@ void LeftMouseDown(uint16_t modState)
 					CheckVisualStoreItem(MousePosition, isCtrlHeld, isShiftHeld);
 				}
 				CheckVisualStoreButtonPress(MousePosition);
+			} else if (IsCubeOpen) {
+				// ed-3e: the smith's combine window. Clicks inside it are swallowed for now
+				// (the recipes are not implemented yet), a click outside closes it.
+				if (!CubePanelHandleClick(MousePosition))
+					CloseCubePanel();
 			} else if (SpellbookFlag && GetRightPanel().contains(MousePosition)) {
 				CheckSBook();
 			} else if (!MyPlayer->HoldItem.isEmpty()) {
@@ -550,6 +556,7 @@ void ClosePanels()
 	SpellbookFlag = false;
 	QuestLogIsOpen = false;
 	CloseMercenaryPanels();
+	CloseCubePanel();
 }
 
 void PressKey(SDL_Keycode vkey, uint16_t modState)
@@ -3239,6 +3246,12 @@ bool PressEscKey()
 
 	if (IsLeftPanelOpen() || IsRightPanelOpen()) {
 		ClosePanels();
+		rv = true;
+	}
+
+	// ed-3e: the smith's combine window closes on ESC like the other panels.
+	if (IsCubeOpen) {
+		CloseCubePanel();
 		rv = true;
 	}
 

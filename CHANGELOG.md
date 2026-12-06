@@ -9,6 +9,26 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 下面 `v0.3 —「新纪元」` 一节保留了 v0.3 期间的全部记录，按日期分块的部分都是 v1.0
 收敛阶段做的修复；两者一起构成 v1.0 的内容。玩家向说明见 `更新日志.md` 的 `## v1.0`。
 
+### 2026-12-06 傍晚（版本号 1.0test3；铁匠「合成」窗口的界面）
+
+- **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `1.0test2` 改成 `1.0test3`
+- **需求**：铁匠菜单里加"合成"，弹出一个 3 列 × 4 行格子的窗口，模仿二代赫拉迪克方块的样子（用户提供截图参考）。这一轮**只做界面**，配方放后面
+- **美术**（原来没有现成的方块面板，自己做）：
+  - 先摸清了 CLX 的容器与 RLE：文件是 `uint32 帧数 + 帧偏移表 + 帧`，帧头 6 字节（`headerSize/width/height`），像素数据是**自下而上**的 CLX 变体 RLE——`control < 0x80` 是透明 run，`0x80..0xBE` 是同色填充 run（宽度 `0xBF - control`，后面跟 1 个像素值），`>= 0xBF` 是字面 run（宽度 `256 - control`，后面跟那么多个像素）。写在 `tools/clx_tool.py`（decode/encode 两个方向，用来拆开看现有面板、也用来生成新面板）
+  - `tools/make_cube_panel.py` 生成 176×246 的面板：黑边 + 石框（亮/暗内倒角）+ 金色内边 + 12 个 40×40 凹格（顶/左高光、底/右阴影）+ 底部按钮槽。颜色直接取自游戏自己的面板（石框 `89,89,89`、亮石 `135,126,84`、金 `152,139,93`、暗 `30,30,30`、最暗 `17,17,17`），所以映射到城镇调色板后和原版 UI 是一个色调
+  - 产物 `assets/data/cube.clx`（10028 字节，单帧）+ 3 倍预览 `tools/cube_preview.png`；打包时临时放 `assets/mpqfiles/data/cube.clx` 交给 `repack_assets.py`（**这次踩了个坑**：`Copy-Item x.cel ...\data\inv` 在目标不存在时会把文件复制成名字叫 `inv` 的文件，归档里因此多了一条 `data\inv` 的 17KB 死条目。归档没有 listfile、哈希表又不能删条目（删了会让探测链断掉，实测 `data\cube.clx` 立刻找不到），所以这条死条目暂时留着：没有任何代码引用它，不影响运行；以后正式重建归档时会清掉）
+- **代码** `Source/ed3e/cube_ui.{hpp,cpp}`：
+  - `IsCubeOpen`、`OpenCubePanel()`（打开时先关掉角色/任务/仓库/商店/佣兵面板，并懒加载 `data\cube.clx`）、`CloseCubePanel()`、`DrawCubePanel()`
+  - 位置：`GetCubePanelRect()` 用 `GetMainPanel()` 算——水平居中、竖直居中于主面板上方的视野区，绘制和点击用同一个函数，不会出现"看得到点不着"
+  - 按钮文字用游戏自己的文本渲染（`DrawString` + `"Combine"`，中文"合成"），所以跟随语言设置
+- **接线**：
+  - `stores.cpp`：`StartSmith()` 两种商店界面（`VisualGrid` 与列表）各加一行"合成"（列表模式行号 20、离开顺延到 22；可视模式行号 14、离开 16），`CurrentItemIndex` 同步；`SmithEnter()` 加对应分支 → `ActiveStore = TalkID::None; OpenCubePanel();`
+  - `engine/render/scrollrt.cpp`：其它面板画完之后 `if (IsCubeOpen) DrawCubePanel(out);`
+  - `diablo.cpp`：左键链里加一支——面板内点击被吞掉（配方还没有），点外面关闭；`PressEscKey()` 里 ESC 关闭；`ClosePanels()` 也关它（开别的面板时不会残留）
+  - `Source/CMakeLists.txt`：加 `ed3e/cube_ui.cpp`
+- **翻译**：新增 `Combine` → "合成"（`zh_CN.mo` 2448 条）
+- **验证**：编译通过；从归档里把 `data\cube.clx` 抽出来用 `tools/clx_tool.py decode` 还原成 PNG，与生成源一致（尺寸 176×246、格子与按钮都在）；客户端能正常启动（进程存活、无启动崩溃日志）。**面板本身的显示还没在游戏里看过**（自动进城镇这一步这几天不稳定，日志一直是空的），下一轮做配方时会一起截图确认
+
 ### 2026-12-06 下午（版本号 1.0test2；符文之语 18 种）
 
 - **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `1.0test1` 改成 `1.0test2`

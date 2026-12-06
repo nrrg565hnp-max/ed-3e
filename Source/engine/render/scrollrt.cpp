@@ -69,6 +69,7 @@
 #include "qol/itemlabels.h"
 #include "qol/monhealthbar.h"
 #include "qol/stash.h"
+#include "ed3e/cube_ui.hpp"
 #include "qol/visual_store.h"
 #include "qol/xpbar.h"
 #include "stores.h"
@@ -1509,6 +1510,11 @@ void DrawView(const Surface &out, Point startPosition)
 		DrawStash(out);
 	} else if (IsVisualStoreOpen) {
 		DrawVisualStore(out);
+	}
+
+	// ed-3e: the smith's combine (合成) window sits on top of the other panels.
+	if (IsCubeOpen) {
+		DrawCubePanel(out);
 	}
 
 	if (ShowUniqueItemInfoBox) {

@@ -944,3 +944,6 @@ msgstr "{:+d} 魔法"
 
 msgid "+{:d}% Damage vs demons"
 msgstr "+{:d}% 对恶魔伤害"
+
+msgid "Combine"
+msgstr "合成"
