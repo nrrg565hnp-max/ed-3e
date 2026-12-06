@@ -324,6 +324,14 @@ bool HasInventoryOrBeltItem(const Player &player, Predicate &&predicate)
  */
 bool PlayerOwnsItem(const Player &player, _item_indexes id);
 
+/**
+ * @brief ed-3e: like PlayerOwnsItem, but also looks into the shared stash and the hired mercenary.
+ *
+ * Used by the "this quest reward may only exist once" guards: leaving one in the stash or in the
+ * mercenary's backpack must count, otherwise the reward can be earned again.
+ */
+bool PlayerOwnsItemEverywhere(const Player &player, _item_indexes id);
+
 inline bool HasInventoryItemWithId(const Player &player, _item_indexes id)
 {
 	return HasInventoryItem(player, [id](const Item &item) {

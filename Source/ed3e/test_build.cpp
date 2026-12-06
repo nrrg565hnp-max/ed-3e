@@ -37,6 +37,7 @@
 #include "monster.h"
 #include "pack.h"
 #include "player.h"
+#include "qol/stash.h"
 #include "stores.h"
 #include "tables/itemdat.h"
 #include "tables/spelldat.h"
@@ -263,6 +264,25 @@ void RunSelfCheck()
 	LogInfo(StrCat("ed3e self-check: ", attrsOk ? "PASS" : "FAIL", " 16 bit attributes survive the hero record (str ",
 	    scratch._pBaseStr, ", mag ", scratch._pBaseMag, ", dex ", scratch._pBaseDex, ", vit ", scratch._pBaseVit, ")"));
 	if (!attrsOk)
+		failures++;
+
+	// 5. The quest reward guards must count a worn item, and one left in the stash.
+	Item ownedAmulet;
+	InitializeItem(ownedAmulet, IDI_OPTAMULET);
+	ownedAmulet._iIdentified = true;
+	const Item savedAmulet = player.InvBody[INVLOC_AMULET];
+	player.InvBody[INVLOC_AMULET] = ownedAmulet;
+	const bool wornCounts = PlayerOwnsItem(player, IDI_OPTAMULET);
+	player.InvBody[INVLOC_AMULET] = savedAmulet;
+
+	Stash.stashList.push_back(ownedAmulet);
+	const bool stashCounts = PlayerOwnsItemEverywhere(player, IDI_OPTAMULET);
+	Stash.stashList.pop_back();
+
+	const bool ownsOk = wornCounts && stashCounts;
+	LogInfo(StrCat("ed3e self-check: ", ownsOk ? "PASS" : "FAIL", " quest reward ownership counts worn and stashed items (worn ",
+	    wornCounts ? 1 : 0, ", stash ", stashCounts ? 1 : 0, ")"));
+	if (!ownsOk)
 		failures++;
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));

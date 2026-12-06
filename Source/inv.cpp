@@ -2407,6 +2407,18 @@ Size GetInventorySize(const Item &item)
 	return { size.width / InventorySlotSizeInPixels.width, size.height / InventorySlotSizeInPixels.height };
 }
 
+/** @brief ed-3e: true when the player, the stash or the mercenary holds an item with this id. */
+bool PlayerOwnsItemEverywhere(const Player &player, _item_indexes id)
+{
+	if (PlayerOwnsItem(player, id))
+		return true;
+	if (c_any_of(Stash.stashList, [id](const Item &item) { return !item.isEmpty() && item.IDidx == id; }))
+		return true;
+	if (MercenaryStateData.hired && IsMercenarySpawned())
+		return PlayerOwnsItem(GetMercenaryPlayer(), id);
+	return false;
+}
+
 /** @brief ed-3e: true when the player wears, carries or belts an item with this id. */
 bool PlayerOwnsItem(const Player &player, _item_indexes id)
 {

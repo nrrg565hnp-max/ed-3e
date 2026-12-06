@@ -1877,7 +1877,7 @@ void OperateBookLever(Object &questBook, bool sendmsg)
 				// ed-3e: the book is rebuilt with the level, so the amulet was handed out again on
 				// every visit. Owning the reward at all (worn included) counts as done.
 				if (sendmsg && Quests[Q_BLIND]._qactive != QUEST_DONE) {
-					if (PlayerOwnsItem(*MyPlayer, IDI_OPTAMULET)) {
+					if (PlayerOwnsItemEverywhere(*MyPlayer, IDI_OPTAMULET)) {
 						Quests[Q_BLIND]._qactive = QUEST_DONE;
 						NetSendCmdQuest(true, Quests[Q_BLIND]);
 					} else {
@@ -2029,8 +2029,9 @@ void OperateMushroomPatch(const Player &player, Object &mushroomPatch)
 		// unconditionally used to rewind a later stage (mushroom given, brain given), which reopened
 		// the whole chain and produced another Spectral Elixir every time.
 		const int stage = Quests[Q_MUSHROOM]._qvar1;
-		const bool stillNeedsMushroom = stage == QS_TOMEGIVEN
-		    || (stage == QS_MUSHSPAWNED && !PlayerOwnsItem(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM));
+		// Adria accepts the mushroom from QS_TOMEGIVEN until QS_MUSHGIVEN, so a lost mushroom can be
+		// picked up again in that whole window - but never after she already has it.
+		const bool stillNeedsMushroom = stage >= QS_TOMEGIVEN && stage < QS_MUSHGIVEN;
 		if (stillNeedsMushroom && !PlayerOwnsItem(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM)) {
 			SpawnQuestItem(IDI_MUSHROOM, pos, 0, SelectionRegion::None, true);
 			Quests[Q_MUSHROOM]._qvar1 = QS_MUSHSPAWNED;
@@ -2192,7 +2193,7 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 		// ed-3e: same for the armour - the pedestal counter is per level instance, so a rebuilt
 		// level produced another Arkaine's Valor. Owning it at all (worn included) counts as done.
 		if (sendmsg && Quests[Q_BLOOD]._qactive != QUEST_DONE) {
-			if (PlayerOwnsItem(*MyPlayer, IDI_ARMOFVAL)) {
+			if (PlayerOwnsItemEverywhere(*MyPlayer, IDI_ARMOFVAL)) {
 				Quests[Q_BLOOD]._qactive = QUEST_DONE;
 				NetSendCmdQuest(true, Quests[Q_BLOOD]);
 			} else {
@@ -2861,7 +2862,7 @@ void OperateLazStand(Object &stand)
 	// staff, so anything past that point must not produce another one; dropping the only staff while
 	// the quest is still waiting for it does allow a replacement.
 	if (Quests[Q_BETRAYER]._qactive != QUEST_DONE && Quests[Q_BETRAYER]._qvar1 < 2
-	    && !PlayerOwnsItem(*MyPlayer, IDI_LAZSTAFF))
+	    && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_LAZSTAFF))
 		SpawnQuestItem(IDI_LAZSTAFF, pos, 0, SelectionRegion::None, true);
 	NetSendCmdLoc(MyPlayerId, false, CMD_OPERATEOBJ, stand.position);
 }
