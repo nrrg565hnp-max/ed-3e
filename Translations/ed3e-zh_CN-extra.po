@@ -861,3 +861,6 @@ msgstr "扭曲"
 msgid "+{:d}% Damage vs undead"
 msgstr "+{:d}% 对亡灵伤害"
 
+msgid "Quest items cannot be stored in the stash."
+msgstr "任务道具不能存入仓库。"
+

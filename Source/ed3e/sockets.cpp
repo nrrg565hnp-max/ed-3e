@@ -158,6 +158,11 @@ bool Ed3eIsSocketable(const Item &item)
 
 int Ed3eSocketCount(const Item &item)
 {
+	// ed-3e: the single place that decides whether an item has sockets. Anything that is not gear
+	// never has any, whatever the field happens to hold - a gem showed the socket holes on its own
+	// icon and the " (Sockets)" marker because the drawing and tooltip code read the raw field.
+	if (!Ed3eIsSocketable(item))
+		return 0;
 	return item._iSockets;
 }
 
