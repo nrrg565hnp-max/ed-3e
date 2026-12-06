@@ -271,6 +271,19 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 - **文档**：`docs/词缀表.md` 重新生成 —— 第一节是现役的 72 + 76 条全部加属性词缀，第二节列出**被删除的 30 条**及各自原效果；
   被删行另存 `docs/removed_curse_affixes.tsv`
 
+### 2026-12-06 夜间（删除幽灵暗金 Lightforge）
+
+- **问题**：`unique_itemdat.tsv` 里有一条 `Lightforge`，基础物品标记是 `LGTFORGE`，但 `itemdat.tsv` 里**没有任何物品**的
+  `uniqueBaseItem` 是 `LGTFORGE`（`IDI_LGTFORGE` 那行其实是 Bovine Plate，基础是 `BOVINE`），`UITYPE_LGTFORGE` 也只在
+  解析表时被提到一次。所以它永远无法被选中掉落；万一有代码调 `SpawnUnique(UITEM_LIGHTFORGE)`，`SpawnUnique()` 里
+  "找基础物品"的 `while (AllItemsList[idx].iItemId != ...) idx++` 还会跑出数组
+- **处理**（用户确认 wiki 无记载，删除）：从 `unique_itemdat.tsv` 删掉该行（90 → 89 条暗金），并用
+  `tools/extract_translation_data.py` 重新生成了 `Source/translation_dummy.cpp`（顺带把宝石/符文的名字补进了翻译提取列表，
+  `UNIQUE_ITEM_9_NAME` 现在是 `The Rift Bow`）
+- **新增自检** `every unique has a base item`：遍历 `UniqueItems`，用 `AllItemsList` 检查每条的 `UIItemId` 都有对应基础物品，
+  期望 0 个孤儿。实跑 `PASS every unique has a base item (89 uniques, orphans 0)`、`done, 0 failure(s)`
+- **遗留观察**：`Aguinara's Hatchet` 的魔法抗性我们表里是 80，Wiki 写 75，等用户定夺是否改成 75
+
 ## v0.3 —「新纪元」
 
 - 取消各职业的硬属性上限：力量 / 魔法 / 敏捷 / 活力四项的存档字段从 8 位改成 **16 位**（`PlayerPack` / `PlayerNetPack`），六职业数据表 `attributes.tsv` 的 `maxStr/maxMag/maxDex/maxVit` 全部设为 **65535**。所以现在没有"250"这种数字上限，真正的约束是"每级 5 点"的点数供给；战士也能把魔法练到 100 以上、法师也能把力量练上去

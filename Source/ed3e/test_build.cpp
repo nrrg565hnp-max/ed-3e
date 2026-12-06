@@ -9,6 +9,7 @@
  */
 #include "ed3e/test_build.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 #include <magic_enum/magic_enum.hpp>
@@ -602,6 +603,22 @@ void RunSelfCheck()
 	LogInfo(StrCat("ed3e self-check: ", affixesOk ? "PASS" : "FAIL", " no cursed affixes (", ItemPrefixes.size(),
 	    " prefixes, ", ItemSuffixes.size(), " suffixes, cursed ", cursedAffixes, ")"));
 	if (!affixesOk)
+		failures++;
+
+	// 17. Every unique needs a base item in the item table. A unique whose base does not exist
+	// (the old "Lightforge" row pointed at a base no item uses) can never drop, and the lookup that
+	// searches for its base would even run past the end of the item list.
+	int orphanUniques = 0;
+	for (const UniqueItem &unique : UniqueItems) {
+		const bool hasBase = std::any_of(AllItemsList.begin(), AllItemsList.end(),
+		    [&unique](const ItemData &item) { return item.iItemId == unique.UIItemId; });
+		if (!hasBase)
+			orphanUniques++;
+	}
+	const bool uniquesOk = orphanUniques == 0 && !UniqueItems.empty();
+	LogInfo(StrCat("ed3e self-check: ", uniquesOk ? "PASS" : "FAIL", " every unique has a base item (",
+	    UniqueItems.size(), " uniques, orphans ", orphanUniques, ")"));
+	if (!uniquesOk)
 		failures++;
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
