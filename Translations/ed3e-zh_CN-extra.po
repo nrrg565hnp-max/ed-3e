@@ -959,3 +959,6 @@ msgstr "格子里没有空位了。"
 
 msgid "Put hellfire.mpq next to the game to show the spell icons."
 msgstr "把 hellfire.mpq 放到游戏目录就能显示法术图标。"
+
+msgid "hellfire.mpq is missing.\n\nPut hellfire.mpq next to devilutionx.mpq in the game folder and try again - the spell icons are read from it."
+msgstr "缺少 hellfire.mpq。\n\n请把 hellfire.mpq 和 devilutionx.mpq 一起放进游戏目录再试——法术图标是从它里面读取的。"

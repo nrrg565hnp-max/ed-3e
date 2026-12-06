@@ -41,8 +41,9 @@ files were only ever shipped with Hellfire and ed-3e does not redistribute Blizz
 - the mod opens that archive on its own, reads only `data\spelicon.cel` and `data\spelli2.cel`,
   and never registers it with the game's asset loader, so no Hellfire content can leak in.
 
-Without `hellfire.mpq` the game still starts, but the spell icons are incomplete: the mod warns
-about it in the log and with an in-game message.
+Without `hellfire.mpq` the game **does not start**: picking a hero shows an error dialog
+("hellfire.mpq is missing") and returns to the main menu, so nobody plays with a half-empty spell
+book.
 
 For more detailed instructions: [Installation Instructions](./docs/installing.md).
 

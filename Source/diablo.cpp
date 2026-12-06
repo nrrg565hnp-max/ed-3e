@@ -42,6 +42,7 @@
 #include "debug.h"
 #endif
 #include "DiabloUI/diabloui.h"
+#include "DiabloUI/dialogs.h"
 #include "controls/control_mode.hpp"
 #include "controls/keymapper.hpp"
 #include "controls/plrctrls.h"
@@ -52,6 +53,7 @@
 #include "ed3e/ending.hpp"
 #include "ed3e/gold_ui.hpp"
 #include "ed3e/hardcore.hpp"
+#include "ed3e/hf_icons.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_inventory.hpp"
@@ -2858,6 +2860,20 @@ bool StartGame(bool bNewGame, bool bSinglePlayer)
 {
 	gbSelectProvider = true;
 	ReturnToMainMenu = false;
+
+	// ed-3e: the spell icon sheets only ever shipped with Hellfire, and the mod does not
+	// redistribute them - it reads them from the player's own hellfire.mpq. Without that file the
+	// spell book would be unusable, so the game is not started at all: tell the player and stay in
+	// the main menu.
+	if (!Ed3eHellfireIconsAvailable()) {
+		UiErrorOkDialog(_("Data File Error"),
+		    _("hellfire.mpq is missing.\n\n"
+		      "Put hellfire.mpq next to devilutionx.mpq in the game folder and try again - "
+		      "the spell icons are read from it."));
+		gbRunGameResult = true;
+		ReturnToMainMenu = true;
+		return true;
+	}
 
 	do {
 		gbLoadGame = false;

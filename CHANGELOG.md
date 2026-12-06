@@ -24,7 +24,10 @@
 - **最终方案（用户拍板）：图标从玩家自己的 `hellfire.mpq` 读，不随包发布**
   - `Source/panels/spell_icons.cpp` 新增 `LoadHellfireIconSheet()`：用 `MpqArchive::Open()` **单独打开** 游戏目录下的 `hellfire.mpq`（搜索顺序 `paths::BasePath()` / `PrefPath()` / `ConfigPath()`），只读 `data\spelicon.cel`（大，宽度 56）与 `data\spelli2.cel`（小，宽度 37），再用引擎现成的 `CelToClx()` 转成运行时格式
   - **不把该归档注册进 `MpqArchives`**，所以地狱火的怪物/物品/职业/法术数据一概不可见，仍然是"不启用资料片"
-  - 读不到时：`LogError` + 一次性的游戏内提示（`InitDiabloMsg`，需要玩家把 `hellfire.mpq` 放进游戏目录），然后退回玩家 `DIABDAT` 的原版表（`ctrlpan\spelicon`），保证游戏还能跑
+  - 读不到时（按用户要求改成"提醒后退回主菜单，不允许继续玩"）：`StartGame()` 在 `NetInit()` 之前检查 `Ed3eHellfireIconsAvailable()`，缺文件就弹 `UiErrorOkDialog`（标题「Data File Error」，正文说明把 `hellfire.mpq` 放进游戏目录），并设 `gbRunGameResult = true; ReturnToMainMenu = true;` 后直接 `return true` —— 菜单层收到成功就回到主菜单，游戏不会开始
+    - 新增 `Source/ed3e/hf_icons.{hpp,cpp}`：`Ed3eHellfireIconsAvailable()` / `Ed3eLoadHellfireIconSheet()` 负责单独打开 `hellfire.mpq`（`paths::BasePath/PrefPath/ConfigPath`）、只读两张表、用 `CelToClx()` 转换；归档**不注册**进 `MpqArchives`
+    - `spell_icons.cpp` 里原来的"游戏内一次性提示"已去掉，兜底读取原版表只作为其它调用方的安全网；两个绘制函数仍保留帧号越界保护
+    - 实跑验证：有 `hellfire.mpq` → 日志 `ed-3e: spell icons come from ...`、正常进城镇、自检 `0 failure(s)`；把文件改名后 → 弹「缺少 hellfire.mpq」对话框、**没有** `LoadGame start`、进程停在主菜单、自检不跑（因为游戏没开始）
   - 两个绘制函数加了帧号越界保护（原版表帧数少时不再可能越界崩溃）
   - 删除了上一轮自绘的三个法术图标（`tools/make_spell_icons.py`、`assets/data/ed3e/spellicons.clx`），用户认为风格违和，不再使用
   - 归档里两张暴雪表用 `tools/mpq_dummy.py` 换成全透明占位（56×56×56 帧、37×37×52 帧），`devilutionx.mpq` 里不再有暴雪图片；`data\inv` 的垃圾条目也一并占位
