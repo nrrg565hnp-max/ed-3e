@@ -65,7 +65,7 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 | 恩 | +20 命中 | `_iPLToHit += 20` | +10 护甲 | `_iPLAC += 10` |
 | 伊斯 | +50% 对亡灵 | `Ed3eSocketUndeadDamagePercent()` 汇总 | -2 受伤 | `_iPLGetHit -= 2` |
 | 奥姆 | +50 耐久上限 | `_iMaxDur/_iDurability += 50`（不可破坏的不吃） | 同左 | 同左 |
-| 沃尔 | 反击 | `ItemSpecialEffect::Thorns` | 快速格挡 | `FastBlock` |
+| 沃尔 | 反击 | `ItemSpecialEffect::Riposte`（新位，见下） | 快速格挡 | `FastBlock` |
 | 伦 | +3 充能 | `_iMaxCharges/_iCharges += 3`，只对**本来就有法术**的装备生效 | 陷阱减半 | `HalfTrapDamage` |
 | 凯尔 | +7 力量 | `_iPLStr` | +7 敏捷 | `_iPLDex` |
 | 祖尔 | +2 法术等级 | `_iSplLvlAdd` | 攻击者 1-3 | `Thorns` |
@@ -77,6 +77,18 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 - 三个"玩家级"数值（对亡灵伤害、吸血、吸魔）和宝石一样走 `CalcPlrItemVals()` 的汇总，不写进物品字段；其余全部烧进物品字段，靠 `SocketBonusApplied` 位保证只结算一次
 - 恩的 +50% 按用户决定取 **+20 命中点**（引擎里命中本来就是百分比点数，+50 会直接顶到 95% 上限）
 - 伦的充能对没有法术的武器无效，`Ed3eSocketBonusLines()` 里也把这条提示过滤掉了，免得显示一个不存在的效果
+
+**沃尔的武器列：从 Thorns 改成真正的"反击"**（用户发现武器上印出"攻击者受到 1-3 点伤害"，核查后改掉）
+- 先核查了 `Thorns` 到底是什么：`ItemSpecialEffect::Thorns` 在 `MonsterAttackPlayer()`（`monster.cpp`）里，玩家被怪物**近战打中并掉血之后**给怪物 `GenerateRnd(3)+1` 点伤害并触发受击/死亡。也就是说它是"挨打时反伤"的被动，跟"你打别人"无关
+- 用它的是三件暗金：`The Protector`（短棍，THORNS 1-3）、`Fool's Crest`（头盔）、`Ring of Engagement`（戒指），数据在 `unique_itemdat.tsv`。原版确实把它放在一把法杖上，但那是**暗金专属**，而且本质仍是"被击中时触发"
+- 我们的设计表里沃尔武器列写的是"反击目标"，和祖尔其余部位列的"攻击者受到 1-3 伤害"是两条不同的词条；第一版为了省事把两列都接到了 `Thorns` 上，于是武器上也印出了那句话 —— 这是错的
+- 现在：`ItemSpecialEffect::Riposte = 1 << 12`（第 12 位原本空着；7/8/10 位也还空着），`Ed3eRuneWeaponBonus(4)` 用它代替 `Thorns`
+- 行为：`MonsterAttackPlayer()` 里，玩家挨完这一下之后，如果身上带 `Riposte`（武器上的沃尔）、玩家没死、怪还活着，就调 `PlayerRiposte()` → `PlrHitMonst()` —— 就是"点一下怪物"跑的同一个函数，所以命中骰、伤害、宝石偷取、受击动画、经验归属全都是正常那一套；`PlrHitMonst()` 不会反过来打玩家，所以没有递归
+  - `player.h` 加了一个 `struct Monster;` 前向声明和 `PlayerRiposte()` 的声明（纯声明，不改任何结构体布局）
+  - 多颗沃尔不叠加：它是标志位，一次挨打只还击一次
+- 提示：`strikes back at a monster that hits the player` → 中文"反击目标（被打中时还击一次）"；`ed3e-zh_CN-extra.po` +1 条，`zh_CN.mo` 2444 条
+- 自检加一项：沃尔在武器上必须带 `Riposte` 且**不带** `Thorns`
+- 另外顺手确认了另一件事：**祖尔在武器上显示的是"+2 法术等级"**（`_iSplLvlAdd`），不会显示那句话；武器上出现"攻击者受到 1-3 点伤害"只可能来自第一版的沃尔，改完就不会再出现
 
 **掉落**（`Ed3eTryDropRune()`，接在 `SpawnLoot()` 里宝石之后，独立掷一次）
 - 第一层（basis points，100 = 1%）：普通 小怪 10..20 / 暗金 100..200；噩梦 20..50 / 200..400；地狱 50..100 / 400..600。区间内按"怪在本难度里的深度"线性插值，和宝石掉落同一套 `ProgressInDifficulty()`

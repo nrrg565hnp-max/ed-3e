@@ -1307,6 +1307,12 @@ void MonsterAttackPlayer(Monster &monster, Player &player, int hit, int minDam, 
 			M_StartHit(monster, player, mdam);
 	}
 
+	// ed-3e: the Vor rune (weapon column) strikes back with the equipped weapon. Unlike Thorns this
+	// is a real attack: the normal to-hit roll, the weapon's damage and the usual hit reaction.
+	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::Riposte) && !player.hasNoLife() && monster.mode != MonsterMode::Death) {
+		PlayerRiposte(player, monster);
+	}
+
 	if ((monster.flags & MFLAG_NOLIFESTEAL) == 0 && monster.type().type == MT_SKING && gbIsMultiplayer)
 		monster.hitPoints += dam;
 	if (player.hasNoLife()) {

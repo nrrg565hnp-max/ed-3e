@@ -36,6 +36,8 @@
 
 namespace devilution {
 
+struct Monster;
+
 constexpr int InventoryGridCells = 40;
 constexpr int MaxBeltItems = 8;
 constexpr int MaxResistance = 75;
@@ -1016,6 +1018,13 @@ void StartPlrHit(Player &player, Fixed26_6 dam, bool forcehit);
  *            ApplyMonsterDamage(), so the percentages stay exact.
  */
 void ApplyWeaponSteal(Player &player, int dam);
+/**
+ * @brief ed-3e: the Vor rune's riposte - the player strikes back at a monster that just hit them.
+ *
+ * Runs one normal melee hit with the equipped weapon (to-hit roll, damage, hit reaction, kill
+ * credit). Called from MonsterAttackPlayer() after the player took the damage.
+ */
+bool PlayerRiposte(Player &player, Monster &monster);
 void StartPlayerKill(Player &player, DeathReason deathReason);
 /**
  * @brief Strip the top off gold piles that are larger than MaxGold

@@ -326,6 +326,18 @@ void RunSelfCheck()
 	if (!runeBonusOk)
 		failures++;
 
+	// 8. Vor's weapon column must be the riposte, not the Thorns flag (that one is Zur's armour
+	// effect: "attacker takes 1-3 damage" only fires while the player is being hit).
+	Item vorBlade;
+	InitializeItem(vorBlade, IDI_WARRIOR);
+	vorBlade._iSockets = 1;
+	Ed3eSetSocketRune(vorBlade, 0, 4 /* Vor */);
+	const bool riposteOk = HasAnyOf(vorBlade._iFlags, ItemSpecialEffect::Riposte)
+	    && HasNoneOf(vorBlade._iFlags, ItemSpecialEffect::Thorns);
+	LogInfo(StrCat("ed3e self-check: ", riposteOk ? "PASS" : "FAIL", " Vor on a weapon is a riposte, not thorns"));
+	if (!riposteOk)
+		failures++;
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

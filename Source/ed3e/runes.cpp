@@ -84,7 +84,10 @@ RuneBonus Ed3eRuneWeaponBonus(int runeIndex)
 		bonus.durability = 50;
 		break;
 	case 4: // Vor
-		bonus.weaponEffect = ItemSpecialEffect::Thorns;
+		// The weapon column is a counter, not the Thorns flag: "attacker takes 1-3 damage" is a
+		// passive that only triggers while the player is being hit (the unique item The Protector
+		// carries it), and the design table gives Vor's weapon column its own entry.
+		bonus.weaponEffect = ItemSpecialEffect::Riposte;
 		break;
 	case 5: // Ren
 		bonus.charges = 3;

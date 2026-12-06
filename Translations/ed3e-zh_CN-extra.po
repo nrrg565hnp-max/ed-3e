@@ -932,3 +932,6 @@ msgstr "+{:d}% 所有抗性"
 
 msgid "Runed {:s}"
 msgstr "镶上符文的{:s}"
+
+msgid "strikes back at a monster that hits the player"
+msgstr "反击目标（被打中时还击一次）"
