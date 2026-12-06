@@ -5,6 +5,23 @@
 
 ## v1.0
 
+### 2026-12-06 夜间（版本号 1.0test4；一代全部前后缀清单）
+
+- **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `1.0test3` 改成 `1.0test4`
+- **需求**：用户要一代（不含地狱火）**完整**的前后缀清单，按"好词缀（加属性）/ 差词缀（减属性）"分两档
+- **数据来源**：游戏自己的词缀表 `assets/txtdata/items/item_prefixes.tsv`（83 条）与 `item_suffixes.tsv`（95 条），
+  也就是运行时加载进 `ItemPrefixes` / `ItemSuffixes` 的那两张表；好坏按表里的 `useful` 列判别
+  （`true` 加属性，`false` 减属性/诅咒），与代码里 `SaveItemPower()` 的加减方向一致
+- **排除地狱火的依据**：地狱火专属的 power（Doppelganger / Crystalline / Fireball / TripleDemonDamage /
+  AllResZero / MultipleArrows / RandomArrowVelocity）在两张表里**一条都没出现**，所以这份就是原版一代的完整集合
+- **产出**（新增生成器 `tools/make_affix_list.py`，随时可重新生成）：
+  - `docs/词缀表.md`：中文说明文档，分「好词缀 / 差词缀」两大节，各含前缀表、后缀表，列出英文名、中文名、
+    效果、数值范围、最低等级、可出类型、阵营
+  - `docs/affixes.csv`：同样数据的 CSV，方便脚本处理
+- **统计**：好前缀 71、差前缀 12、好后缀 76、差后缀 19
+- 中文名取自 `Translations/zh_CN.po`（游戏里实际显示的字样）；个别词条复用了法术/物品的译名
+  （Lightning 前缀显示「闪电术」、Gold 前缀显示「金币」），文档如实照抄
+
 ### 2026-12-06 晚间（素材换血：宝石 / 符文 / 三个法术图标全部自绘，地狱火图标表不再发布）
 
 - **起因**：用户指出宝石与符文图来自二代、扭曲/闪电墙/火环的图标来自地狱火，`devilutionx.mpq` 不是官方文件、玩家也不会摆地狱火或二代的 MPQ，所以这些素材要自己画，才能放上 GitHub
