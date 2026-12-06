@@ -25,8 +25,19 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
     - 红宝石 / 黄宝石的元素伤害：`ProcessArrow()` 里本来就有"普通箭命中后按武器元素伤害再炸一下"的逻辑（早先给镶嵌系统加的），弓带孔后自然生效
     - 钻石的对亡灵伤害：`MonsterMHit()` 对箭已经算 `player._pIDamVsUndead`，镶钻石有效
     - 紫水晶的命中：走 `GetRangedPiercingToHit()` → `_pIEnAc`，远程命中吃得到
-    - 骷髅的偷取：`_pILifeSteal / _pIManaSteal` 只在近战结算（`PlayerDamageMonster()`）里应用，弓是远程，**镶骷髅暂时没有效果**（没改；要的话把那段搬到 `MonsterMHit()`）
+    - 骷髅的偷取：`_pILifeSteal / _pIManaSteal` 原来只在近战结算（`PlayerDamageMonster()`），弓是远程吃不到；后来单独抽成 `ApplyWeaponSteal()` 并接到箭上（见下一条）
   - 老存档里已有的弓不会追溯长孔：孔数在物品生成时按种子掷出，读档只恢复已经存下来的孔数
+
+### 2026-12-06 下午（偷取吃到箭上，三处结算合并成一份）
+
+- 骷髅宝石的偷取原来只在近战结算里（`PlrHitMonst()` 中的 `_pILifeSteal / _pIManaSteal`），弓是远程，镶骷髅等于白镶。整段抽成 `ApplyWeaponSteal(Player &player, int dam)`：声明在 `player.h`，定义在 `player.cpp` 的匿名命名空间**之外**（`missiles.cpp` 也要调；一开始放进匿名命名空间，链接和重载都炸了）
+  - `MonsterMHit()`（箭命中）：只在 `missileData.isArrow() && damageType == DamageType::Physical` 时调用。火 / 雷箭命中后爆的那一下是第二次命中、伤害类型是火 / 雷，所以不会重复偷
+  - `PlrHitMonst()`（近战）：原来的七十行换成一次调用，逻辑一字未改
+  - `MercenaryAttack()`（佣兵近战）：原来自己写了一份简化版（只有 3% / 5% / 随机，没有宝石的精确比例、也没有吸魔），一并改成调用 `ApplyWeaponSteal()`。佣兵镶骷髅现在同样吃得到精确比例和吸魔，佣兵射箭也吃得到
+  - `MissileDamageSource()` 的返回类型从 `const Player &` 改成 `Player &`，`MonsterMHit()` 的第一个参数同步改成 `Player &`：偷取要改血量，必须能写
+  - 联机：偷取和伤害走同一个守卫（`&player == MyPlayer || !IsPlayerInSlotList(player)`），只在拥有者的客户端应用，远端玩家不会被本地重复回血
+  - 伤害单位：`dam` 在调用点是 26.6 定点（`dam <<= 6` 之后、抗性削减之后），和近战那边完全一致，所以百分比计算不用改
+- `更新日志.md` 的骷髅那条补一句"近战、弓、佣兵手上的武器都一样生效"
 
 ## v0.3 —「新纪元」
 

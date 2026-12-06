@@ -644,19 +644,11 @@ void MercenaryAttack(Monster &target, MercenaryClass cls)
 	Player &owner = *MyPlayer;
 	ApplyMonsterDamage(DamageType::Physical, target, damage);
 
-	// ed-3e: the mercenary steals life from its target like a player does. The engine only does
-	// that inside PlrHitMonst(), which never runs for the mercenary, so a skull in a socketed
-	// weapon had no effect at all.
-	int64_t stolen = 0;
-	if (HasAnyOf(MercenaryPlayer._pIFlags, ItemSpecialEffect::StealLife3 | ItemSpecialEffect::StealLife5)) {
-		stolen = HasAnyOf(MercenaryPlayer._pIFlags, ItemSpecialEffect::StealLife5) ? 5 * damage.raw() / 100 : 3 * damage.raw() / 100;
-	} else if (HasAnyOf(MercenaryPlayer._pIFlags, ItemSpecialEffect::RandomStealLife)) {
-		stolen = GenerateRnd(damage.raw() / 8);
-	}
-	if (stolen > 0) {
-		MercenaryPlayer._pHitPoints = std::min(MercenaryPlayer._pHitPoints + Fixed26_6::fromRaw(static_cast<int32_t>(stolen)), MercenaryPlayer._pMaxHP);
-		MercenaryPlayer._pHPBase = std::min(MercenaryPlayer._pHPBase + Fixed26_6::fromRaw(static_cast<int32_t>(stolen)), MercenaryPlayer._pMaxHPBase);
-	}
+	// ed-3e: the mercenary steals life and mana from its target like a player does. The engine only
+	// does that inside PlrHitMonst(), which never runs for the mercenary, so the same helper the
+	// player uses is called here - a socketed skull in the mercenary's weapon now steals its exact
+	// share (and the mana share as well) instead of only the engine's 3% / 5% / random variants.
+	ApplyWeaponSteal(MercenaryPlayer, damage.raw());
 	// ApplyMonsterDamage() only lowers the hit points. The caller has to run the hit
 	// reaction or the death sequence itself, exactly like PlrHitMonst() does. Skipping
 	// this left the monster with no life but still in its normal mode: the engine then

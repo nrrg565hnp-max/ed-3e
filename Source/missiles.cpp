@@ -298,19 +298,21 @@ int ProjectileTrapDamage()
 }
 
 /**
- * @brief ed-3e: the player a missile takes its damage and to-hit values from.
+ * @brief ed-3e: the player a missile takes its damage, to-hit and steal values from.
  *
  * A mercenary missile is credited to the player (that is what _misource can name), but its
  * values come from the mercenary, which is a standalone Player without a slot of its own.
+ * The reference is mutable because a hit lets this player steal life and mana (see
+ * ApplyWeaponSteal()).
  */
-const Player &MissileDamageSource(Missile &missile)
+Player &MissileDamageSource(Missile &missile)
 {
 	if (missile._miMercenary)
 		return GetMercenaryPlayer();
 	return *missile.sourcePlayer();
 }
 
-bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam, int dist, MissileID t, WorldTilePosition startPos, DamageType damageType, bool shift)
+bool MonsterMHit(Player &player, Monster &monster, int mindam, int maxdam, int dist, MissileID t, WorldTilePosition startPos, DamageType damageType, bool shift)
 {
 	if (!monster.isPossibleToHit() || monster.isImmune(t, damageType))
 		return false;
@@ -380,8 +382,14 @@ bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam,
 	// ed-3e: a mercenary missile has to apply its damage like the local player's does. The
 	// mercenary is not a player slot, so it can never be a remote player whose damage the
 	// owning client already applied.
-	if (&player == MyPlayer || !IsPlayerInSlotList(player))
+	if (&player == MyPlayer || !IsPlayerInSlotList(player)) {
 		ApplyMonsterDamage(damageType, monster, Fixed26_6::fromRaw(dam));
+		// ed-3e: a socketed skull steals life and mana on an arrow hit too, not only in melee.
+		// Only the arrow itself steals; the fire / lightning explosion it spawns is a second hit
+		// with its own damage type and must not steal again.
+		if (missileData.isArrow() && damageType == DamageType::Physical)
+			ApplyWeaponSteal(player, dam);
+	}
 
 	if (monster.hasNoLife()) {
 		M_StartKill(monster, player);

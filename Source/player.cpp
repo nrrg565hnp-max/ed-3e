@@ -651,76 +651,7 @@ bool PlrHitMonst(Player &player, Monster &monster, bool adjacentDamage = false)
 		ApplyMonsterDamage(DamageType::Physical, monster, Fixed26_6::fromRaw(dam));
 	}
 
-	int skdam = 0;
-	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::RandomStealLife)) {
-		skdam = GenerateRnd(dam / 8);
-		player._pHitPoints += Fixed26_6::fromRaw(skdam);
-		if (player._pHitPoints > player._pMaxHP) {
-			player._pHitPoints = player._pMaxHP;
-		}
-		player._pHPBase += Fixed26_6::fromRaw(skdam);
-		if (player._pHPBase > player._pMaxHPBase) {
-			player._pHPBase = player._pMaxHPBase;
-		}
-		RedrawComponent(PanelDrawComponent::Health);
-	}
-	// ed-3e: exact mana share from socketed skulls, applied like the life share above.
-	if (player._pIManaSteal > 0 && HasNoneOf(player._pIFlags, ItemSpecialEffect::NoMana)) {
-		skdam = player._pIManaSteal * dam / 100;
-		player._pMana += Fixed26_6::fromRaw(skdam);
-		if (player._pMana > player._pMaxMana)
-			player._pMana = player._pMaxMana;
-		player._pManaBase += Fixed26_6::fromRaw(skdam);
-		if (player._pManaBase > player._pMaxManaBase)
-			player._pManaBase = player._pMaxManaBase;
-		RedrawComponent(PanelDrawComponent::Mana);
-	}
-	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealMana3 | ItemSpecialEffect::StealMana5) && HasNoneOf(player._pIFlags, ItemSpecialEffect::NoMana)) {
-		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealMana3)) {
-			skdam = 3 * dam / 100;
-		}
-		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealMana5)) {
-			skdam = 5 * dam / 100;
-		}
-		player._pMana += Fixed26_6::fromRaw(skdam);
-		if (player._pMana > player._pMaxMana) {
-			player._pMana = player._pMaxMana;
-		}
-		player._pManaBase += Fixed26_6::fromRaw(skdam);
-		if (player._pManaBase > player._pMaxManaBase) {
-			player._pManaBase = player._pMaxManaBase;
-		}
-		RedrawComponent(PanelDrawComponent::Mana);
-	}
-	// ed-3e: the exact share a socketed skull steals. The engine's flags cannot express 2% or 4%,
-	// so the value is applied here instead of through StealLife3/5.
-	if (player._pILifeSteal > 0) {
-		skdam = player._pILifeSteal * dam / 100;
-		player._pHitPoints += Fixed26_6::fromRaw(skdam);
-		if (player._pHitPoints > player._pMaxHP)
-			player._pHitPoints = player._pMaxHP;
-		player._pHPBase += Fixed26_6::fromRaw(skdam);
-		if (player._pHPBase > player._pMaxHPBase)
-			player._pHPBase = player._pMaxHPBase;
-		RedrawComponent(PanelDrawComponent::Health);
-	}
-	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealLife3 | ItemSpecialEffect::StealLife5)) {
-		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealLife3)) {
-			skdam = 3 * dam / 100;
-		}
-		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealLife5)) {
-			skdam = 5 * dam / 100;
-		}
-		player._pHitPoints += Fixed26_6::fromRaw(skdam);
-		if (player._pHitPoints > player._pMaxHP) {
-			player._pHitPoints = player._pMaxHP;
-		}
-		player._pHPBase += Fixed26_6::fromRaw(skdam);
-		if (player._pHPBase > player._pMaxHPBase) {
-			player._pHPBase = player._pMaxHPBase;
-		}
-		RedrawComponent(PanelDrawComponent::Health);
-	}
+	ApplyWeaponSteal(player, dam);
 	if (monster.hasNoLife()) {
 		M_StartKill(monster, player);
 	} else {
@@ -1550,6 +1481,90 @@ void GetPlayerGraphicsPath(std::string_view path, std::string_view prefix, std::
 }
 
 } // namespace
+
+/**
+ * @brief ed-3e: applies the weapon's life and mana steal to a single hit.
+ *
+ * @param dam the damage the hit dealt, in 26.6 fixed point units - the same value that was handed
+ *            to ApplyMonsterDamage(), so the shares stay exact.
+ *
+ * The melee path (PlrHitMonst), the arrow path (MonsterMHit) and the mercenary (MercenaryAttack)
+ * all go through here, so a socketed skull steals on a bow exactly like it does on a sword, and
+ * the 3% / 5% / random variants that the engine's item flags provide work everywhere too.
+ */
+void ApplyWeaponSteal(Player &player, int dam)
+{
+	int skdam = 0;
+	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::RandomStealLife)) {
+		skdam = GenerateRnd(dam / 8);
+		player._pHitPoints += Fixed26_6::fromRaw(skdam);
+		if (player._pHitPoints > player._pMaxHP) {
+			player._pHitPoints = player._pMaxHP;
+		}
+		player._pHPBase += Fixed26_6::fromRaw(skdam);
+		if (player._pHPBase > player._pMaxHPBase) {
+			player._pHPBase = player._pMaxHPBase;
+		}
+		RedrawComponent(PanelDrawComponent::Health);
+	}
+	// ed-3e: exact mana share from socketed skulls, applied like the life share above.
+	if (player._pIManaSteal > 0 && HasNoneOf(player._pIFlags, ItemSpecialEffect::NoMana)) {
+		skdam = player._pIManaSteal * dam / 100;
+		player._pMana += Fixed26_6::fromRaw(skdam);
+		if (player._pMana > player._pMaxMana)
+			player._pMana = player._pMaxMana;
+		player._pManaBase += Fixed26_6::fromRaw(skdam);
+		if (player._pManaBase > player._pMaxManaBase)
+			player._pManaBase = player._pMaxManaBase;
+		RedrawComponent(PanelDrawComponent::Mana);
+	}
+	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealMana3 | ItemSpecialEffect::StealMana5) && HasNoneOf(player._pIFlags, ItemSpecialEffect::NoMana)) {
+		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealMana3)) {
+			skdam = 3 * dam / 100;
+		}
+		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealMana5)) {
+			skdam = 5 * dam / 100;
+		}
+		player._pMana += Fixed26_6::fromRaw(skdam);
+		if (player._pMana > player._pMaxMana) {
+			player._pMana = player._pMaxMana;
+		}
+		player._pManaBase += Fixed26_6::fromRaw(skdam);
+		if (player._pManaBase > player._pMaxManaBase) {
+			player._pManaBase = player._pMaxManaBase;
+		}
+		RedrawComponent(PanelDrawComponent::Mana);
+	}
+	// ed-3e: the exact share a socketed skull steals. The engine's flags cannot express 2% or 4%,
+	// so the value is applied here instead of through StealLife3/5.
+	if (player._pILifeSteal > 0) {
+		skdam = player._pILifeSteal * dam / 100;
+		player._pHitPoints += Fixed26_6::fromRaw(skdam);
+		if (player._pHitPoints > player._pMaxHP)
+			player._pHitPoints = player._pMaxHP;
+		player._pHPBase += Fixed26_6::fromRaw(skdam);
+		if (player._pHPBase > player._pMaxHPBase)
+			player._pHPBase = player._pMaxHPBase;
+		RedrawComponent(PanelDrawComponent::Health);
+	}
+	if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealLife3 | ItemSpecialEffect::StealLife5)) {
+		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealLife3)) {
+			skdam = 3 * dam / 100;
+		}
+		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::StealLife5)) {
+			skdam = 5 * dam / 100;
+		}
+		player._pHitPoints += Fixed26_6::fromRaw(skdam);
+		if (player._pHitPoints > player._pMaxHP) {
+			player._pHitPoints = player._pMaxHP;
+		}
+		player._pHPBase += Fixed26_6::fromRaw(skdam);
+		if (player._pHPBase > player._pMaxHPBase) {
+			player._pHPBase = player._pMaxHPBase;
+		}
+		RedrawComponent(PanelDrawComponent::Health);
+	}
+}
 
 player_graphic GetPlayerGraphicForSpell(SpellID spellId)
 {

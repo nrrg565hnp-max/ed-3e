@@ -1009,6 +1009,13 @@ void StartStand(Player &player, Direction dir);
 void StartPlrBlock(Player &player, Direction dir);
 void FixPlrWalkTags(const Player &player);
 void StartPlrHit(Player &player, Fixed26_6 dam, bool forcehit);
+/**
+ * @brief ed-3e: applies the weapon's life and mana steal to a single hit.
+ *
+ * @param dam the damage the hit dealt, in 26.6 fixed point units - the value that was handed to
+ *            ApplyMonsterDamage(), so the percentages stay exact.
+ */
+void ApplyWeaponSteal(Player &player, int dam);
 void StartPlayerKill(Player &player, DeathReason deathReason);
 /**
  * @brief Strip the top off gold piles that are larger than MaxGold
