@@ -530,8 +530,6 @@ enum class ItemSpecialEffect : uint32_t {
 	SocketBonusApplied     = 1U << 29,
 	TripleDemonDamage      = 1 << 30,
 	ZeroResistance         = 1U << 31,
-	/** ed-3e: the Vor rune - a monster that hits the player is hit back with the equipped weapon. */
-	Riposte                = 1 << 12,
 	// clang-format on
 };
 use_enum_as_flags(ItemSpecialEffect);

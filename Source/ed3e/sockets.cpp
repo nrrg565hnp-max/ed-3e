@@ -754,8 +754,8 @@ void AppendRuneLines(std::string &text, const RuneBonus &bonus, bool canHoldChar
 	    std::to_underlying(bonus.weaponEffect) | std::to_underlying(bonus.otherEffect));
 	if (HasAnyOf(effects, ItemSpecialEffect::Thorns))
 		text = StrCat(text, "\n", _("attacker takes 1-3 damage"));
-	if (HasAnyOf(effects, ItemSpecialEffect::Riposte))
-		text = StrCat(text, "\n", _("strikes back at a monster that hits the player"));
+	if (HasAnyOf(effects, ItemSpecialEffect::Knockback))
+		text = StrCat(text, "\n", _("knocks target back"));
 	if (HasAnyOf(effects, ItemSpecialEffect::FastBlock))
 		text = StrCat(text, "\n", _("fast block"));
 	if (HasAnyOf(effects, ItemSpecialEffect::HalfTrapDamage))

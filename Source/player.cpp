@@ -1571,15 +1571,6 @@ void ApplyWeaponSteal(Player &player, int dam)
 	}
 }
 
-bool PlayerRiposte(Player &player, Monster &monster)
-{
-	// ed-3e: the Vor rune turns a hit taken into one normal melee hit back. This is the same
-	// function a click on a monster runs, so damage, to-hit, the socketed steal, the hit reaction
-	// and the kill credit (experience) are exactly the normal ones. It never attacks back, so
-	// there is no recursion.
-	return PlrHitMonst(player, monster);
-}
-
 player_graphic GetPlayerGraphicForSpell(SpellID spellId)
 {
 	switch (GetSpellData(spellId).type()) {

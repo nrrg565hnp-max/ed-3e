@@ -92,7 +92,7 @@ struct RuneWord {
 constexpr RuneWord RuneWords[] = {
 	// 名字, 孔数, 顺序, 装备类型, 效果
 	{ "断罪", 2, { 1, 0, 0 }, MeleeWeaponTypes,
-	    { .lightRadius = 2, .toHit = 100, .weaponEffect = ItemSpecialEffect::Riposte } },
+	    { .lightRadius = 2, .toHit = 100, .weaponEffect = ItemSpecialEffect::Knockback } },
 	{ "荣锋", 3, { 6, 3, 1 }, MeleeWeaponTypes,
 	    { .toHit = 50, .damagePercent = 100, .strength = 10, .indestructible = true } },
 	{ "蚀骨", 3, { 8, 10, 2 }, MeleeWeaponTypes,
@@ -100,7 +100,7 @@ constexpr RuneWord RuneWords[] = {
 	{ "疾风", 2, { 1, 1, 0 }, BowTypes,
 	    { .toHit = 100, .weaponEffect = ItemSpecialEffect::QuickAttack } },
 	{ "准羽", 3, { 1, 6, 3 }, BowTypes,
-	    { .toHit = 150, .durability = 50, .strength = 8, .weaponEffect = ItemSpecialEffect::Riposte } },
+	    { .toHit = 150, .durability = 50, .strength = 8, .weaponEffect = ItemSpecialEffect::Knockback } },
 	{ "猎影", 3, { 8, 1, 11 }, BowTypes,
 	    { .toHit = 75, .demonDamagePercent = 100, .allAttributes = 10, .weaponEffect = ItemSpecialEffect::FasterAttack } },
 	{ "雷纹", 2, { 3, 0, 0 }, StaffTypes,
@@ -241,10 +241,11 @@ RuneBonus Ed3eRuneWeaponBonus(int runeIndex)
 		bonus.durability = 50;
 		break;
 	case 4: // Vor
-		// The weapon column is a counter, not the Thorns flag: "attacker takes 1-3 damage" is a
-		// passive that only triggers while the player is being hit (the unique item The Protector
-		// carries it), and the design table gives Vor's weapon column its own entry.
-		bonus.weaponEffect = ItemSpecialEffect::Riposte;
+		// The design table's "反击目标" is the base game's own wording for the item tooltip
+		// "knocks target back" (the wiki renders that line as 反击目标 on Griswold's Edge and
+		// The Grizzly), so the weapon column is the Knockback flag - not Thorns (that is Zur's
+		// armour column: "attacker takes 1-3 damage") and not a strike back.
+		bonus.weaponEffect = ItemSpecialEffect::Knockback;
 		break;
 	case 5: // Ren
 		bonus.charges = 3;

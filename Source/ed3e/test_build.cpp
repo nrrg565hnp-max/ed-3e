@@ -380,16 +380,16 @@ void RunSelfCheck()
 	if (!runeBonusOk)
 		failures++;
 
-	// 8. Vor's weapon column must be the riposte, not the Thorns flag (that one is Zur's armour
+	// 8. Vor's weapon column is the knockback, not the Thorns flag (that one is Zur's armour
 	// effect: "attacker takes 1-3 damage" only fires while the player is being hit).
 	Item vorBlade;
 	InitializeItem(vorBlade, IDI_WARRIOR);
 	vorBlade._iSockets = 1;
 	Ed3eSetSocketRune(vorBlade, 0, 4 /* Vor */);
-	const bool riposteOk = HasAnyOf(vorBlade._iFlags, ItemSpecialEffect::Riposte)
+	const bool knockbackOk = HasAnyOf(vorBlade._iFlags, ItemSpecialEffect::Knockback)
 	    && HasNoneOf(vorBlade._iFlags, ItemSpecialEffect::Thorns);
-	LogInfo(StrCat("ed3e self-check: ", riposteOk ? "PASS" : "FAIL", " Vor on a weapon is a riposte, not thorns"));
-	if (!riposteOk)
+	LogInfo(StrCat("ed3e self-check: ", knockbackOk ? "PASS" : "FAIL", " Vor on a weapon knocks the target back, not thorns"));
+	if (!knockbackOk)
 		failures++;
 
 	// 9. En's armour column is a flat +10 armour (Item::_iAC). The percent field _iPLAC would have
@@ -436,7 +436,7 @@ void RunSelfCheck()
 	    && toHitWithEnOnly == 20
 	    && wordBlade._iPLToHit == 100 // the word's +100 replaces En's +20
 	    && wordBlade._iPLLight == 2 // the word's +20% replaces Ar's
-	    && HasAnyOf(wordBlade._iFlags, ItemSpecialEffect::Riposte);
+	    && HasAnyOf(wordBlade._iFlags, ItemSpecialEffect::Knockback);
 	LogInfo(StrCat("ed3e self-check: ", wordOk ? "PASS" : "FAIL", " En+Ar spells 断罪 (word ", Ed3eRuneWordIndex(wordBlade),
 	    ", to hit ", wordBlade._iPLToHit, ", light ", wordBlade._iPLLight, ")"));
 	if (!wordOk)

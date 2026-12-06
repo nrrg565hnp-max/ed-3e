@@ -5,6 +5,22 @@
 
 ## v1.0
 
+### 2026-12-06 深夜（沃尔符文的“反击目标”其实是击退，改掉）
+
+- **发现**：核对暗金剑（Griswold's Edge / The Grizzly）时确认，wiki 卡片上的“反击目标”就是游戏内那句
+  `knocks target back`（我们的提示是“击退目标”），数据里对应 `ItemSpecialEffect::Knockback`。
+  之前做符文时把设计表的“反击目标”按字面理解成了“被打中时还击一次”，为此专门加了一个 `Riposte` 机制——**这是错的**
+- **改动**（只动这一处，其他符文数值/机制不变）：
+  - 沃尔 Vor 的**武器列**：`ItemSpecialEffect::Riposte` → `ItemSpecialEffect::Knockback`（其余部位仍是快速格挡）
+  - 用到“反击目标”的两个符文之语跟着改：**断罪**（En+Ar）、**准羽**（En+Kael+Om）→ `Knockback`
+  - 删掉不再需要的 `Riposte`：枚举位（`tables/itemdat.h`）、`PlayerRiposte()`（player.cpp/h）、
+    `MonsterAttackPlayer()` 里的还击钩子（monster.cpp）、socket 提示里的“strikes back…”一行；
+    提示改为基础游戏的 `knocks target back` → 中文“击退目标”（`zh_CN.mo` 里本来就有）
+  - 自检第 8 条改为 `Vor on a weapon knocks the target back, not thorns`；第 11 条断罪断言改为 Knockback
+  - `更新日志.md` 里断罪 / 准羽 / 沃尔三处描述改成“击退目标”
+- **验证**（测试版实跑）：`PASS Vor on a weapon knocks the target back, not thorns`、
+  `PASS En+Ar spells 断罪 (word 1, to hit 100, light 2)`、`rune words 18 checked, 0 failed`、`done, 0 failure(s)`
+
 ### 2026-12-06 夜间（版本号 1.0test4；一代全部前后缀清单）
 
 - **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `1.0test3` 改成 `1.0test4`
