@@ -258,7 +258,10 @@ void PutInCubeAt(Point cell)
 /**
  * @brief The combine recipes.
  *
- * Both are "three identical things become the next one up":
+ * Three items go in, one comes out:
+ *   - one small healing potion + one small mana potion + any one gem -> one rejuvenation potion,
+ *     (the Diablo II cube recipe; the gem may be any colour and any quality),
+ *   - three rejuvenation potions -> one full rejuvenation potion,
  *   - three gems of the same colour and quality -> the next quality (perfect gems are the end),
  *   - three runes of the same level -> the next level (Myrren, level 12, is the end).
  */
@@ -266,29 +269,51 @@ bool TryCraft()
 {
 	if (CubeItems.size() != 3)
 		return false;
-	const Item &first = CubeItems.front();
-	for (const Item &item : CubeItems) {
-		if (item.isEmpty() || item.IDidx != first.IDidx)
-			return false;
-	}
 
 	Item result;
-	if (IsEd3eGemItem(first)) {
-		constexpr int GemsPerTier = 5;
-		constexpr int GemTiers = 5;
-		const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
-		if (index < 0 || index >= GemsPerTier * GemTiers)
-			return false;
-		if (index / GemsPerTier >= GemTiers - 1)
-			return false; // perfect gems cannot be combined any further
-		InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
-	} else if (Ed3eIsRuneItem(first)) {
-		const int runeIndex = Ed3eRuneIndex(first);
-		if (runeIndex < 0 || runeIndex >= RuneCount - 1)
-			return false; // the last rune cannot be combined any further
-		InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
+
+	// One red, one blue and one gem of any kind make a yellow (rejuvenation) potion.
+	int healingPotions = 0;
+	int manaPotions = 0;
+	int gems = 0;
+	for (const Item &item : CubeItems) {
+		if (item.IDidx == IDI_HEAL)
+			healingPotions++;
+		else if (item.IDidx == IDI_MANA)
+			manaPotions++;
+		else if (IsEd3eGemItem(item))
+			gems++;
+	}
+	if (healingPotions == 1 && manaPotions == 1 && gems == 1) {
+		InitializeItem(result, ItemMiscIdIdx(IMISC_REJUV));
 	} else {
-		return false;
+		// Every other recipe needs three identical items.
+		const Item &first = CubeItems.front();
+		for (const Item &item : CubeItems) {
+			if (item.isEmpty() || item.IDidx != first.IDidx)
+				return false;
+		}
+
+		if (IsEd3eGemItem(first)) {
+			constexpr int GemsPerTier = 5;
+			constexpr int GemTiers = 5;
+			const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+			if (index < 0 || index >= GemsPerTier * GemTiers)
+				return false;
+			if (index / GemsPerTier >= GemTiers - 1)
+				return false; // perfect gems cannot be combined any further
+			InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
+		} else if (Ed3eIsRuneItem(first)) {
+			const int runeIndex = Ed3eRuneIndex(first);
+			if (runeIndex < 0 || runeIndex >= RuneCount - 1)
+				return false; // the last rune cannot be combined any further
+			InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
+		} else if (first.IDidx == ItemMiscIdIdx(IMISC_REJUV)) {
+			// Three yellow potions make one big yellow potion.
+			InitializeItem(result, ItemMiscIdIdx(IMISC_FULLREJUV));
+		} else {
+			return false;
+		}
 	}
 
 	CubeItems.clear();
@@ -525,9 +550,44 @@ bool Ed3eCubeSelfCheck()
 	CubeItems.push_back(gem);
 	const bool mixedKindsRejected = !TryCraft();
 
+	// One healing potion, one mana potion and any one gem make a rejuvenation potion.
+	CubeItems.clear();
+	Item potion;
+	InitializeItem(potion, IDI_HEAL);
+	potion._iIdentified = true;
+	CubeItems.push_back(potion);
+	InitializeItem(potion, IDI_MANA);
+	potion._iIdentified = true;
+	CubeItems.push_back(potion);
+	CubeItems.push_back(gem); // any gem, any quality
+	const bool potionCrafted = TryCraft();
+	const bool potionOk = potionCrafted && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == ItemMiscIdIdx(IMISC_REJUV);
+
+	// Three rejuvenation potions make one full rejuvenation potion.
+	CubeItems.clear();
+	Item rejuv;
+	InitializeItem(rejuv, ItemMiscIdIdx(IMISC_REJUV));
+	rejuv._iIdentified = true;
+	for (int i = 0; i < 3; i++)
+		CubeItems.push_back(rejuv);
+	const bool fullCrafted = TryCraft();
+	const bool fullOk = fullCrafted && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == ItemMiscIdIdx(IMISC_FULLREJUV);
+
+	// Two healing potions and a gem are not the potion recipe.
+	CubeItems.clear();
+	InitializeItem(potion, IDI_HEAL);
+	potion._iIdentified = true;
+	CubeItems.push_back(potion);
+	CubeItems.push_back(potion);
+	CubeItems.push_back(gem);
+	const bool badPotionRejected = !TryCraft();
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
-	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected;
+	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
+	    && badPotionRejected;
 }
 
 } // namespace devilution

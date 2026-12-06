@@ -223,6 +223,15 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 - 测试版：F7 现在除了"带孔白剑 + 一颗宝石"也会给一颗随机符文；`RunSelfCheck()` 增加两项（符文进槽 / 读档往返 / 吸血汇总；符文加成只结算一次）
 - `Source/CMakeLists.txt` 增加 `ed3e/runes.cpp`
 
+### 2026-12-06 夜间（合成窗口：药剂配方）
+
+- 用户给出两条二代方块药剂配方，加到 `TryCraft()`：
+  - **1 小红（`IDI_HEAL`）+ 1 小蓝（`IDI_MANA`）+ 任意一颗宝石（任意颜色/品质）= 1 小黄（`ItemMiscIdIdx(IMISC_REJUV)`）**：这条是**混合**配方，先于"三件相同"的判定；宝石用 `IsEd3eGemItem()` 判定（25 种全收）
+  - **3 小黄 = 1 大黄（`ItemMiscIdIdx(IMISC_FULLREJUV)`）**
+  - 药剂用的是 `IMISC_REJUV` / `IMISC_FULLREJUV` 的 `ItemMiscIdIdx()`，因为 `itemdat` 里这两种药水没有独立的 `IDI_` 枚举名
+  - 其余判定（三颗同色同品质宝石、三颗同级符文、完美/米伦拒绝）不变；两个红药 + 宝石这种凑数组合仍然不成立
+- 自检加了三组断言：红+蓝+宝石 → 必须出小黄；3 小黄 → 必须出大黄；红+红+宝石 → 必须不成立。实跑 `PASS combine window (...)`, `0 failure(s)`
+
 ## v0.3 —「新纪元」
 
 - 取消各职业的硬属性上限：力量 / 魔法 / 敏捷 / 活力四项的存档字段从 8 位改成 **16 位**（`PlayerPack` / `PlayerNetPack`），六职业数据表 `attributes.tsv` 的 `maxStr/maxMag/maxDex/maxVit` 全部设为 **65535**。所以现在没有"250"这种数字上限，真正的约束是"每级 5 点"的点数供给；战士也能把魔法练到 100 以上、法师也能把力量练上去
