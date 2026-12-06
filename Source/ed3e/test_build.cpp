@@ -35,6 +35,7 @@
 #include "items.h"
 #include "levels/gendung.h"
 #include "monster.h"
+#include "pack.h"
 #include "player.h"
 #include "stores.h"
 #include "tables/itemdat.h"
@@ -46,6 +47,9 @@
 namespace devilution {
 
 #if ED3E_TEST_BUILD
+
+/** @brief F12: defined below the key handler, declared here for it. */
+void RunSelfCheck();
 
 namespace {
 
@@ -206,9 +210,75 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		if (MyPlayer != nullptr)
 			TestGemResetArmed = true;
 		return true;
+	case SDLK_F12:
+		// ed-3e test: run the pre-1.0 regression self check and log the results.
+		if (MyPlayer != nullptr)
+			RunSelfCheck();
+		return true;
 	default:
 		return false;
 	}
+}
+
+/**
+ * @brief F12: self check of the fixes made before 1.0.
+ *
+ * Runs the regressions that can be exercised without a save file and writes one
+ * `ed3e self-check: PASS/FAIL <name>` line per case to the log.
+ */
+void RunSelfCheck()
+{
+	Player &player = *MyPlayer;
+	int failures = 0;
+
+	// 2. Baking the gem bonuses twice must not add them twice.
+	Item weapon;
+	InitializeItem(weapon, IDI_WARRIOR);
+	weapon._iSockets = 2;
+	weapon._iSockGems[0] = 1; // chipped ruby
+	weapon._iSockGems[1] = 6; // cracked ruby
+	weapon._iFlags = ItemSpecialEffect::None;
+	Ed3eApplySocketBonuses(weapon);
+	const int fireAfterFirst = weapon._iFMinDam;
+	const int fireMaxAfterFirst = weapon._iFMaxDam;
+	Ed3eApplySocketBonuses(weapon);
+	const bool socketOk = fireAfterFirst == weapon._iFMinDam && fireMaxAfterFirst == weapon._iFMaxDam
+	    && fireAfterFirst == 3 && fireMaxAfterFirst == 5;
+	LogInfo(StrCat("ed3e self-check: ", socketOk ? "PASS" : "FAIL", " gem bonuses are applied once (fire ",
+	    fireAfterFirst, "-", fireMaxAfterFirst, ", after second call ", weapon._iFMinDam, "-", weapon._iFMaxDam, ")"));
+	if (!socketOk)
+		failures++;
+
+	// 3. The hero record reader must keep attributes above 255 (16 bit fields).
+	PlayerPack packed {};
+	packed.pLevel = 1;
+	packed.pClass = static_cast<uint8_t>(MyPlayer->_pClass);
+	packed.pBaseStr = 300;
+	packed.pBaseMag = 275;
+	packed.pBaseDex = 256;
+	packed.pBaseVit = 400;
+	Player scratch;
+	UnPackPlayer(packed, scratch);
+	const bool attrsOk = scratch._pBaseStr == 300 && scratch._pBaseMag == 275
+	    && scratch._pBaseDex == 256 && scratch._pBaseVit == 400;
+	LogInfo(StrCat("ed3e self-check: ", attrsOk ? "PASS" : "FAIL", " 16 bit attributes survive the hero record (str ",
+	    scratch._pBaseStr, ", mag ", scratch._pBaseMag, ", dex ", scratch._pBaseDex, ", vit ", scratch._pBaseVit, ")"));
+	if (!attrsOk)
+		failures++;
+
+	// 3. A quest item spawned on a tile that already holds one must not overwrite it.
+	const Point spot = player.position.tile + Displacement { 2, 2 };
+	SpawnQuestItem(IDI_HEAL, spot, 0, SelectionRegion::None, false);
+	const int firstIndex = InDungeonBounds(spot) ? dItem[spot.x][spot.y] : 0;
+	SpawnQuestItem(IDI_ROCK, spot, 0, SelectionRegion::None, false);
+	const bool spawnOk = firstIndex != 0 && InDungeonBounds(spot) && dItem[spot.x][spot.y] == firstIndex;
+	LogInfo(StrCat("ed3e self-check: ", spawnOk ? "PASS" : "FAIL", " spawn keeps the item already on the tile (tile entry ",
+	    firstIndex, " -> ", InDungeonBounds(spot) ? static_cast<int>(dItem[spot.x][spot.y]) : -1, ")"));
+	if (!spawnOk)
+		failures++;
+
+	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
+	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }
 
 void Ed3eTestBuildTick()

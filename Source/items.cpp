@@ -3735,16 +3735,18 @@ void SpawnQuestItem(_item_indexes itemid, Point position, int randarea, Selectio
 	if (ActiveItemCount >= MAXITEMS)
 		return;
 
-	// ed-3e: an occupied tile used to lose the item that was already lying there (dItem was simply
-	// overwritten and the old item could neither be seen nor picked up). Look for a nearby free
-	// tile when no search area was requested.
-	if (randarea <= 0 && !ItemSpaceOk(position)) {
+	// ed-3e: an occupied tile used to lose the item that was already lying there - dItem was simply
+	// overwritten, so the older item could neither be drawn nor picked up again. When the exact
+	// tile is taken, move to the nearest tile that has no item on it. Only dItem is consulted here:
+	// this also runs while a level is being generated, when the monster and player grids still hold
+	// the previous level, and items may share a tile with a monster anyway.
+	if (randarea <= 0 && InDungeonBounds(position) && dItem[position.x][position.y] != 0) {
 		bool placed = false;
 		for (int radius = 1; radius <= 8 && !placed; radius++) {
 			for (int dy = -radius; dy <= radius && !placed; dy++) {
 				for (int dx = -radius; dx <= radius && !placed; dx++) {
 					const Point candidate { position.x + dx, position.y + dy };
-					if (ItemSpaceOk(candidate)) {
+					if (InDungeonBounds(candidate) && dItem[candidate.x][candidate.y] == 0) {
 						position = candidate;
 						placed = true;
 					}

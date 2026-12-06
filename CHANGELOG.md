@@ -345,6 +345,21 @@
 - **`SaveHeroItems` 容量按 40 格算却写 41 格**：`itemCount` 用的是 `InventoryGridCells`（40），而循环是 `for (const Item &item : player.InvList)`（41 条，含隐藏金币堆）→ 超出容量的最后一条被 `SaveHelper` 静默丢弃，读取端按 40+8 解析后整体错位。改为只写前 40 格
 - **宝石掉在已有物品的格子上会吞掉那件物品**：`SpawnQuestItem()` 直接写 `dItem[x][y]`，`randarea == 0`（宝石掉落正是这种）时不做空位检查 → 原物品既画不出也捡不起来。现在若目标格被占用，就在 8 格半径内找最近的空位
 
+### 2026-12-06 下午（六条严重修复的复核）
+
+六条修完后逐条复核代码，并给测试版加了一个**自检键 F12**（`ed3e/test_build.cpp`，仅测试版编译，正式版里没有这些字符串）：
+
+| 自检项 | 检查内容 |
+|---|---|
+| gem bonuses are applied once | 一把 2 孔白剑（碎裂红宝石 + 裂开红宝石），连调两次 `Ed3eApplySocketBonuses()`，火焰伤害必须是 3-5 且第二次调用不再增加 |
+| spawn keeps the item already on the tile | 同一格先放药水再放魔石，`dItem` 必须仍指向药水 |
+| 16 bit attributes survive the hero record | 用 `pBaseStr 300 / pBaseMag 275 / pBaseDex 256 / pBaseVit 400` 走一遍 `UnPackPlayer()`，四个值必须原样保留 |
+
+复核中发现并修正了自己第一版的两处问题：
+
+- **`SpawnQuestItem` 的空位搜索范围过大**：第一版用 `ItemSpaceOk()` 搜索半径 8，而 `ItemSpaceOk` 还会检查怪物/玩家格 —— 在**关卡生成期间**调用（铁砧、鲜血石都是 `randarea == 0`）时那两个格子还停留在上一层，可能把任务道具挤到奇怪的位置。改成只在**目标格已被物品占用**时搜索，并且只看 `dItem`（物品本来就可以和怪物同格）
+- **`TakeGold` 的扩展范围**：确认它只有 `TakePlrsMoney()` 一个调用者（没有别的玩家下金币的路径），扩展后 `RemoveInvItem` 分支不可达但无害；`Ed3eSaveSockets` 的 `dwBuff` 位（5-6 槽数、7-21 宝石）与引擎位（bit0 `CF_HELLFIRE`、bit1-4 `CF_UIDOFFSET`）不冲突，新加的 `SocketBonusApplied = 1U << 29` 也和所有既有效果位不重叠，且代码里没有用 `_iFlags ==` 做全等比较的地方
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩
