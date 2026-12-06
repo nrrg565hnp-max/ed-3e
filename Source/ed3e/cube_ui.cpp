@@ -17,7 +17,9 @@
  */
 #include "ed3e/cube_ui.hpp"
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdlib>
 #include <optional>
 #include <vector>
 
@@ -116,14 +118,37 @@ bool FitsAt(const Item &item, Point at)
 	return true;
 }
 
-std::optional<Point> FindFreeSpace(const Item &item)
+/**
+ * @brief Where an item goes when the player drops it on the given cell.
+ *
+ * The clicked cell is where the player wants the item, so it is used as the anchor: the
+ * footprint is shifted just enough to stay inside the grid (a 1 x 3 sword dropped on the bottom
+ * row moves one row up, a 2 x 3 armour dropped on the right column moves one column left), and the
+ * clicked cell always ends up under the item. Only if that spot is taken is a nearby free spot
+ * looked for - the item never jumps to a far corner.
+ */
+std::optional<Point> PlacementFor(const Item &item, Point clicked)
 {
 	const Size size = Footprint(item);
-	for (int row = 0; row <= CubeRows - size.height; row++) {
-		for (int column = 0; column <= CubeColumns - size.width; column++) {
-			const Point at { column, row };
-			if (FitsAt(item, at))
-				return at;
+	const int maxX = CubeColumns - size.width;
+	const int maxY = CubeRows - size.height;
+	const auto clamp = [](int value, int max) { return value < 0 ? 0 : (value > max ? max : value); };
+
+	const Point anchor { clamp(clicked.x, maxX), clamp(clicked.y, maxY) };
+	if (FitsAt(item, anchor))
+		return anchor;
+
+	// Search outwards from the anchor so the nearest free spot wins.
+	const int limit = std::max(CubeColumns, CubeRows);
+	for (int radius = 1; radius <= limit; radius++) {
+		for (int dy = -radius; dy <= radius; dy++) {
+			for (int dx = -radius; dx <= radius; dx++) {
+				if (std::max(std::abs(dx), std::abs(dy)) != radius)
+					continue;
+				const Point probe { clamp(anchor.x + dx, maxX), clamp(anchor.y + dy, maxY) };
+				if (FitsAt(item, probe))
+					return probe;
+			}
 		}
 	}
 	return std::nullopt;
@@ -213,7 +238,7 @@ void PutInCubeAt(Point cell)
 	if (FitsAt(player.HoldItem, cell))
 		at = cell;
 	else
-		at = FindFreeSpace(player.HoldItem);
+		at = PlacementFor(player.HoldItem, cell);
 	if (!at) {
 		InitDiabloMsg(_("There is no room in the slots."));
 		return;
@@ -398,6 +423,20 @@ bool Ed3eCubeSelfCheck()
 
 	CubeItems.clear();
 
+	// A 2 x 3 suit of armour dropped on the right column or the bottom row keeps the clicked cell
+	// under it (shifted one cell left/up), and the top left corner only when that is what was
+	// clicked - never as a fallback.
+	Item armour;
+	InitializeItem(armour, IDI_ARMOFVAL);
+	const Size armourSize = Footprint(armour);
+	const std::optional<Point> bottomClick = PlacementFor(armour, { 2, 3 });
+	const std::optional<Point> rightClick = PlacementFor(armour, { 2, 0 });
+	const std::optional<Point> topLeft = PlacementFor(armour, { 0, 0 });
+	const bool placementOk = armourSize.width == 2 && armourSize.height == 3
+	    && bottomClick.has_value() && bottomClick->x == 1 && bottomClick->y == 1
+	    && rightClick.has_value() && rightClick->x == 1 && rightClick->y == 0
+	    && topLeft.has_value() && topLeft->x == 0 && topLeft->y == 0;
+
 	// A 1 x 3 sword takes a whole column, and then nothing else fits in it.
 	Item sword;
 	InitializeItem(sword, IDI_WARRIOR);
@@ -406,13 +445,9 @@ bool Ed3eCubeSelfCheck()
 	sword.position = { 0, 0 };
 	CubeItems.push_back(sword);
 	const bool swordBlocks = !FitsAt(sword, { 0, 1 }) && !IsCellFree({ 0, 2 }) && IsCellFree({ 1, 0 });
-
-	// A 2 x 3 suit of armour only fits where two free columns remain.
-	Item armour;
-	InitializeItem(armour, IDI_ARMOFVAL);
-	const Size armourSize = Footprint(armour);
-	const bool armourFits = armourSize.width == 2 && armourSize.height == 3
-	    && !FitsAt(armour, { 0, 0 }) && FitsAt(armour, { 1, 0 });
+	// The occupied column must make the armour go next to it, not to a corner far away.
+	const std::optional<Point> blockedClick = PlacementFor(armour, { 0, 0 });
+	const bool blockedOk = blockedClick.has_value() && blockedClick->x == 1 && blockedClick->y == 0;
 
 	// Three identical gems make one of the next tier and leave nothing behind.
 	CubeItems.clear();
@@ -436,7 +471,7 @@ bool Ed3eCubeSelfCheck()
 	const bool rejected = !TryCraft();
 
 	CubeItems.clear();
-	return cellsOk && swordFits && swordBlocks && armourFits && resultOk && rejected;
+	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && resultOk && rejected;
 }
 
 } // namespace devilution
