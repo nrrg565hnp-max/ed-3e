@@ -4,6 +4,7 @@
  * Implementation of function for sending and receiving network messages.
  */
 #include "utils/log.hpp"
+#include "ed3e/sockets.hpp"
 #include "ed3e/build_flags.hpp"
 #include "msg.h"
 
@@ -1318,7 +1319,9 @@ bool IsPItemValid(const TCmdPItem &message, const Player &player)
 
 	if (idx != IDI_EAR) {
 		const uint16_t creationFlags = Swap16LE(message.item.wCI);
-		const uint32_t dwBuff = Swap16LE(message.item.dwBuff);
+		// ed-3e: dwBuff is 32 bit - the socket count and the inserted gems live in bits 5..21, so a
+		// 16 bit swap here truncated them.
+		const uint32_t dwBuff = Swap32LE(message.item.dwBuff);
 
 		if (idx != IDI_GOLD)
 			ValidateField(creationFlags, IsCreationFlagComboValid(creationFlags));
@@ -2745,6 +2748,10 @@ void RecreateItem(const Player &player, const TItem &messageItem, Item &item)
 	item._iDurability = ClampDurability(item, messageItem.bDur);
 	item._iMaxCharges = std::clamp<int>(messageItem.bMCh, 0, item._iMaxCharges);
 	item._iCharges = std::clamp<int>(messageItem.bCh, 0, item._iMaxCharges);
+	// ed-3e: RecreateItem rebuilt the item from its seed and dropped the socket state, which the
+	// sender encoded in dwBuff. Restore it here, like the single player paths do.
+	Ed3eLoadSockets(item, dwBuff);
+	Ed3eApplySocketBonuses(item);
 	if (gbIsHellfire) {
 		item._iPLToHit = ClampToHit(item, static_cast<uint8_t>(Swap16LE(messageItem.wToHit)));
 		item._iMaxDam = ClampMaxDam(item, static_cast<uint8_t>(Swap16LE(messageItem.wMaxDam)));

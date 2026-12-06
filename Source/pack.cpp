@@ -500,7 +500,8 @@ bool UnPackNetItem(const Player &player, const ItemNetPack &packedItem, Item &it
 	}
 
 	const uint16_t creationFlags = Swap16LE(packedItem.item.wCI);
-	const uint32_t dwBuff = Swap16LE(packedItem.item.dwBuff);
+	// ed-3e: 32 bit, the socket bits would be cut off by a 16 bit swap.
+	const uint32_t dwBuff = Swap32LE(packedItem.item.dwBuff);
 	if (idx != IDI_GOLD)
 		ValidateField(creationFlags, IsCreationFlagComboValid(creationFlags));
 	if ((creationFlags & CF_TOWN) != 0)

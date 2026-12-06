@@ -519,6 +519,12 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
 
 **结果**：碎裂/裂开 2%、普通/无暇 3%、完美 4% 吸血；碎裂 1%、裂开/普通 2%、无暇/完美 3% 吸魔 —— 与设计表逐档一致
 
+### 2026-12-06 下午（潜在风险三条，审计结案）
+
+- **`monstdat` 删行导致 `.DUN` 里的怪指向空数据**：本改版删掉了"黑死病"那一行，而 `monstdat` 是按 id 键控的 —— id 4 仍然映射到 `MT_YZOMBIE`，但它的数据是默认构造的（`availability Never`、`ai = MonsterAIID::Invalid`）。随机生成器会过滤 `Never` ✓，可 `.DUN` 预制件是**按 id 点名**的 ✓ → 该格会放出一只 AI 无效的怪 → 第一次 tick 就 `AiProc[-1]`。现在 `SetMapMonsters` 遇到"类型无数据（`ai == Invalid`）"直接跳过该格并写日志，不会再生成这种怪物
+- **`spelldat.tsv` 比枚举短 11 行**：表里 40 行（覆盖 `SpellID 0..40`），枚举到 51（`Immolation`、`Warp`、`Reflect`、`Berserk`、`RingOfFire`、`Search`、`RuneOf*` 全是地狱火法术）。表补齐到 52 条（新增 11 行占位：无法术书、无法杖、无消耗，与已有的 `Mana/Magi/Jester` 占位行同构），并给解析器加了 `assert(SpellsData.size() == SpellID::LAST + 1)`（`misdat` 一直有类似断言，`spelldat` 之前没有）
+- **多人 `dwBuff` 被按 16 位交换**：凹槽数与宝石编码在 `dwBuff` 的 bit 5..21 上，而 `IsPItemValid`（`msg.cpp`）与 `UnPackNetItem`（`pack.cpp`）用 `Swap16LE` 处理这个 **32 位**字段 → 槽位数据被截断。两处改为 `Swap32LE`；另外网络重建物品的接收端（`RecreateItem(const Player&, const TItem&, Item&)`）之前缺 `Ed3eLoadSockets` + `Ed3eApplySocketBonuses`，收到带宝石的物品会变成空槽 → 已补，与单人各路径一致
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

@@ -3926,6 +3926,14 @@ std::expected<void, std::string> SetMapMonsters(const uint16_t *dunData, Point s
 		for (WorldTileCoord i = 0; i < size.width; i++) {
 			auto monsterId = static_cast<uint8_t>(Swap16LE(monsterLayer[(j * size.width) + i]));
 			if (monsterId != 0) {
+				// ed-3e: the mod deletes rows from monstdat (the black death), which leaves the
+				// converted type with default-initialised data and MonsterAIID::Invalid. A .DUN
+				// prefab can still name that id, and a monster with an invalid AI would index
+				// AiProc[-1] on its first tick - skip it instead.
+				if (MonstersData[MonstConvTbl[monsterId - 1]].ai == MonsterAIID::Invalid) {
+					LogInfo(StrCat("ed3e: skipped map monster id ", static_cast<int>(monsterId), ", no data for its type"));
+					continue;
+				}
 				ASSIGN_OR_RETURN(const size_t typeIndex, AddMonsterType(MonstConvTbl[monsterId - 1], PLACE_SPECIAL));
 				PlaceMonster(ActiveMonsterCount++, typeIndex, startPosition + Displacement { i, j });
 			}

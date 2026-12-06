@@ -254,6 +254,9 @@ void LoadSpellData()
 		reader.readInt("staffMax", item.sStaffMax);
 	}
 	SpellsData.shrink_to_fit();
+	// ed-3e: the table used to end eleven rows before the enum did (the Hellfire spells), which no
+	// assert caught. GetSpellData() indexes the vector directly, so the count has to match.
+	assert(SpellsData.size() == static_cast<size_t>(SpellID::LAST) + 1);
 }
 
 } // namespace devilution

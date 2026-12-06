@@ -39,3 +39,14 @@ Mana	Mana	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
 Magi	Magi	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
 Jester	Jester	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
 LightningWall	Lightning Wall	CastLightning	2400	150	50	Lightning	11	9	80	DoomSerpents	2	30	16	32
+Immolation	Immolation	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+Warp	Warp	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+Reflect	Reflect	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+Berserk	Berserk	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+RingOfFire	Ring of Fire	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+Search	Search	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+RuneOfFire	Rune of Fire	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+RuneOfLight	Rune of Light	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+RuneOfNova	Rune of Nova	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+RuneOfImmolation	Rune of Immolation	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
+RuneOfStone	Rune of Stone	CastFire	0	0	0	Magic	-1	-1	0		0	0	0	0
