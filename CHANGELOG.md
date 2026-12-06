@@ -292,6 +292,14 @@
 - 新增工具函数 `IsItemOnLevel(_item_indexes)`（`items.hpp/cpp`），扫描 `ActiveItems` 判断某任务道具是否已经躺在本层地上 —— 上面几个"补发"判断都靠它避免刷屏
 - 检查结论里**没有改**的部分：书/大脑/药剂原本的"只给一次"逻辑都正确；喝药剂必须先给艾德莉亚看过（`Item::isUsable()` 要求 `QUEST_DONE`），无法跳步；药剂喝掉后无法重复获得
 
+### 2026-12-06 上午（拉齐达南不再复活）
+
+- **拉齐达南（Lachdanan，荣耀任务）**：他是这条链里唯一的"NPC 型"任务怪（说着话、交出金色药剂后掉出钢铁面纱，台词放完就按剧本死亡、任务置 `QUEST_DONE`）
+  - 问题：`PlaceQuestMonsters` 只用 `Quests[Q_VEIL].IsAvailable()` 决定是否把他加进本层怪物类型，而 `IsAvailable()` **不排除 `QUEST_DONE`**；本改版读档会重建地牢，于是任务做完之后每次去第 14 层他都会重新出现
+  - 现在两处生成（单人 `PLACE_SCATTER` 与多人 `PLACE_UNIQUE`）都加上 `_qactive != QUEST_DONE`，任务完成后不再生成
+  - 金色药剂本身早已限制为一次（`_qactive == QUEST_ACTIVE && _qvar1 == 0`），所以他也不会变成"可重复领奖"的来源；修完之后第 14 层与他相关的 NPC 与物品同时消失，逻辑一致
+- **不修改**：扎尔（Zhar the Mad）与鲜血战神（Warlord of Blood）—— 这两个是玩家要打的目标，完成后照常刷新没有问题；斯诺特斯皮尔已在上一轮修过
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

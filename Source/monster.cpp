@@ -578,7 +578,10 @@ std::expected<void, std::string> PlaceQuestMonsters()
 			RETURN_IF_ERROR(SetMapMonsters(dunData.get(), SetPiece.position.megaToWorld()));
 			RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::WarlordOfBlood, PLACE_SCATTER));
 		}
-		if (Quests[Q_VEIL].IsAvailable()) {
+		// ed-3e: Lachdanan is the only quest monster that is not meant to be fought - he is talked
+		// to and then dies on script. Once the quest is done he must not be rebuilt with the level
+		// (the level is regenerated on every load, so IsAvailable alone kept bringing him back).
+		if (Quests[Q_VEIL].IsAvailable() && Quests[Q_VEIL]._qactive != QUEST_DONE) {
 			RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::Lachdan, PLACE_SCATTER));
 		}
 		if (Quests[Q_ZHAR].IsAvailable() && zharlib == -1) {
@@ -3593,7 +3596,7 @@ std::expected<void, std::string> GetLevelMTypes()
 			RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::Zhar, PLACE_UNIQUE));
 		if (Quests[Q_LTBANNER].IsAvailable())
 			RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::SnotSpill, PLACE_UNIQUE));
-		if (Quests[Q_VEIL].IsAvailable())
+		if (Quests[Q_VEIL].IsAvailable() && Quests[Q_VEIL]._qactive != QUEST_DONE)
 			RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::Lachdan, PLACE_UNIQUE));
 		if (Quests[Q_WARLORD].IsAvailable())
 			RETURN_IF_ERROR(AddMonsterType(UniqueMonsterType::WarlordOfBlood, PLACE_UNIQUE));
