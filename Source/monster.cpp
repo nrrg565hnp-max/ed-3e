@@ -1640,9 +1640,13 @@ void MonsterDeath(Monster &monster)
 		// ed-3e: a revived monster is gone for good when it dies - no corpse, so it can not be
 		// raised a second time.
 		if (monster.isPlayerMinion()) {
-			if (Ed3eGetRevivedMonster() == &monster)
+			// ed-3e: compare identities, not the getter results - the getters hide a summon once it
+			// has no life left, which is already the case here, so these two calls never fired and
+			// the tracked index kept pointing at the freed slot (a recycled slot was then steered,
+			// teleported and eventually killed as if it were the companion).
+			if (Ed3eIsTrackedRevived(monster))
 				Ed3eOnReviveDied();
-			if (Ed3eGetElemental() == &monster)
+			if (Ed3eIsTrackedElemental(monster))
 				Ed3eOnElementalDied();
 		} else {
 			if (monster.isUnique())

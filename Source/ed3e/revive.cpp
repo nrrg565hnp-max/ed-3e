@@ -84,6 +84,11 @@ void Ed3eClearReviveState()
 	RevivedLevel = -1;
 }
 
+bool Ed3eIsTrackedRevived(const Monster &monster)
+{
+	return RevivedMonsterIndex >= 0 && monster.getId() == static_cast<uint16_t>(RevivedMonsterIndex);
+}
+
 Monster *Ed3eGetRevivedMonster()
 {
 	if (RevivedMonsterIndex < 0 || RevivedMonsterIndex >= MaxMonsters)

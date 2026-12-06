@@ -150,6 +150,31 @@ bool CheckBlock(Point from, Point to)
 	return false;
 }
 
+/**
+ * @brief ed-3e: nearest monster that the player's own minions are excluded from.
+ *
+ * Bone Spirit used to lock onto the caster's elemental, blood knight or revived monster: the spirit
+ * passed through it (player missiles never hurt minions) and expired without hitting an enemy.
+ */
+Monster *FindClosestEnemyForSpirit(Point source, int rad)
+{
+	std::optional<Point> monsterPosition = FindClosestValidPosition(
+	    [&source](Point target) {
+		    if (!InDungeonBounds(target) || dMonster[target.x][target.y] <= 0 || CheckBlock(source, target))
+			    return false;
+		    const Monster &candidate = Monsters[dMonster[target.x][target.y] - 1];
+		    return !candidate.isPlayerMinion();
+	    },
+	    source, 1, rad);
+
+	if (monsterPosition) {
+		const int mid = dMonster[monsterPosition->x][monsterPosition->y];
+		return &Monsters[mid - 1];
+	}
+
+	return nullptr;
+}
+
 Monster *FindClosest(Point source, int rad)
 {
 	std::optional<Point> monsterPosition = FindClosestValidPosition(
@@ -4393,7 +4418,7 @@ void ProcessBoneSpirit(Missile &missile)
 		// ed-3e: chases the nearest monster within nineteen tiles and remembers it in var6, so a
 		// spirit whose target dies can pick a new one instead of flying off into the dark.
 		const auto lockOnNearest = [&missile](Point from) {
-			Monster *monster = FindClosest(from, 19);
+			Monster *monster = FindClosestEnemyForSpirit(from, 19);
 			if (monster == nullptr) {
 				missile.var6 = 0;
 				const Direction sd = missile._misource >= 0 ? Players[missile._misource]._pdir : Direction::South;

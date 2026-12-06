@@ -36,6 +36,8 @@ bool Ed3eHasRevivedMonster();
 
 /** @brief The revived monster, or nullptr. */
 Monster *Ed3eGetRevivedMonster();
+/** @brief ed-3e: like Ed3eIsTrackedElemental, for the revived monster. */
+bool Ed3eIsTrackedRevived(const Monster &monster);
 
 /**
  * @brief Called when a new level is initialised: the revive does not leave its level.

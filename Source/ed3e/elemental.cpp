@@ -284,6 +284,11 @@ bool FindSummonTile(Point anchor, Point &result)
 
 } // namespace
 
+bool Ed3eIsTrackedElemental(const Monster &monster)
+{
+	return ElementalIndex >= 0 && monster.getId() == static_cast<uint16_t>(ElementalIndex);
+}
+
 Monster *Ed3eGetElemental()
 {
 	if (ElementalIndex < 0 || ElementalIndex >= MaxMonsters)

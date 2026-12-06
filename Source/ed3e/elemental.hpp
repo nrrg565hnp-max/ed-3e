@@ -46,6 +46,14 @@ void Ed3eDrawElementalPortrait(const Surface &out);
 
 /** @brief The living elemental of the local player, or nullptr. */
 Monster *Ed3eGetElemental();
+/**
+ * @brief ed-3e: true when this monster is the companion slot's summon, even if it is dying.
+ *
+ * Ed3eGetElemental() hides a summon as soon as it has no life left, so comparing its result to a
+ * monster that is in its death animation never matched and the death handler never cleared the
+ * tracked index.
+ */
+bool Ed3eIsTrackedElemental(const Monster &monster);
 
 /** @brief True while the local player has a living elemental. */
 bool Ed3eHasElemental();

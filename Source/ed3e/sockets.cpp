@@ -277,6 +277,12 @@ uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
 
 int Ed3eSocketUndeadDamagePercent(const Item &item)
 {
+	// ed-3e: this is the weapon column of the gem table. A diamond in a helm, an armour or a shield
+	// gives dexterity or magic resistance there, so it must not add undead damage as well - with
+	// three of them socketed that was up to +300% that no tooltip ever mentioned.
+	if (!IsWeaponType(item._itype))
+		return 0;
+
 	int percent = 0;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int gemIndex = Ed3eSocketGem(item, socket);

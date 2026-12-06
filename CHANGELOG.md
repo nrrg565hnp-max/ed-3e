@@ -473,6 +473,15 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
 - **快速读档（F3）把槽位状态搬到新物品上**：`LoadItemData()` 逐字段解码到**已存在**的 `Item` 上，而凹槽数/宝石不在记录里（编码在 `dwBuff`）→ 读档后旧物品的槽位与宝石残留到新物品上。现在解码结束时用记录里的 `dwBuff` 重建槽位状态（`Ed3eLoadSockets`），与佣兵/仓库/网络路径一致
 - **仓库格子索引不校验**：`RemoveStashItem()` 用存档里的格子值直接索引 `stashList` 做尾部交换，引用不存在时会越界写；`UseStashItem()` 同样直接取 `&stashList[c]`。两处都加了 `size()` 校验（损坏引用按"没有这件物品"处理，不崩溃）
 
+### 2026-12-06 下午（召唤物/战斗数值收尾：20-22）
+
+- **同伴死亡不清除追踪索引**：死亡处理里用 `Ed3eGetElemental() == &monster` 判断，而这两个 getter 在"已无血"时返回 `nullptr` —— 而怪物死亡一开始就把 `hitPoints` 清零 ✗ 于是 `Ed3eOnElementalDied()` / `Ed3eOnReviveDied()` **从来没被调用过**，索引一直指向已释放的槽位；槽位被别的怪复用时，那个怪会被当成同伴去**跟随、瞬移、甚至被"退役"杀死** ✓
+  - 新增 `Ed3eIsTrackedElemental()` / `Ed3eIsTrackedRevived()`：**按 monster id 比较**，不看血量 ✓ 死亡处理改用它
+- **钻石放在头盔/甲/盾上也加"对亡灵伤害"**：`Ed3eSocketUndeadDamagePercent()` 只按宝石种类判断，不看槽位 ✗ 三件装备各塞一颗完美钻石 = **+300% 对亡灵伤害**，而提示里只写敏捷/魔法抗性 ✗
+  - 现在只对**武器**生效（`IsWeaponType(item._itype)`），与宝石表的"武器列"一致
+- **骨灵会锁定自己的召唤物**：`lockOnNearest` 用 `FindClosest(from, 19)`，而它不排除玩家随从 ✗ 于是骨灵追着岩浆魔/血骑士/复活怪飞过去 —— 玩家弹道不伤随从 → **穿过去、白费一发**
+  - 新增 `FindClosestEnemyForSpirit()`：同样的搜索但跳过 `isPlayerMinion()`，骨灵只用它
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩
