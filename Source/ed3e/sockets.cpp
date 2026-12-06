@@ -160,7 +160,7 @@ int Ed3eSocketCount(const Item &item)
 
 bool Ed3eHasGems(const Item &item)
 {
-	for (int i = 0; i < item._iSockets; i++) {
+	for (int i = 0; i < Ed3eSocketCount(item); i++) {
 		if (item._iSockGems[i] != 0)
 			return true;
 	}
@@ -170,7 +170,7 @@ bool Ed3eHasGems(const Item &item)
 int Ed3eFreeSocketCount(const Item &item)
 {
 	int free = 0;
-	for (int i = 0; i < item._iSockets; i++) {
+	for (int i = 0; i < Ed3eSocketCount(item); i++) {
 		if (item._iSockGems[i] == 0)
 			free++;
 	}
@@ -179,7 +179,7 @@ int Ed3eFreeSocketCount(const Item &item)
 
 int Ed3eSocketGem(const Item &item, int socket)
 {
-	if (socket < 0 || socket >= item._iSockets)
+	if (socket < 0 || socket >= Ed3eSocketCount(item))
 		return -1;
 	const int gem = item._iSockGems[socket];
 	return gem > 0 ? gem - 1 : -1;
@@ -269,7 +269,7 @@ uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
 int Ed3eSocketUndeadDamagePercent(const Item &item)
 {
 	int percent = 0;
-	for (int socket = 0; socket < item._iSockets; socket++) {
+	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0)
 			continue;
@@ -282,14 +282,14 @@ int Ed3eSocketUndeadDamagePercent(const Item &item)
 
 void Ed3eApplySocketBonuses(Item &item)
 {
-	if (item._iSockets == 0)
+	if (Ed3eSocketCount(item) == 0)
 		return;
 
 	const bool weapon = IsWeaponType(item._itype);
 	const bool armour = IsArmourType(item._itype);
 	const bool shield = item._itype == ItemType::Shield;
 
-	for (int socket = 0; socket < item._iSockets; socket++) {
+	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0)
 			continue;
@@ -343,11 +343,11 @@ void Ed3eApplySocketBonuses(Item &item)
 
 void Ed3eUpdateSocketName(Item &item)
 {
-	if (item._iSockets == 0)
+	if (Ed3eSocketCount(item) == 0)
 		return;
 
 	bool hasGem = false;
-	for (int i = 0; i < item._iSockets; i++)
+	for (int i = 0; i < Ed3eSocketCount(item); i++)
 		hasGem = hasGem || item._iSockGems[i] != 0;
 	if (!hasGem)
 		return;
@@ -362,14 +362,14 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 		return false;
 	if (target.isEmpty() || target.IDidx == IDI_GOLD)
 		return false;
-	if (target._iMagical != ITEM_QUALITY_NORMAL || target._iSockets == 0)
+	if (target._iMagical != ITEM_QUALITY_NORMAL || Ed3eSocketCount(target) == 0)
 		return false;
 	// ed-3e: only gear can hold a gem, never another gem.
 	if (!Ed3eIsSocketable(target))
 		return false;
 
 	int freeSocket = -1;
-	for (int i = 0; i < target._iSockets; i++) {
+	for (int i = 0; i < Ed3eSocketCount(target); i++) {
 		if (target._iSockGems[i] == 0) {
 			freeSocket = i;
 			break;
@@ -396,7 +396,7 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 
 void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const Item &item)
 {
-	if (item._iSockets == 0)
+	if (Ed3eSocketCount(item) == 0)
 		return;
 
 	// Inventory sprites are drawn with `position` as their bottom left corner, so the drawn area
@@ -407,11 +407,12 @@ void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const
 
 	constexpr int DotSize = 8;
 	constexpr int Spacing = 10;
-	const int totalHeight = item._iSockets * Spacing - (Spacing - DotSize);
+	const int socketCount = Ed3eSocketCount(item);
+	const int totalHeight = socketCount * Spacing - (Spacing - DotSize);
 	int y = centreY - totalHeight / 2;
 	const int x = centreX - DotSize / 2;
 
-	for (int i = 0; i < item._iSockets; i++, y += Spacing) {
+	for (int i = 0; i < socketCount; i++, y += Spacing) {
 		const uint8_t color = item._iSockGems[i] == 0 ? 0 : PAL16_GRAY + 10;
 		for (int dy = 0; dy < DotSize; dy++) {
 			for (int dx = 0; dx < DotSize; dx++)
@@ -422,7 +423,7 @@ void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const
 
 std::string Ed3eItemNameWithSockets(const Item &item)
 {
-	if (item._iSockets == 0 || !Ed3eIsSocketable(item))
+	if (Ed3eSocketCount(item) == 0)
 		return std::string { item.getName().str() };
 	return StrCat(item.getName().str(), _(" (Sockets)"));
 }
@@ -430,14 +431,14 @@ std::string Ed3eItemNameWithSockets(const Item &item)
 std::string Ed3eSocketBonusLines(const Item &item)
 {
 	std::string text;
-	if (item._iSockets == 0 || !Ed3eIsSocketable(item))
+	if (Ed3eSocketCount(item) == 0)
 		return text;
 
 	const bool weapon = IsWeaponType(item._itype);
 	const bool armour = IsArmourType(item._itype);
 	const bool shield = item._itype == ItemType::Shield;
 
-	for (int socket = 0; socket < item._iSockets; socket++) {
+	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int gemIndex = Ed3eSocketGem(item, socket);
 		if (gemIndex < 0)
 			continue;
