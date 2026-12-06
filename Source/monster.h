@@ -58,6 +58,12 @@ enum monster_flag : uint16_t {
 	MFLAG_NOLIFESTEAL     = 1 << 12,
 	/** ed-3e: the enemy is the hired mercenary, which has no player slot. */
 	MFLAG_TARGETS_MERCENARY = 1 << 13,
+	/**
+	 * ed-3e: this instance was raised by the companion system (elemental, blood knight or revive)
+	 * rather than spawned by the level. Monster::flags is a uint32_t stored as such, so the spare
+	 * bit above the vanilla flags survives saves.
+	 */
+	MFLAG_ED3E_SUMMON = 1 << 14,
 	// clang-format on
 };
 

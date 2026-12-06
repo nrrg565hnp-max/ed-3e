@@ -477,10 +477,25 @@ void ResyncQuests()
 			}
 		}
 	}
-	if (currlevel == Quests[Q_VEIL]._qlevel + 1 && Quests[Q_VEIL]._qactive == QUEST_ACTIVE && Quests[Q_VEIL]._qvar1 == 0 && !gbIsMultiplayer) {
-		Quests[Q_VEIL]._qvar1 = 1;
-		SpawnQuestItem(IDI_GLDNELIX, { 0, 0 }, 5, SelectionRegion::Bottom, true);
-		NetSendCmdQuest(true, Quests[Q_VEIL]);
+	// ed-3e: the level of the quest's item, so Quest::IsAvailable() (currlevel == _qlevel) is false
+	// here on purpose. The state transition and the hand-out used to be one step, which made a lost
+	// elixir unrecoverable - the quest item cannot be handed out again once _qvar1 is 1.
+	if (currlevel == Quests[Q_VEIL]._qlevel + 1 && Quests[Q_VEIL]._qactive == QUEST_ACTIVE
+	    && Quests[Q_VEIL]._qvar2 != QS_VEIL_ITEM_SPAWNED && !gbIsMultiplayer) {
+		if (Quests[Q_VEIL]._qvar1 == 0) {
+			Quests[Q_VEIL]._qvar1 = 1;
+			NetSendCmdQuest(true, Quests[Q_VEIL]);
+		}
+		// Hand the elixir out again when it is gone from the level and from everything the player
+		// owns; IsItemOnLevel keeps this idempotent, ResyncQuests runs twice on a level restore.
+		if (!PlayerOwnsItemEverywhere(*MyPlayer, IDI_GLDNELIX) && !IsItemOnLevel(IDI_GLDNELIX))
+			SpawnQuestItem(IDI_GLDNELIX, { 0, 0 }, 5, SelectionRegion::Bottom, true);
+	}
+	// ed-3e: the blood stone is handed out again when it is gone from the level and from the
+	// inventory - dropping the only stone used to block Arkaine's Valor for good.
+	if (Quests[Q_BLOOD].IsAvailable() && Quests[Q_BLOOD]._qactive == QUEST_ACTIVE && Quests[Q_BLOOD]._qvar1 == 1
+	    && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_BLDSTONE) && !IsItemOnLevel(IDI_BLDSTONE)) {
+		SpawnQuestItem(IDI_BLDSTONE, SetPiece.position.megaToWorld() + Displacement { 9, 17 }, 0, SelectionRegion::Bottom, true);
 	}
 	if (setlevel && setlvlnum == SL_VILEBETRAYER) {
 		if (Quests[Q_BETRAYER]._qvar1 >= 4)

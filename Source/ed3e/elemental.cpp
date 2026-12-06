@@ -368,12 +368,16 @@ bool SummonCompanion(SummonKind kind, const Player &caster, Point target)
 
 	// The golem flag turns it into a player minion: monsters attack it, the player and the
 	// mercenary leave it alone, and it picks monsters as its own enemies.
-	monster->flags |= MFLAG_GOLEM;
+	monster->flags |= MFLAG_GOLEM | MFLAG_ED3E_SUMMON;
 	// The magma demon sprite set is complete (stand, walk, attack, hit, death), so the animation
 	// AddMonster installed stays valid; it starts out in the stand animation.
-	// Its fireball is cast as the elemental spell level the summoner has: the monster path reads
-	// min/max damage as fixed point, so the intended hit is scaled by 64 here.
+	// Its fireball is cast as the elemental spell level the summoner has. Monster missile damage
+	// is read as plain hit points (ProcessFireball passes it unshifted), so the fields below hold
+	// the hit itself, not a fixed point value.
 	LogInfo("ed3e: elemental ready");
+	// ed-3e: MonsterAttackMonster() credits a minion's melee kills to Players[attacker.goalVar3]
+	// and InitMonster() leaves that at 0, which is only the owner by coincidence in single player.
+	monster->goalVar3 = static_cast<int8_t>(caster.getId());
 	SummonKind previousKind = SummonedKind;
 	SummonedKind = kind;
 	if (kind == SummonKind::BloodKnight) {
@@ -388,8 +392,14 @@ bool SummonCompanion(SummonKind kind, const Player &caster, Point target)
 			knightHitPoints = 500;
 		monster->maxHitPoints = Fixed26_6::fromInt(knightHitPoints);
 		monster->hitPoints = monster->maxHitPoints;
-		monster->minDamage = 64;
-		monster->maxDamage = 64;
+		// ed-3e: Monster::toHit() returns golemToHit for every player minion and only InitGolem()
+		// ever filled it in, so the knight rolled against 0 and every blow was dropped by
+		// MonsterAttackMonster(). The golem spell is what pays for this companion.
+		monster->golemToHit = static_cast<uint16_t>(5 * (caster.GetSpellLevel(SpellID::Golem) + 8) + 2 * caster.getCharacterLevel());
+		// ed-3e: these fields hold hit points, not fixed point - MonsterAttackMonster() does
+		// RandomIntBetween(mind, maxd) << 6 - so 64 meant sixty four points per blow.
+		monster->minDamage = 1;
+		monster->maxDamage = 1;
 		LogInfo("ed3e: blood knight summoned with {} hit points (difficulty {})",
 		    knightHitPoints, static_cast<int>(sgGameInitInfo.nDifficulty));
 	} else {
@@ -404,8 +414,14 @@ bool SummonCompanion(SummonKind kind, const Player &caster, Point target)
 		const int spellLevel = std::max(1, caster.GetSpellLevel(SpellID::Elemental));
 		const int fireballBase = (2 * caster.getCharacterLevel()) + 22;
 		const int fireballDamage = std::max(1, ScaleSpellPower(fireballBase, spellLevel));
-		monster->minDamage = fireballDamage * 64;
-		monster->maxDamage = fireballDamage * 64;
+		// ed-3e: same invariant as the blood knight - a player minion must never roll against the
+		// golemToHit zero the engine leaves behind.
+		monster->golemToHit = static_cast<uint16_t>(5 * (spellLevel + 8) + 2 * caster.getCharacterLevel());
+		// ed-3e: the fields are uint8_t and the fireball reads them as hit points, so the value is
+		// stored as is and only capped to what the field can hold (the *64 version wrapped modulo
+		// 256: 42 * 64 became 128, 52 * 64 became 0).
+		monster->minDamage = static_cast<uint8_t>(std::min(fireballDamage, 255));
+		monster->maxDamage = static_cast<uint8_t>(std::min(fireballDamage, 255));
 	}
 	(void)previousKind;
 	ElementalIndex = static_cast<int>(monster->getId());
@@ -444,16 +460,18 @@ void Ed3eOnElementalDied()
 
 void Ed3eCheckElementalLevel()
 {
-	// Anything of our type that is not the tracked companion is a leftover: a level change can
-	// revive the reserved monster slots, and such an orphan keeps its own AI and shoots from an
-	// empty tile. Retire it here, unconditionally.
+	// A level change can revive the reserved monster slots, and such an orphan keeps its own AI
+	// and shoots from an empty tile. Only an instance this module raised may be reaped: MT_RBLACK
+	// and MT_INCIN are ordinary monster types as well (blood knights spawn on levels 13, 14 and
+	// 16), so keying on the type alone killed the level's own monsters on the first game tick and
+	// paid out their experience and loot.
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
 		Monster &orphan = Monsters[ActiveMonsters[i]];
 		if (orphan.isInvalid || orphan.hitPoints <= 0)
 			continue;
-		if (!IsSummonType(orphan.type().type))
+		if (!IsSummonType(orphan.type().type) || (orphan.flags & MFLAG_ED3E_SUMMON) == 0)
 			continue;
-		if (Ed3eGetElemental() == &orphan)
+		if (Ed3eGetElemental() == &orphan || Ed3eGetRevivedMonster() == &orphan)
 			continue;
 		LogInfo("ed3e: reaping orphaned elemental at {}:{}", orphan.position.tile.x, orphan.position.tile.y);
 		orphan.ai = MonsterAIID::Golem;

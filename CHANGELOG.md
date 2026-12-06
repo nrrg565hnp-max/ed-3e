@@ -423,6 +423,21 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
 - **迪亚波罗宝石掉落滚两次**：`MonsterDeath()` 已经先调 `SpawnLoot()`（其中含宝石判定），`DiabloDeath()` 里又调了一次 —— 删掉后者（原注释"迪亚波罗不走 SpawnLoot"是错的）
 - **多人宝石掉落用错难度**：`Ed3eTryDropGem()` 用本机的 `Ed3eActiveDifficulty` 掷骰，主客难度不同就会生成不同宝石（甚至一方有、一方没有）。联机时改用 `sgGameInitInfo.nDifficulty`（由主机同步），单人仍用本机难度
 
+### 2026-12-06 下午（任务卡死 + 召唤物四连修）
+
+**任务卡死（丢道具后永久卡关）**
+
+- **金色药剂**（`quests.cpp` ResyncQuests）：原来"状态推进"与"发物品"是同一步 —— `_qvar1` 一旦变成 1 就再也不发，药剂丢了荣耀任务就永远做不完。现在拆开：状态照旧只推进一次，发物品改成"当前不存在就补发"（`PlayerOwnsItemEverywhere` + `IsItemOnLevel` 保证不重复、幂等——`ResyncQuests` 在一次进层的存储层恢复路径上会跑两遍）。另加 `_qvar2 != QS_VEIL_ITEM_SPAWNED`（药剂已经交给拉齐达南之后不再补发，避免刷第二件钢铁面纱）
+- **鲜血石**（`quests.cpp` ResyncQuests 新增一段）：血书只在 `_qvar1 == 0` 时发一块石头，丢了就再也拿不到 → 阿凯尼的荣耀永久拿不到。现在在 `Q_BLOOD` 的层上、任务进行中且"石头不在身上也不在地上"时补发一块
+
+**召唤物（四个确认缺陷）**
+
+- **召唤物命中率恒为 0**：`Monster::toHit()` 对所有玩家随从返回 `golemToHit`，而只有原版傀儡的 `InitGolem()` 会写它；本改版的三种召唤物走 `AddMonster/InitMonster` → 恒为 0 → `MonsterAttackMonster()` 的 `if (hit >= hper)` 每次都直接返回，**血骑士与复活怪永远打不中**。现在召唤时按各自的法术等级写入：岩浆魔用 `Elemental` 等级、血骑士用 `Golem` 等级（召唤它就是魔像法术）、复活怪用 `Resurrect` 等级，公式与原版傀儡一致 `5 × (等级 + 8) + 2 × 角色等级`
+- **击杀归属**：`MonsterAttackMonster()` 用 `Players[attacker.goalVar3]` 记录随从的击杀，`InitMonster` 把它留成 0（单人恰好是 0 号玩家）。召唤时写入召唤者 id；同时给那处索引加了 `playerId < Players.size()` 守卫 —— `MegaAi`/`ScavengerAi` 会把这个字段当他用（4 / 10），而单人下 `Players` 只有一个元素，命中问题修好后这条路径就真的会被走到了
+- **血骑士伤害写成 64**：`minDamage/maxDamage` 是**整点数**（`RandomIntBetween(mind, maxd) << 6` 才是定点展开），所以 64 = 每下 64 点。改回设计的一击 **1 点**（纯坦克）
+- **岩浆魔火球伤害被截断**：同样两个 `uint8_t` 字段里写 `fireballDamage * 64`，按 256 取模 —— `42 × 64 = 2688 → 128`（虚高）、`52 × 64 = 3328 → 0`（完全无伤）。改为直接写伤害值（上限 255），并把那段"怪物伤害是定点"的错误注释改正
+- **孤儿回收器误杀天然血骑士**：回收逻辑原来按**怪物类型**判断"是不是我们召唤的"，而 `MT_RBLACK` 本身就是 13/14/16 层的普通怪 → 进这些层第一帧全灭、还照常给经验与掉落（白拿）。新增怪物标志位 `MFLAG_ED3E_SUMMON`（bit 14，`Monster::flags` 是 `uint32_t` 且随存档保存，不冲突），只有带这个标记的实例才会被回收；同时把"被追踪的复活怪"也加入豁免（原来只豁免岩浆魔）
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

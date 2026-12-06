@@ -218,9 +218,16 @@ bool Ed3eReviveCorpseAt(Point tile)
 	if (monster == nullptr)
 		return false;
 
+	// ed-3e: Monster::toHit() reads golemToHit for every player minion and only the vanilla golem
+	// ever set it, so a revived monster rolled against zero and could never hit. The raise is paid
+	// for by the Resurrect spell, so that spell level scales the to hit like the golem's.
+	monster->golemToHit = static_cast<uint16_t>(5 * (MyPlayer->GetSpellLevel(SpellID::Resurrect) + 8) + 2 * MyPlayer->getCharacterLevel());
+	// ed-3e: MonsterAttackMonster() credits a minion's melee kills to Players[goalVar3].
+	monster->goalVar3 = static_cast<int8_t>(MyPlayer->getId());
+
 	// The golem flag is what turns a monster into a player minion: it fights other monsters,
 	// cannot be targeted by the player or the mercenary, and drops no loot.
-	monster->flags |= MFLAG_GOLEM;
+	monster->flags |= MFLAG_GOLEM | MFLAG_ED3E_SUMMON;
 	RevivedMonsterIndex = static_cast<int>(monster->getId());
 	RevivedType = monsterType;
 	ReviveOwed = true;

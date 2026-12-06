@@ -1186,8 +1186,11 @@ void MonsterAttackMonster(Monster &attacker, Monster &target, int hper, int mind
 
 	if (attacker.isPlayerMinion()) {
 		const auto playerId = static_cast<size_t>(attacker.goalVar3);
-		const Player &player = Players[playerId];
-		target.tag(player);
+		// ed-3e: goalVar3 is not always an owner id - MegaAi and ScavengerAi keep their own state
+		// there (4 and 10) and Players has a single entry in single player - so this indexing had
+		// to be guarded. It was unreachable while every minion blow missed.
+		if (playerId < Players.size())
+			target.tag(Players[playerId]);
 	}
 
 	if (target.hasNoLife()) {
