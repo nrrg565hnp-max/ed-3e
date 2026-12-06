@@ -9,6 +9,8 @@
  */
 #include "ed3e/test_build.hpp"
 
+#include <cstring>
+
 #ifdef USE_SDL3
 #include <SDL3/SDL_keycode.h>
 #else
@@ -228,6 +230,54 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 	}
 }
 
+namespace {
+
+/**
+ * @brief A plain item of the given type, used to test every rune word against every allowed type.
+ */
+_item_indexes TestItemForType(ItemType type)
+{
+	switch (type) {
+	case ItemType::Sword:
+		return IDI_WARRIOR;
+	case ItemType::Axe:
+		return IDI_CLEAVER;
+	case ItemType::Mace:
+		return IDI_WARRCLUB;
+	case ItemType::Bow:
+		return IDI_ROGUE;
+	case ItemType::Staff:
+		return IDI_SORCERER;
+	case ItemType::Shield:
+		return IDI_WARRSHLD;
+	case ItemType::Helm:
+		return IDI_SKCROWN;
+	case ItemType::MediumArmor:
+		return IDI_ARMOFVAL;
+	default:
+		return IDI_NONE;
+	}
+}
+
+/** @brief Compares every stat field a socket bonus can change (the applied marker is ignored). */
+bool SameSocketBonusFields(const Item &left, const Item &right)
+{
+	const auto flags = [](const Item &item) {
+		return static_cast<uint32_t>(item._iFlags) & ~static_cast<uint32_t>(ItemSpecialEffect::SocketBonusApplied);
+	};
+	return left._iPLLight == right._iPLLight && left._iPLToHit == right._iPLToHit
+	    && left._iAC == right._iAC && left._iPLGetHit == right._iPLGetHit && left._iPLDam == right._iPLDam
+	    && left._iPLStr == right._iPLStr && left._iPLDex == right._iPLDex && left._iPLMag == right._iPLMag
+	    && left._iPLVit == right._iPLVit && left._iPLFR == right._iPLFR && left._iPLLR == right._iPLLR
+	    && left._iPLMR == right._iPLMR && left._iPLHP.whole() == right._iPLHP.whole()
+	    && left._iPLMana.whole() == right._iPLMana.whole() && left._iSplLvlAdd == right._iSplLvlAdd
+	    && left._iMaxDur == right._iMaxDur && left._iDurability == right._iDurability
+	    && left._iCharges == right._iCharges && left._iMaxCharges == right._iMaxCharges
+	    && left._iLMinDam == right._iLMinDam && left._iLMaxDam == right._iLMaxDam && flags(left) == flags(right);
+}
+
+} // namespace
+
 /**
  * @brief F12: self check of the fixes made before 1.0.
  *
@@ -422,6 +472,99 @@ void RunSelfCheck()
 	    mace._iPLToHit, ")"));
 	if (!maceSocketable)
 		failures++;
+
+	// 14. Every rune word of the design table: the allowed item types form it, the finished item
+	// carries exactly the word's numbers (the base runes are replaced), the name is the word's, and
+	// a wrong type / order / socket count never forms it.
+	int wordFailures = 0;
+	for (int word = 1; word <= Ed3eRuneWordCount(); word++) {
+		const int sockets = Ed3eRuneWordSocketCount(word);
+		const uint16_t mask = Ed3eRuneWordTypeMask(word);
+		const RuneBonus bonus = Ed3eRuneWordBonus(word);
+		bool ok = true;
+		int testedTypes = 0;
+		_item_indexes firstBase = IDI_NONE;
+
+		for (int type = 0; type < 16; type++) {
+			if ((mask & (1U << type)) == 0)
+				continue;
+			const _item_indexes base = TestItemForType(static_cast<ItemType>(type));
+			if (base == IDI_NONE)
+				continue;
+			if (firstBase == IDI_NONE)
+				firstBase = base;
+			testedTypes++;
+
+			Item wordItem;
+			InitializeItem(wordItem, base);
+			wordItem._iSockets = static_cast<uint8_t>(sockets);
+			Item control; // the same item with only the word's bonus applied
+			InitializeItem(control, base);
+			control._iSockets = static_cast<uint8_t>(sockets);
+			Ed3eApplyRuneWordBonus(control, word);
+
+			for (int slot = 0; slot < sockets; slot++)
+				Ed3eSetSocketRune(wordItem, slot, Ed3eRuneWordRuneAt(word, slot));
+
+			if (Ed3eRuneWordIndex(wordItem) != word)
+				ok = false;
+			if (std::strcmp(wordItem._iIName, Ed3eRuneWordName(word)) != 0)
+				ok = false;
+			if (!SameSocketBonusFields(wordItem, control))
+				ok = false;
+			if (Ed3eSocketLifeStealPercent(wordItem) != bonus.stealLifePercent
+			    || Ed3eSocketManaStealPercent(wordItem) != bonus.stealManaPercent
+			    || Ed3eSocketUndeadDamagePercent(wordItem) != bonus.undeadDamagePercent
+			    || Ed3eSocketDemonDamagePercent(wordItem) != bonus.demonDamagePercent)
+				ok = false;
+		}
+
+		// A type the word is not allowed on must never form it.
+		const ItemType foreign = (mask & (1U << static_cast<int>(ItemType::Sword))) != 0 ? ItemType::Staff : ItemType::Sword;
+		{
+			Item wrongType;
+			InitializeItem(wrongType, TestItemForType(foreign));
+			wrongType._iSockets = static_cast<uint8_t>(sockets);
+			for (int slot = 0; slot < sockets; slot++)
+				Ed3eSetSocketRune(wrongType, slot, Ed3eRuneWordRuneAt(word, slot));
+			if (Ed3eRuneWordIndex(wrongType) != 0)
+				ok = false;
+		}
+		// Swapping the first two runes must not form it either (疾风 is En+En, so skip it there).
+		if (firstBase != IDI_NONE && sockets >= 2 && Ed3eRuneWordRuneAt(word, 0) != Ed3eRuneWordRuneAt(word, 1)) {
+			Item swapped;
+			InitializeItem(swapped, firstBase);
+			swapped._iSockets = static_cast<uint8_t>(sockets);
+			for (int slot = 0; slot < sockets; slot++) {
+				int rune = Ed3eRuneWordRuneAt(word, slot);
+				if (slot == 0)
+					rune = Ed3eRuneWordRuneAt(word, 1);
+				else if (slot == 1)
+					rune = Ed3eRuneWordRuneAt(word, 0);
+				Ed3eSetSocketRune(swapped, slot, rune);
+			}
+			if (Ed3eRuneWordIndex(swapped) != 0)
+				ok = false;
+		}
+		// One socket more than the word needs must not form it.
+		if (firstBase != IDI_NONE && sockets < 3) {
+			Item tooWide;
+			InitializeItem(tooWide, firstBase);
+			tooWide._iSockets = static_cast<uint8_t>(sockets + 1);
+			for (int slot = 0; slot < sockets; slot++)
+				Ed3eSetSocketRune(tooWide, slot, Ed3eRuneWordRuneAt(word, slot));
+			if (Ed3eRuneWordIndex(tooWide) != 0)
+				ok = false;
+		}
+
+		LogInfo(StrCat("ed3e self-check: WORD ", word, " ", Ed3eRuneWordName(word), " ", ok ? "PASS" : "FAIL",
+		    " (sockets ", sockets, ", types ", testedTypes, ")"));
+		if (!ok)
+			failures++;
+		if (!ok)
+			wordFailures++;
+	}
+	LogInfo(StrCat("ed3e self-check: rune words ", Ed3eRuneWordCount(), " checked, ", wordFailures, " failed"));
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));

@@ -182,6 +182,11 @@ void ApplyBonus(Item &item, const RuneBonus &bonus, int sign)
 			item._iCharges += bonus.charges;
 		}
 	} else {
+		// The revert has to mirror exactly what the apply did, including the charge condition.
+		if (bonus.charges > 0 && item._iMaxCharges > 0 && IsValidSpell(item._iSpell)) {
+			item._iMaxCharges = std::max(0, item._iMaxCharges - bonus.charges);
+			item._iCharges = std::max(0, item._iCharges - bonus.charges);
+		}
 		if (bonus.durability > 0 && item._iMaxDur != DUR_INDESTRUCTIBLE) {
 			item._iDurability = std::max(0, item._iDurability - bonus.durability);
 			item._iMaxDur = std::max(0, item._iMaxDur - bonus.durability);
@@ -360,6 +365,35 @@ const char *Ed3eRuneWordName(int wordIndex)
 	if (wordIndex < 1 || wordIndex > RuneWordCount)
 		return "";
 	return RuneWords[wordIndex - 1].name;
+}
+
+int Ed3eRuneWordCount()
+{
+	return static_cast<int>(sizeof(RuneWords) / sizeof(RuneWords[0]));
+}
+
+int Ed3eRuneWordSocketCount(int wordIndex)
+{
+	if (wordIndex < 1 || wordIndex > RuneWordCount)
+		return 0;
+	return RuneWords[wordIndex - 1].runeCount;
+}
+
+int Ed3eRuneWordRuneAt(int wordIndex, int slot)
+{
+	if (wordIndex < 1 || wordIndex > RuneWordCount)
+		return -1;
+	const RuneWord &word = RuneWords[wordIndex - 1];
+	if (slot < 0 || slot >= word.runeCount)
+		return -1;
+	return word.runes[slot];
+}
+
+uint16_t Ed3eRuneWordTypeMask(int wordIndex)
+{
+	if (wordIndex < 1 || wordIndex > RuneWordCount)
+		return 0;
+	return RuneWords[wordIndex - 1].allowedTypes;
 }
 
 RuneBonus Ed3eRuneWordBonus(int wordIndex)

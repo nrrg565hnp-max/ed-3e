@@ -114,6 +114,18 @@ int Ed3eFindRuneWord(const Item &item);
 /** @brief The name the item takes once its word is complete (never null for a valid index). */
 const char *Ed3eRuneWordName(int wordIndex);
 
+/** @brief Number of rune words in the design table. */
+int Ed3eRuneWordCount();
+
+/** @brief Sockets the word needs. */
+int Ed3eRuneWordSocketCount(int wordIndex);
+
+/** @brief The rune (0..11) that goes into the given socket of the word, or -1. */
+int Ed3eRuneWordRuneAt(int wordIndex, int slot);
+
+/** @brief Item type mask (one bit per ItemType) the word works on. */
+uint16_t Ed3eRuneWordTypeMask(int wordIndex);
+
 /** @brief The effects a completed word adds on top of the individual runes. */
 RuneBonus Ed3eRuneWordBonus(int wordIndex);
 
