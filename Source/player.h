@@ -263,6 +263,13 @@ struct Player {
 	int _pIBonusDamMod;
 	/** ed-3e: extra damage percent against undead (socketed diamonds), recomputed with the items. */
 	int _pIDamVsUndead = 0;
+	/**
+	 * ed-3e: life and mana stolen as a share of the damage a hit dealt (socketed skulls), in
+	 * percent. The engine's own flags only know 3% and 5% plus a random variant, which cannot
+	 * express the gem table, so the exact values are kept here and applied with the damage.
+	 */
+	int _pILifeSteal = 0;
+	int _pIManaSteal = 0;
 	int _pIGetHit;
 	int _pIEnAc;
 	int _pIFMinDam;

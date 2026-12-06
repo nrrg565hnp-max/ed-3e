@@ -258,6 +258,15 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 			item._iSockGems[i] = 0;
 	}
 
+	// ed-3e: before the exact steal shares existed, gem steal was expressed with the engine's fixed
+	// flags (3% / 5% / random). A normal quality socketed item can only have got those from a gem,
+	// so drop them: the share is applied from the gem values now and keeping both would double it.
+	if (item._iMagical == ITEM_QUALITY_NORMAL) {
+		item._iFlags = static_cast<ItemSpecialEffect>(std::to_underlying(item._iFlags)
+		    & ~std::to_underlying(ItemSpecialEffect::StealLife3 | ItemSpecialEffect::StealLife5
+		        | ItemSpecialEffect::RandomStealLife | ItemSpecialEffect::StealMana3 | ItemSpecialEffect::StealMana5));
+	}
+
 	// Keep the item's own copy in sync, so every save path picks the state up.
 	item.dwBuff = Ed3eSaveSockets(item, dwBuff);
 	Ed3eUpdateSocketName(item);
@@ -273,6 +282,34 @@ uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[1]) & GemMask) << (GemShift + 5);
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[2]) & GemMask) << (GemShift + 10);
 	return dwBuff;
+}
+
+int Ed3eSocketLifeStealPercent(const Item &item)
+{
+	if (!IsWeaponType(item._itype))
+		return 0;
+	int percent = 0;
+	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int gemIndex = Ed3eSocketGem(item, socket);
+		if (gemIndex < 0 || GemKind(gemIndex) != 4) // skull
+			continue;
+		percent += GemEffect(gemIndex).stealLife;
+	}
+	return percent;
+}
+
+int Ed3eSocketManaStealPercent(const Item &item)
+{
+	if (!IsWeaponType(item._itype))
+		return 0;
+	int percent = 0;
+	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int gemIndex = Ed3eSocketGem(item, socket);
+		if (gemIndex < 0 || GemKind(gemIndex) != 4) // skull
+			continue;
+		percent += GemEffect(gemIndex).stealMana;
+	}
+	return percent;
 }
 
 int Ed3eSocketUndeadDamagePercent(const Item &item)
@@ -321,14 +358,8 @@ void ApplyOneGemBonus(Item &item, int gemIndex)
 		}
 		item._iPLToHit += gem.weaponToHit;
 		item._iPLDamMod += gem.weaponDamagePercent;
-		if (gem.stealLife >= 3) // the engine only knows fixed steal values
-			item._iFlags |= ItemSpecialEffect::StealLife3;
-		else if (gem.stealLife > 0)
-			item._iFlags |= ItemSpecialEffect::RandomStealLife;
-		if (gem.stealMana >= 5)
-			item._iFlags |= ItemSpecialEffect::StealMana5;
-		else if (gem.stealMana > 0)
-			item._iFlags |= ItemSpecialEffect::StealMana3;
+		// ed-3e: the steal share is not stored as an engine flag - those only come in 3% and 5%
+		// plus a random variant. Player::_pILifeSteal / _pIManaSteal carry the exact gem values.
 		return;
 	}
 
@@ -500,14 +531,10 @@ std::string Ed3eSocketBonusLines(const Item &item)
 			// The percentages are a share of the damage that the hit dealt, not a chance - the
 			// engine computes skdam = percent * dam / 100. Its flags only come in 3% and 5% plus a
 			// random variant (0 .. 1/8 of the damage), so the tooltip names the value that applies.
-			if (gem.stealLife > 0) {
-				if (gem.stealLife >= 3)
-					text = StrCat(text, "\n", FormatRuntime(_("steals {:d}% of the damage as life"), gem.stealLife >= 5 ? 5 : 3));
-				else
-					text = StrCat(text, "\n", _("steals a random share of the damage as life (up to 1/8)"));
-			}
+			if (gem.stealLife > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("steals {:d}% of the damage as life"), gem.stealLife));
 			if (gem.stealMana > 0)
-				text = StrCat(text, "\n", FormatRuntime(_("steals {:d}% of the damage as mana"), gem.stealMana >= 5 ? 5 : 3));
+				text = StrCat(text, "\n", FormatRuntime(_("steals {:d}% of the damage as mana"), gem.stealMana));
 			continue;
 		}
 		if (armour) {
