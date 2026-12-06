@@ -944,12 +944,19 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 		};
 	case SpellID::RuneOfLight:
 	case SpellID::Lightning:
-		return { 2, 2 + myPlayer.getCharacterLevel() };
-	case SpellID::Flash: {
-		int min = ScaleSpellEffect(myPlayer.getCharacterLevel(), spellLevel);
-		min += min / 2;
-		return { min, min * 2 };
-	};
+	case SpellID::ChainLightning: {
+		// ed-3e: rnd(4) + rnd(2 * level) + 8 rolled once, then scaled by the spell level.
+		return {
+			ScaleSpellEffect(8, spellLevel),
+			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 11, spellLevel)
+		};
+	}
+	case SpellID::Flash:
+		// ed-3e: three sweeps, each worth a fireball.
+		return {
+			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 4, spellLevel),
+			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 40, spellLevel)
+		};
 	case SpellID::Identify:
 	case SpellID::TownPortal:
 	case SpellID::StoneCurse:
@@ -961,7 +968,6 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 	case SpellID::Invisibility:
 	case SpellID::Rage:
 	case SpellID::Teleport:
-	case SpellID::Etherealize:
 	case SpellID::ItemRepair:
 	case SpellID::StaffRecharge:
 	case SpellID::TrapDisarm:
@@ -975,10 +981,17 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 	case SpellID::RuneOfStone:
 		return { -1, -1 };
 	case SpellID::FireWall:
-	case SpellID::LightningWall:
+	case SpellID::Etherealize:
 	case SpellID::RingOfFire: {
-		const int min = (2 * myPlayer.getCharacterLevel()) + 4;
-		return { min, min + 36 };
+		// ed-3e: (rnd(10) + rnd(10) + level + 2) * 8 - the fire wall and the ring of fire roll
+		// the same numbers.
+		const int level = myPlayer.getCharacterLevel();
+		return { 8 * (level + 2), 8 * (level + 22) };
+	}
+	case SpellID::LightningWall: {
+		// ed-3e: one fixed hit per cooldown, (2 * level) + 8 scaled by the spell level.
+		const int damage = ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 8, spellLevel);
+		return { damage, damage };
 	}
 	case SpellID::Fireball:
 	case SpellID::RuneOfFire: {
@@ -995,19 +1008,19 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 			ScaleSpellEffect(base + 9, spellLevel)
 		};
 	} break;
-	case SpellID::ChainLightning:
-		return { 4, 4 + (2 * myPlayer.getCharacterLevel()) };
 	case SpellID::FlameWave: {
-		const int min = 6 * (myPlayer.getCharacterLevel() + 1);
-		return { min, min + 54 };
+		// ed-3e: two rows per cast, so one segment is worth half of the fireball curve.
+		const int damage = ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 22, spellLevel) / 2;
+		return { damage, damage };
 	}
 	case SpellID::Nova:
 	case SpellID::Immolation:
 	case SpellID::RuneOfImmolation:
 	case SpellID::RuneOfNova:
+		// ed-3e: every ball rolls (rnd(6) five times + level + 5) / 2, scaled by the spell level.
 		return {
-			ScaleSpellEffect((myPlayer.getCharacterLevel() + 5) / 2, spellLevel) * 5,
-			ScaleSpellEffect((myPlayer.getCharacterLevel() + 30) / 2, spellLevel) * 5
+			ScaleSpellEffect((myPlayer.getCharacterLevel() + 5) / 2, spellLevel),
+			ScaleSpellEffect((myPlayer.getCharacterLevel() + 30) / 2, spellLevel)
 		};
 	case SpellID::Inferno: {
 		int max = myPlayer.getCharacterLevel() + 4;
@@ -1015,19 +1028,18 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 		return { 3, max };
 	}
 	case SpellID::Golem:
-		return { 11, 17 };
+	case SpellID::Elemental:
+		// ed-3e: both are summons now, the spellbook must not advertise a damage number.
+		return { -1, -1 };
 	case SpellID::Apocalypse:
 		return { myPlayer.getCharacterLevel(), myPlayer.getCharacterLevel() * 6 };
-	case SpellID::Elemental:
-		/// BUGFIX: Divide min and max by 2
-		return {
-			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 4, spellLevel),
-			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 40, spellLevel)
-		};
 	case SpellID::ChargedBolt:
 		return { 1, 1 + (myPlayer._pMagic / 4) };
-	case SpellID::HolyBolt:
-		return { myPlayer.getCharacterLevel() + 9, myPlayer.getCharacterLevel() + 18 };
+	case SpellID::HolyBolt: {
+		// ed-3e: worth about a fireball (average of the fireball curve), scaled.
+		const int damage = ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 22, spellLevel);
+		return { damage, damage };
+	}
 	case SpellID::BloodStar: {
 		const int min = (myPlayer._pMagic / 2) + (3 * spellLevel) - (myPlayer._pMagic / 8);
 		return { min, min };

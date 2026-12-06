@@ -201,60 +201,6 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 			RedrawEverything();
 		}
 		return true;
-	case SDLK_F12:
-		// ed-3e test: an apocalypse staff that needs no magic at all and carries 255 charges,
-		// so the late game can be tested without hunting for gear.
-		if (MyPlayer != nullptr) {
-			Player &player = *MyPlayer;
-			Item item;
-			InitializeItem(item, IDI_SHORTSTAFF);
-			item._iSeed = AdvanceRndSeed();
-			SetupItem(item);
-			// SetupItem only builds a spell staff when the random roll produced one, so the
-			// spell, the staff marker and the name are set by hand. IMISC_STAFF is what makes
-			// the game treat the item as a charged staff at all: only then does the tooltip show
-			// the charges and does the spell come from the held item instead of the spellbook.
-			item._iSpell = SpellID::Apocalypse;
-			item._iMiscId = IMISC_STAFF;
-			const std::string_view spellName = pgettext("spell", GetSpellData(SpellID::Apocalypse).sNameText);
-			CopyUtf8(item._iName, FormatRuntime(/* TRANSLATORS: item name, format: {item} ({spell}) */ _("{:s} ({:s})"), _(item._iName), spellName), ItemNameLength);
-			CopyUtf8(item._iIName, item._iName, ItemNameLength);
-			item._iCharges = 255;
-			item._iMaxCharges = 255;
-			item._iMinStr = 0;
-			item._iMinMag = 0;
-			item._iMinDex = 0;
-			item._iIdentified = true;
-			// The spell has to be known for the staff to be usable.
-			player._pMemSpells |= GetSpellBitmask(SpellID::Apocalypse);
-			if (player._pSplLvl[static_cast<int>(SpellID::Apocalypse)] == 0)
-				player._pSplLvl[static_cast<int>(SpellID::Apocalypse)] = 1;
-			item.updateRequiredStatsCacheForPlayer(player);
-			// Equip it straight away: a staff only provides its spell (and only uses its charges)
-			// while it is held, so a staff sitting in the backpack cannot be cast.
-			Item &hand = player.InvBody[INVLOC_HAND_LEFT];
-			if (!hand.isEmpty()) {
-				Item replaced = hand;
-				hand.clear();
-				AutoPlaceItemInInventory(player, replaced, true);
-			}
-			hand = item;
-			CalcPlrInv(player, true);
-			// Ready it as well, so a right click casts straight away.
-			if ((player._pISpells & GetSpellBitmask(SpellID::Apocalypse)) != 0) {
-				player._pRSpell = SpellID::Apocalypse;
-				player._pRSplType = SpellType::Charges;
-			}
-			RedrawEverything();
-			LogInfo(StrCat("ed3e: F12 staff spell ", static_cast<int>(hand._iSpell), " misc ", static_cast<int>(hand._iMiscId),
-			    " charges ", static_cast<int>(hand._iCharges), " minMag ", static_cast<int>(hand._iMinMag),
-			    " ready ", static_cast<int>(player._pRSplType), " ispells ", player._pISpells,
-			    " level ", player.GetSpellLevel(SpellID::Apocalypse),
-			    " check ", static_cast<int>(CheckSpell(player, SpellID::Apocalypse, SpellType::Charges, false)),
-			    " name ", hand._iIName));
-			InitDiabloMsg(_("Test: apocalypse staff"));
-		}
-		return true;
 	case SDLK_F6:
 		// ed-3e test: remove the duplicated gems from the backpack and hand out one of each.
 		if (MyPlayer != nullptr)
