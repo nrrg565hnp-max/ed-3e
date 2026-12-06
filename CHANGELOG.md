@@ -301,6 +301,16 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 - 验证：重新打包后测试版进城镇自检 `PASS no cursed affixes` / `PASS every unique has a base item` / `done, 0 failure(s)`
 - 注意：`Bloodslayer` 在中文翻译里没有对应条目，游戏内会显示英文名；其余 9 把都有中文名
 
+### 2026-12-06 夜间（屠夫的剁肉刀：耐久 10 → 20，去掉“异常的物品损坏”那行）
+
+- 用户反馈“异常的物品损坏”让人摸不清头脑（它其实是 `SETDAM`：把武器伤害钉死在 4-24，和耐久毫无关系）
+- 改动：`assets/txtdata/items/unique_itemdat.tsv` 的 `The Butcher's Cleaver`
+  - **删掉 `SETDAM 4-24`**（基础物品 Cleaver 本身就是 4-24 伤害，所以实际伤害不变，只是提示框不再显示那句话）
+  - **加 `DUR 100`**（+100% 耐久）→ 最大耐久 10 → **20**，提示显示「高耐久度」而不是易误解的「改变耐久度」
+- 现在屠夫刀只带：`+10 力量`、`高耐久度`；伤害仍为 4-24（来自基础物品），每次命中 1/30 概率掉一点耐久，约 600 次命中后才会碎
+- 验证：重新打包后测试版自检仍 `0 failure(s)`（`no cursed affixes` / `every unique has a base item`）；归档里的行已确认为
+  `The Butcher's Cleaver \t\tCLEAVER \t1\t3650\tSTR\t10\t10\tDUR\t100\t100`
+
 ## v0.3 —「新纪元」
 
 - 取消各职业的硬属性上限：力量 / 魔法 / 敏捷 / 活力四项的存档字段从 8 位改成 **16 位**（`PlayerPack` / `PlayerNetPack`），六职业数据表 `attributes.tsv` 的 `maxStr/maxMag/maxDex/maxVit` 全部设为 **65535**。所以现在没有"250"这种数字上限，真正的约束是"每级 5 点"的点数供给；战士也能把魔法练到 100 以上、法师也能把力量练上去
