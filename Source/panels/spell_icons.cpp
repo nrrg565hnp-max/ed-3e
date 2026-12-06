@@ -9,8 +9,6 @@
 #include "engine/render/clx_render.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "game_mode.hpp"
-#include "utils/log.hpp"
-#include "utils/str_cat.hpp"
 
 namespace devilution {
 
@@ -86,40 +84,6 @@ const SpellIcon SpellITbl[] = {
 
 } // namespace
 
-/**
- * @brief ed-3e's own icon sheet for the spells the retail game has no artwork for.
- *
- * Warp, Lightning Wall and Ring of Fire only ever had icons in the Hellfire expansion. ed-3e does
- * not ship Blizzard's sheets - every vanilla icon comes from the player's own DIABDAT.MPQ - so
- * these three are drawn by `tools/make_spell_icons.py` into `data/ed3e/spellicons.clx`
- * (frames 0..2 large, 3..5 small).
- */
-OptionalOwnedClxSpriteList OwnSpellIcons;
-
-std::optional<int> OwnSpellIconIndex(SpellID spell)
-{
-	switch (spell) {
-	case SpellID::Warp:
-		return 0;
-	case SpellID::LightningWall:
-		return 1;
-	case SpellID::RingOfFire:
-		return 2;
-	default:
-		return std::nullopt;
-	}
-}
-
-std::expected<void, std::string> LoadOwnSpellIcons()
-{
-	if (OwnSpellIcons.has_value())
-		return {};
-	OwnSpellIcons = LoadOptionalClx("data\\ed3e\\spellicons.clx");
-	if (!OwnSpellIcons.has_value())
-		LogError("ed-3e: data\\ed3e\\spellicons.clx is missing, the mod spell icons fall back");
-	return {};
-}
-
 std::expected<void, std::string> LoadLargeSpellIcons()
 {
 #ifdef UNPACKED_MPQS
@@ -130,21 +94,13 @@ std::expected<void, std::string> LoadLargeSpellIcons()
 		ASSIGN_OR_RETURN(LargeSpellIconsBackground, LoadClxWithStatus("ctrlpan\\spelicon_bg.clx"));
 	}
 #else
-	// ed-3e: the retail sheets come first. The Hellfire sheets are not part of the mod archive
-	// any more (they only ever held Blizzard's artwork), so `data\spelicon` is at best a
-	// placeholder there and the original game sheet is the one to use.
-	LargeSpellIcons = LoadOptionalCel("ctrlpan\\spelicon", SPLICONLENGTH);
-	if (!LargeSpellIcons.has_value()) {
-		LargeSpellIcons = LoadOptionalCel("data\\spelicon", SPLICONLENGTH);
-	}
+	LargeSpellIcons = LoadOptionalCel("data\\spelicon", SPLICONLENGTH);
 	if (!LargeSpellIcons.has_value()) {
 		ASSIGN_OR_RETURN(LargeSpellIcons, LoadCelWithStatus("ctrlpan\\spelicon", SPLICONLENGTH));
 	}
 #endif
 	SetSpellTrans(SpellType::Skill);
-	if (LargeSpellIcons.has_value())
-		LogInfo(StrCat("ed-3e: large spell icon sheet has ", LargeSpellIcons->numSprites(), " frames"));
-	return LoadOwnSpellIcons();
+	return {};
 }
 
 void FreeLargeSpellIcons()
@@ -153,7 +109,6 @@ void FreeLargeSpellIcons()
 	LargeSpellIconsBackground = std::nullopt;
 #endif
 	LargeSpellIcons = std::nullopt;
-	OwnSpellIcons = std::nullopt;
 }
 
 std::expected<void, std::string> LoadSmallSpellIcons()
@@ -162,19 +117,8 @@ std::expected<void, std::string> LoadSmallSpellIcons()
 	ASSIGN_OR_RETURN(SmallSpellIcons, LoadClxWithStatus("data\\spelli2_fg.clx"));
 	ASSIGN_OR_RETURN(SmallSpellIconsBackground, LoadClxWithStatus("data\\spelli2_bg.clx"));
 #else
-	// ed-3e: retail sheet first, see LoadLargeSpellIcons().
-	SmallSpellIcons = LoadOptionalCel("ctrlpan\\spelli2", 37);
-	if (!SmallSpellIcons.has_value()) {
-		SmallSpellIcons = LoadOptionalCel("data\\spelli2", 37);
-	}
-	if (!SmallSpellIcons.has_value()) {
-		ASSIGN_OR_RETURN(SmallSpellIcons, LoadCelWithStatus("ctrlpan\\spelli2", 37));
-	}
+	ASSIGN_OR_RETURN(SmallSpellIcons, LoadCelWithStatus("data\\spelli2", 37));
 #endif
-	LoadOwnSpellIcons();
-	if (SmallSpellIcons.has_value())
-		LogInfo(StrCat("ed-3e: small spell icon sheet has ", SmallSpellIcons->numSprites(), " frames, own sheet ",
-		    OwnSpellIcons.has_value() ? OwnSpellIcons->numSprites() : 0, " frames"));
 	return {};
 }
 
@@ -196,10 +140,6 @@ void DrawLargeSpellIcon(const Surface &out, Point position, SpellID spell)
 #ifdef UNPACKED_MPQS
 	ClxDrawTRN(out, position, (*LargeSpellIconsBackground)[0], SplTransTbl);
 #endif
-	if (const std::optional<int> own = OwnSpellIconIndex(spell); own && OwnSpellIcons.has_value()) {
-		ClxDrawTRN(out, position, (*OwnSpellIcons)[*own], SplTransTbl);
-		return;
-	}
 	ClxDrawTRN(out, position, (*LargeSpellIcons)[GetSpellIconFrame(spell)], SplTransTbl);
 }
 
@@ -208,19 +148,7 @@ void DrawSmallSpellIcon(const Surface &out, Point position, SpellID spell)
 #ifdef UNPACKED_MPQS
 	ClxDrawTRN(out, position, (*SmallSpellIconsBackground)[0], SplTransTbl);
 #endif
-	if (const std::optional<int> own = OwnSpellIconIndex(spell); own && OwnSpellIcons.has_value()) {
-		ClxDrawTRN(out, position, (*OwnSpellIcons)[3 + *own], SplTransTbl);
-		return;
-	}
-	// ed-3e: the mod archive no longer carries the small icon sheet (it only ever held Blizzard's
-	// artwork), so the player's own large icon is drawn as a centred 28x28 crop of the 56x56 one.
-	const uint8_t frame = GetSpellIconFrame(spell);
-	if (LargeSpellIcons.has_value() && frame < LargeSpellIcons->numSprites()) {
-		ClxDrawTRN(out, { position.x - 14, position.y + 14 }, (*LargeSpellIcons)[frame], SplTransTbl);
-		return;
-	}
-	if (SmallSpellIcons.has_value() && frame < SmallSpellIcons->numSprites())
-		ClxDrawTRN(out, position, (*SmallSpellIcons)[frame], SplTransTbl);
+	ClxDrawTRN(out, position, (*SmallSpellIcons)[GetSpellIconFrame(spell)], SplTransTbl);
 }
 
 void DrawLargeSpellIconBorder(const Surface &out, Point position, uint8_t color)
