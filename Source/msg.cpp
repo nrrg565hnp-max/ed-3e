@@ -3,6 +3,8 @@
  *
  * Implementation of function for sending and receiving network messages.
  */
+#include "utils/log.hpp"
+#include "ed3e/build_flags.hpp"
 #include "msg.h"
 
 #include <climits>
@@ -84,6 +86,19 @@
 	} while (0)
 
 namespace devilution {
+
+#if ED3E_TEST_BUILD
+namespace {
+
+/** @brief ed-3e: traces a pickup so a stuck item can be diagnosed from the log. */
+void TracePickup(const char *what, uint32_t seed, uint16_t ci, int idx, int a, int b, int c)
+{
+	LogInfo(StrCat("ed3e-pick: ", what, " seed=", seed, " ci=", ci, " idx=", idx, " a=", a, " b=", b, " c=", c));
+}
+
+} // namespace
+#endif
+
 
 void EventFailedPacket(const char *playerName)
 {
@@ -1437,7 +1452,12 @@ size_t OnRequestGetItem(const TCmdGItem &message, Player &player)
 	const uint32_t dwSeed = Swap32LE(message.def.dwSeed);
 	const uint16_t wCI = Swap16LE(message.def.wCI);
 	const auto wIndx = static_cast<_item_indexes>(Swap16LE(message.def.wIndx));
-	if (!GetItemRecord(dwSeed, wCI, wIndx))
+	const bool recordFree = GetItemRecord(dwSeed, wCI, wIndx);
+#if ED3E_TEST_BUILD
+	TracePickup("click", dwSeed, wCI, static_cast<int>(wIndx), recordFree ? 1 : 0,
+	    InDungeonBounds(position) ? dItem[position.x][position.y] : -1, 0);
+#endif
+	if (!recordFree)
 		return sizeof(message);
 
 	int ii = -1;
@@ -1531,7 +1551,12 @@ size_t OnRequestAutoGetItem(const TCmdGItem &message, Player &player)
 		const uint32_t dwSeed = Swap32LE(message.def.dwSeed);
 		const uint16_t wCI = Swap16LE(message.def.wCI);
 		const auto wIndx = static_cast<_item_indexes>(Swap16LE(message.def.wIndx));
-		if (GetItemRecord(dwSeed, wCI, wIndx)) {
+		const bool recordFree = GetItemRecord(dwSeed, wCI, wIndx);
+#if ED3E_TEST_BUILD
+		TracePickup("auto", dwSeed, wCI, static_cast<int>(wIndx), recordFree ? 1 : 0,
+		    FindGetItem(dwSeed, wIndx, wCI), static_cast<int>(message.bCursitem));
+#endif
+		if (recordFree) {
 			if (FindGetItem(dwSeed, wIndx, wCI) != -1) {
 				NetSendCmdGItem2(false, CMD_AGETITEM, MyPlayerId, message.bPnum, message);
 				bool taken = true;
