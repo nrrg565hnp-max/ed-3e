@@ -1875,10 +1875,15 @@ void OperateBookLever(Object &questBook, bool sendmsg)
 				ObjChangeMap(questBook._oVar1, questBook._oVar2, questBook._oVar3, questBook._oVar4);
 			if (questBook._otype == OBJ_BLINDBOOK) {
 				// ed-3e: the book is rebuilt with the level, so the amulet was handed out again on
-				// every visit; it is one per hero and the quest ends when it is picked up.
-				if (sendmsg && Quests[Q_BLIND]._qactive != QUEST_DONE
-				    && !HasInventoryItemWithId(*MyPlayer, IDI_OPTAMULET))
-					SpawnUnique(UITEM_OPTAMULET, SetPiece.position.megaToWorld() + Displacement { 5, 5 }, std::nullopt, true, true);
+				// every visit. Owning the reward at all (worn included) counts as done.
+				if (sendmsg && Quests[Q_BLIND]._qactive != QUEST_DONE) {
+					if (PlayerOwnsItem(*MyPlayer, IDI_OPTAMULET)) {
+						Quests[Q_BLIND]._qactive = QUEST_DONE;
+						NetSendCmdQuest(true, Quests[Q_BLIND]);
+					} else {
+						SpawnUnique(UITEM_OPTAMULET, SetPiece.position.megaToWorld() + Displacement { 5, 5 }, std::nullopt, true, true);
+					}
+				}
 				auto tren = TransVal;
 				TransVal = 9;
 				DRLG_MRectTrans(WorldTilePosition(questBook._oVar1, questBook._oVar2), WorldTilePosition(questBook._oVar3, questBook._oVar4));
@@ -2020,12 +2025,17 @@ void OperateMushroomPatch(const Player &player, Object &mushroomPatch)
 	const Point pos = GetSuperItemLoc(mushroomPatch.position);
 
 	if (&player == MyPlayer) {
-		// ed-3e: one mushroom at a time - the patch is rebuilt with the level, so without this the
-		// quest item could be picked up over and over.
-		if (!HasInventoryItemWithId(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM))
+		// ed-3e: the patch only exists for the "give Adria a mushroom" step. Writing QS_MUSHSPAWNED
+		// unconditionally used to rewind a later stage (mushroom given, brain given), which reopened
+		// the whole chain and produced another Spectral Elixir every time.
+		const int stage = Quests[Q_MUSHROOM]._qvar1;
+		const bool stillNeedsMushroom = stage == QS_TOMEGIVEN
+		    || (stage == QS_MUSHSPAWNED && !PlayerOwnsItem(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM));
+		if (stillNeedsMushroom && !PlayerOwnsItem(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM)) {
 			SpawnQuestItem(IDI_MUSHROOM, pos, 0, SelectionRegion::None, true);
-		Quests[Q_MUSHROOM]._qvar1 = QS_MUSHSPAWNED;
-		NetSendCmdQuest(true, Quests[Q_MUSHROOM]);
+			Quests[Q_MUSHROOM]._qvar1 = QS_MUSHSPAWNED;
+			NetSendCmdQuest(true, Quests[Q_MUSHROOM]);
+		}
 		NetSendCmdLoc(MyPlayerId, false, CMD_OPERATEOBJ, mushroomPatch.position);
 	}
 }
@@ -2180,10 +2190,15 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 		ObjChangeMap(pedestal._oVar1, pedestal._oVar2, pedestal._oVar3, pedestal._oVar4);
 		LoadMapObjects("levels\\l2data\\blood2.dun", SetPiece.position.megaToWorld());
 		// ed-3e: same for the armour - the pedestal counter is per level instance, so a rebuilt
-		// level produced another Arkaine's Valor.
-		if (sendmsg && Quests[Q_BLOOD]._qactive != QUEST_DONE
-		    && !HasInventoryItemWithId(*MyPlayer, IDI_ARMOFVAL))
-			SpawnUnique(UITEM_ARMOFVAL, SetPiece.position.megaToWorld() + Displacement { 9, 3 }, std::nullopt, true, true);
+		// level produced another Arkaine's Valor. Owning it at all (worn included) counts as done.
+		if (sendmsg && Quests[Q_BLOOD]._qactive != QUEST_DONE) {
+			if (PlayerOwnsItem(*MyPlayer, IDI_ARMOFVAL)) {
+				Quests[Q_BLOOD]._qactive = QUEST_DONE;
+				NetSendCmdQuest(true, Quests[Q_BLOOD]);
+			} else {
+				SpawnUnique(UITEM_ARMOFVAL, SetPiece.position.megaToWorld() + Displacement { 9, 3 }, std::nullopt, true, true);
+			}
+		}
 		pedestal.selectionRegion = SelectionRegion::None;
 	}
 }
@@ -2842,11 +2857,11 @@ void OperateLazStand(Object &stand)
 	stand._oAnimFrame++;
 	stand.selectionRegion = SelectionRegion::None;
 	const Point pos = GetSuperItemLoc(stand.position);
-	// ed-3e: the staff is handed out once. The dungeon is regenerated on every load, so without
-	// this check the rack produced a new staff each visit - and the quest state never records that
-	// the staff was already taken, since it only advances when the staff reaches Cain. Dropping
-	// the only staff still allows picking up a replacement here.
-	if (Quests[Q_BETRAYER]._qactive != QUEST_DONE && !HasInventoryItemWithId(*MyPlayer, IDI_LAZSTAFF))
+	// ed-3e: one staff per attempt. Q_BETRAYER only becomes ACTIVE (_qvar1 = 2) once Cain takes the
+	// staff, so anything past that point must not produce another one; dropping the only staff while
+	// the quest is still waiting for it does allow a replacement.
+	if (Quests[Q_BETRAYER]._qactive != QUEST_DONE && Quests[Q_BETRAYER]._qvar1 < 2
+	    && !PlayerOwnsItem(*MyPlayer, IDI_LAZSTAFF))
 		SpawnQuestItem(IDI_LAZSTAFF, pos, 0, SelectionRegion::None, true);
 	NetSendCmdLoc(MyPlayerId, false, CMD_OPERATEOBJ, stand.position);
 }

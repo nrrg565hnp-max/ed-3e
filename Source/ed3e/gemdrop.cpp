@@ -114,7 +114,11 @@ void Ed3eTryDropGem(Monster &monster, Point position, bool sendmsg)
 	if ((monster.data().treasure & T_NODROP) != 0)
 		return;
 
-	const _difficulty difficulty = static_cast<_difficulty>(Ed3eActiveDifficulty);
+	// ed-3e: every client has to roll with the host's difficulty, otherwise the two sides consume
+	// the same random values but compare them against different tables and spawn different gems.
+	const _difficulty difficulty = gbIsMultiplayer
+	    ? sgGameInitInfo.nDifficulty
+	    : static_cast<_difficulty>(Ed3eActiveDifficulty);
 	const int chance = Ed3eGemDropChanceBasisPoints(monster, difficulty);
 	if (chance <= 0)
 		return;

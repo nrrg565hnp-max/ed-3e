@@ -315,6 +315,15 @@ bool HasInventoryOrBeltItem(const Player &player, Predicate &&predicate)
 /**
  * @brief Checks whether the player has an inventory item with the given ID (IDidx).
  */
+/**
+ * @brief ed-3e: true when the player wears, carries or belts an item with this id.
+ *
+ * The quest reward guards used HasInventoryItemWithId, which only looks at the backpack, so a
+ * reward that was equipped (an amulet, a body armour) counted as "not owned" and was handed out a
+ * second time on the next difficulty.
+ */
+bool PlayerOwnsItem(const Player &player, _item_indexes id);
+
 inline bool HasInventoryItemWithId(const Player &player, _item_indexes id)
 {
 	return HasInventoryItem(player, [id](const Item &item) {

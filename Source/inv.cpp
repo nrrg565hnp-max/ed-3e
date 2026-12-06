@@ -2407,4 +2407,22 @@ Size GetInventorySize(const Item &item)
 	return { size.width / InventorySlotSizeInPixels.width, size.height / InventorySlotSizeInPixels.height };
 }
 
+/** @brief ed-3e: true when the player wears, carries or belts an item with this id. */
+bool PlayerOwnsItem(const Player &player, _item_indexes id)
+{
+	for (const Item &item : player.InvBody) {
+		if (!item.isEmpty() && item.IDidx == id)
+			return true;
+	}
+	for (const Item &item : player.InvList) {
+		if (!item.isEmpty() && item.IDidx == id)
+			return true;
+	}
+	for (const Item &item : player.SpdList) {
+		if (!item.isEmpty() && item.IDidx == id)
+			return true;
+	}
+	return false;
+}
+
 } // namespace devilution

@@ -529,7 +529,10 @@ std::expected<void, std::string> PlaceUniqueMonsters()
 			continue;
 		if (uniqueType == UniqueMonsterType::SnotSpill && Quests[Q_LTBANNER]._qactive == QUEST_NOTAVAIL)
 			continue;
-		if (uniqueType == UniqueMonsterType::Lachdan && Quests[Q_VEIL]._qactive == QUEST_NOTAVAIL)
+		// ed-3e: Lachdanan is a scripted NPC, not a fight - once the quest is done he must not be
+		// placed even when his base monster type happened to be picked for the level.
+		if (uniqueType == UniqueMonsterType::Lachdan
+		    && (Quests[Q_VEIL]._qactive == QUEST_NOTAVAIL || Quests[Q_VEIL]._qactive == QUEST_DONE))
 			continue;
 		if (uniqueType == UniqueMonsterType::WarlordOfBlood && Quests[Q_WARLORD]._qactive == QUEST_NOTAVAIL)
 			continue;
@@ -926,8 +929,8 @@ void StartEating(Monster &monster)
 void DiabloDeath(Monster &diablo, bool sendmsg)
 {
 	PlaySFX(SfxID::DiabloDeath);
-	// ed-3e: Diablo does not go through SpawnLoot(), so his gem roll happens here.
-	Ed3eTryDropGem(diablo, diablo.position.tile, sendmsg);
+	// ed-3e: Diablo does go through SpawnLoot() like every other monster (MonsterDeath calls it
+	// before this function), so the gem roll must not happen a second time here.
 	auto &quest = Quests[Q_DIABLO];
 	quest._qactive = QUEST_DONE;
 	if (sendmsg)

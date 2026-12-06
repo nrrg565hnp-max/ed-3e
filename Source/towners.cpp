@@ -11,6 +11,8 @@
 #include "engine/load_file.hpp"
 #include "engine/random.hpp"
 #include "game_mode.hpp"
+#include "ed3e/mercenary.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "inv.h"
 #include "minitext.h"
 #include "qol/stash.h"
@@ -437,7 +439,10 @@ void TalkToHealer(Player &player, Towner &healer)
 	if (blackMushroom._qactive == QUEST_ACTIVE) {
 		// ed-3e: the elixir is handed out again when the player lost it (dropped, sold, stashed and
 		// forgotten); the quest used to be stuck for good at this point.
-		if (blackMushroom._qvar1 == QS_BRAINGIVEN && !HasInventoryOrBeltItemWithId(player, IDI_SPECELIX)
+		const bool mercenaryCarriesElixir = MercenaryStateData.hired && IsMercenarySpawned()
+		    && PlayerOwnsItem(GetMercenaryPlayer(), IDI_SPECELIX);
+		if (blackMushroom._qvar1 == QS_BRAINGIVEN && !mercenaryCarriesElixir
+		    && !PlayerOwnsItem(player, IDI_SPECELIX)
 		    && !IsItemOnLevel(IDI_SPECELIX) && !c_any_of(Stash.stashList, [](const Item &item) { return !item.isEmpty() && item.IDidx == IDI_SPECELIX; })) {
 			SpawnQuestItem(IDI_SPECELIX, healer.position + Displacement { 0, 1 }, 0, SelectionRegion::None, true);
 			InitQTextMsg(TEXT_MUSH4);

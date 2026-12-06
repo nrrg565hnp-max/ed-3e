@@ -413,6 +413,16 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
   - 单人下的防重复仍由原有的两道保护承担：`dItem` 必须仍指向该格（`InvGetItem` / `AutoGetItem` 开头检查），以及 `FindGetItem(seed, ci, idx)` 必须还能找到该物品
 - 同时保留上一轮的改动：`AutoGetItem()` 返回是否真的拿走（失败不写记录）、自动拾取不重复请求在途物品、点击不被 `_iRequest` 拦下
 
+### 2026-12-06 下午（修七个"可无限获取"漏洞）
+
+- **幽灵药剂（培平补发）**：补发条件原来查背包 / 腰带 / 地面 / 仓库，**不查佣兵背包** —— 把药剂塞进佣兵背包再找培平就能再要一瓶（=+3 全属性），每个会话都能刷。新增 `inv.h/cpp` 的 `PlayerOwnsItem()`（**身上装备 + 背包 + 腰带**一起查），并把佣兵背包纳入判断
+- **蘑菇丛回退任务状态**：`OperateMushroomPatch()` 原来把 `_qvar1 = QS_MUSHSPAWNED` 写在守卫外面 —— 只要任务仍 ACTIVE、手里没有蘑菇，就能把已经走到"蘑菇已交/大脑已交"的阶段**打回去**，于是又能把黑蘑菇交给艾德莉亚、再拿大脑、再换一瓶幽灵药剂。现在只在 `QS_TOMEGIVEN`（或 `QS_MUSHSPAWNED` 且蘑菇丢失）时产出，**绝不回退状态**
+- **明眼护符 / 阿凯尼的荣耀**："已拥有"判断只查背包，**穿着不算** ✗ 于是换难度后穿着装备再刷一次。改用 `PlayerOwnsItem()`（含装备栏）；并且"已经拥有但任务尚未完成"时直接把任务置为完成，避免出现"因为身上有护符反而拿不到、任务永远卡住"
+- **拉扎鲁斯之杖**：交给凯恩后任务只是 `QUEST_ACTIVE`（`_qvar1 = 2`），原守卫只拦 `QUEST_DONE` ✗ 所以还能再拿一把。现在要求 `_qvar1 < 2`（尚未交给凯恩）且身上没有杖
+- **拉齐达南**：守卫加在 `PlaceQuestMonsters` / `GetLevelMTypes`，但 `PlaceUniqueMonsters` 只过滤 `QUEST_NOTAVAIL` ✗ —— 第 14 层随机抽到 `MT_RBLACK`（血骑士）作为基础怪时，他会作为独特怪被重新放置。现在 `PlaceUniqueMonsters` 也跳过 `QUEST_DONE` 的拉齐达南
+- **迪亚波罗宝石掉落滚两次**：`MonsterDeath()` 已经先调 `SpawnLoot()`（其中含宝石判定），`DiabloDeath()` 里又调了一次 —— 删掉后者（原注释"迪亚波罗不走 SpawnLoot"是错的）
+- **多人宝石掉落用错难度**：`Ed3eTryDropGem()` 用本机的 `Ed3eActiveDifficulty` 掷骰，主客难度不同就会生成不同宝石（甚至一方有、一方没有）。联机时改用 `sgGameInitInfo.nDifficulty`（由主机同步），单人仍用本机难度
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩
