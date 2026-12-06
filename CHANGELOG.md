@@ -62,14 +62,14 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 | 符文 | 武器 | 引擎落点 | 其他 | 引擎落点 |
 |---|---|---|---|---|
 | 阿尔 | +20% 光照 | `_iPLLight += 2`（引擎按 ×10 显示成 +20%） | 同左 | 同左 |
-| 恩 | +20 命中 | `_iPLToHit += 20` | +10 护甲 | `_iPLAC += 10` |
+| 恩 | +20 命中 | `_iPLToHit += 20` | +10 护甲 | `_iAC += 10`（平值，不是 `_iPLAC` 的百分比） |
 | 伊斯 | +50% 对亡灵 | `Ed3eSocketUndeadDamagePercent()` 汇总 | -2 受伤 | `_iPLGetHit -= 2` |
 | 奥姆 | +50 耐久上限 | `_iMaxDur/_iDurability += 50`（不可破坏的不吃） | 同左 | 同左 |
 | 沃尔 | 反击 | `ItemSpecialEffect::Riposte`（新位，见下） | 快速格挡 | `FastBlock` |
 | 伦 | +3 充能 | `_iMaxCharges/_iCharges += 3`，只对**本来就有法术**的装备生效 | 陷阱减半 | `HalfTrapDamage` |
 | 凯尔 | +7 力量 | `_iPLStr` | +7 敏捷 | `_iPLDex` |
 | 祖尔 | +2 法术等级 | `_iSplLvlAdd` | 攻击者 1-3 | `Thorns` |
-| 萨恩 | 极快攻击 | `FastestAttack` | 极快打击恢复 | `FastestHitRecovery` |
+| 萨恩 | 极速攻击 | `FasterAttack` | 极速打击回复 | `FasterHitRecovery` |
 | 维尔姆 | 5% 吸魔 | `Ed3eSocketManaStealPercent()` 汇总 | +50 法力 | `_iPLMana` |
 | 佐拉克 | 5% 吸血 | `Ed3eSocketLifeStealPercent()` 汇总 | +50 生命 | `_iPLHP` |
 | 米伦 | +10 全属性 | `_iPLStr/Dex/Mag/Vit` | +10 全抗 | `_iPLFR/LR/MR` |
@@ -89,6 +89,13 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 - 提示：`strikes back at a monster that hits the player` → 中文"反击目标（被打中时还击一次）"；`ed3e-zh_CN-extra.po` +1 条，`zh_CN.mo` 2444 条
 - 自检加一项：沃尔在武器上必须带 `Riposte` 且**不带** `Thorns`
 - 另外顺手确认了另一件事：**祖尔在武器上显示的是"+2 法术等级"**（`_iSplLvlAdd`），不会显示那句话；武器上出现"攻击者受到 1-3 点伤害"只可能来自第一版的沃尔，改完就不会再出现
+
+**第二遍逐格核对（用户要求"不要偷懒"）：又抓到两处**
+- 用户提醒后把 `符文.xlsx` 重新整本 dump 了一遍（值 / 公式 / 批注 / 隐藏表 / 合并单元格，12 行 × 5 列，没有批注也没有别的数据），然后**每一格对着引擎的实际字段含义**重查，发现两处把"字面像"的东西接错了：
+  1. **恩的其余部位"+10 护甲"接错了字段**：第一版写的是 `_iPLAC`，而 `_iPLAC` 在引擎里是**百分比**（`GetBonusAC()` = `_iAC * _iPLAC / 100`，前缀 `IPL_ACP` 用的就是它）。结果"+10 护甲"实际变成"这件装备自身护甲的 +10%"——头盔 15 护甲只加 1 点，短盾 3 护甲只加 1 点。表里写的是"+10护甲"（没有 %，和"+50耐久度"一样是平值），所以改成直接加在物品自身护甲 `Item::_iAC` 上，现在打开物品是"护甲: 13"这种 +10，玩家 AC 也 +10。存档里 `_iAC` 是逐字段存的（`loadsave.cpp` 的 `LoadItemData`），不会因为读档丢
+  2. **萨恩的"极速"接错了档位**：引擎的攻击速度/打击恢复各四档，游戏自带中文是 **快速 = Quick / 更快 = Fast / 极速 = Faster / 最快 = Fastest**（`zh_CN.po` 里 `quick attack` / `fast attack` / `faster attack` / `fastest attack` 的现成译文）。表里写"极速攻击速度""极速打击恢复"，对应的是 **`FasterAttack` / `FasterHitRecovery`**，第一版直接给了最高的 `Fastest*`。现在改成 Faster 档，提示文字也正好是游戏里的"极速攻击 / 极速打击回复"
+- 其余 22 格重新对过，确认无误：光照半径（`_iPLLight` 2 = 游戏显示 +20%，因为引擎按 ×10 显示百分比）、命中（`_iPLToHit` 是百分点）、对亡灵伤害（玩家级百分比汇总）、耐久（`_iMaxDur/_iDurability` 平值）、反击（新 `Riposte`）、充能（`_iMaxCharges/_iCharges`）、力量/敏捷/生命/法力/全属性/全抗（`_iPLStr/_iPLDex/_iPLHP/_iPLMana/_iPLFR-LR-MR`）、-2 受伤（`_iPLGetHit` 平值）、快速格挡（`FastBlock`）、陷阱减半（`HalfTrapDamage`）、攻击者 1-3（`Thorns`）、偷取 5%（`_pI*Steal` 精确百分比）、技能等级（`_iSplLvlAdd`）
+- 自检因此再加两项：恩在盾上必须是 `_iAC` +10 且 `_iPLAC` 保持 0；萨恩在武器/盾上必须是 `Faster*` 且**不带** `Fastest*`。这样下次再有人把这两类字段接错，进城镇就会在日志里报 FAIL
 
 **掉落**（`Ed3eTryDropRune()`，接在 `SpawnLoot()` 里宝石之后，独立掷一次）
 - 第一层（basis points，100 = 1%）：普通 小怪 10..20 / 暗金 100..200；噩梦 20..50 / 200..400；地狱 50..100 / 400..600。区间内按"怪在本难度里的深度"线性插值，和宝石掉落同一套 `ProgressInDifficulty()`

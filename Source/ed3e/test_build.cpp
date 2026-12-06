@@ -338,6 +338,36 @@ void RunSelfCheck()
 	if (!riposteOk)
 		failures++;
 
+	// 9. En's armour column is a flat +10 armour (Item::_iAC). The percent field _iPLAC would have
+	// turned it into "+10% of the item's own armour", which is one point on a helm.
+	Item enShield;
+	InitializeItem(enShield, IDI_WARRSHLD);
+	const int baseAc = enShield._iAC;
+	enShield._iSockets = 1;
+	Ed3eSetSocketRune(enShield, 0, 1 /* En */);
+	const bool acOk = enShield._iAC == baseAc + 10 && enShield._iPLAC == 0;
+	LogInfo(StrCat("ed3e self-check: ", acOk ? "PASS" : "FAIL", " En on armour is a flat +10 armour (",
+	    baseAc, " -> ", enShield._iAC, ", percent field ", enShield._iPLAC, ")"));
+	if (!acOk)
+		failures++;
+
+	// 10. Tharn is the "极速" (Faster) tier of the engine flags, not "最快" (Fastest).
+	Item tharnBlade;
+	InitializeItem(tharnBlade, IDI_WARRIOR);
+	tharnBlade._iSockets = 1;
+	Ed3eSetSocketRune(tharnBlade, 0, 8 /* Tharn */);
+	Item tharnShield;
+	InitializeItem(tharnShield, IDI_WARRSHLD);
+	tharnShield._iSockets = 1;
+	Ed3eSetSocketRune(tharnShield, 0, 8 /* Tharn */);
+	const bool speedOk = HasAnyOf(tharnBlade._iFlags, ItemSpecialEffect::FasterAttack)
+	    && HasNoneOf(tharnBlade._iFlags, ItemSpecialEffect::FastestAttack)
+	    && HasAnyOf(tharnShield._iFlags, ItemSpecialEffect::FasterHitRecovery)
+	    && HasNoneOf(tharnShield._iFlags, ItemSpecialEffect::FastestHitRecovery);
+	LogInfo(StrCat("ed3e self-check: ", speedOk ? "PASS" : "FAIL", " Tharn is the Faster tier, not the Fastest one"));
+	if (!speedOk)
+		failures++;
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

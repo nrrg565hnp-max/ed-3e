@@ -99,7 +99,9 @@ RuneBonus Ed3eRuneWeaponBonus(int runeIndex)
 		bonus.spellLevels = 2;
 		break;
 	case 8: // Tharn
-		bonus.weaponEffect = ItemSpecialEffect::FastestAttack;
+		// "极速攻击" is the base game's Chinese for the *Faster* tier (快速 = Quick, 更快 = Fast,
+		// 极速 = Faster, 最快 = Fastest), so this must not be the Fastest flag.
+		bonus.weaponEffect = ItemSpecialEffect::FasterAttack;
 		break;
 	case 9: // Velm
 		bonus.stealManaPercent = 5;
@@ -124,6 +126,9 @@ RuneBonus Ed3eRuneOtherBonus(int runeIndex)
 		bonus.lightRadius = 2;
 		break;
 	case 1: // En
+		// The other column is a flat armour bonus, so it goes into the item's own armour value.
+		// Item::_iPLAC is a *percentage* of that value (GetBonusAC() multiplies by it), which would
+		// have turned "+10 armour" into "+10% of the item's armour" (one point on a normal helm).
 		bonus.armorClass = 10;
 		break;
 	case 2: // Is
@@ -145,7 +150,8 @@ RuneBonus Ed3eRuneOtherBonus(int runeIndex)
 		bonus.otherEffect = ItemSpecialEffect::Thorns;
 		break;
 	case 8: // Tharn
-		bonus.otherEffect = ItemSpecialEffect::FastestHitRecovery;
+		// "极速打击恢复" is the *Faster* tier in the base game's Chinese (快速 / 更快 / 极速 / 最快).
+		bonus.otherEffect = ItemSpecialEffect::FasterHitRecovery;
 		break;
 	case 9: // Velm
 		bonus.mana = 50;
@@ -171,7 +177,7 @@ void Ed3eApplyRuneBonus(Item &item, int runeIndex)
 
 	item._iPLLight = static_cast<int16_t>(item._iPLLight + bonus.lightRadius);
 	item._iPLToHit = static_cast<int16_t>(item._iPLToHit + bonus.toHit);
-	item._iPLAC = static_cast<int16_t>(item._iPLAC + bonus.armorClass);
+	item._iAC = static_cast<int16_t>(item._iAC + bonus.armorClass);
 	item._iPLGetHit = static_cast<int16_t>(item._iPLGetHit + bonus.damageTaken);
 	item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.strength);
 	item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.dexterity);
