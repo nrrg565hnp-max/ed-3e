@@ -596,7 +596,10 @@ void ResyncQuests()
 			warlord->goal = MonsterGoal::Normal;
 		}
 	}
-	if (Quests[Q_VEIL].IsAvailable() && gbIsMultiplayer) {
+	// ed-3e: also in single player. If the player quit between handing over the elixir and
+	// Lachdanan finishing his farewell, the quest used to stay ACTIVE with no elixir left in the
+	// game; restoring his 'already served' state lets the scripted death complete it on return.
+	if (Quests[Q_VEIL].IsAvailable()) {
 		Monster *lachdan = FindUniqueMonster(UniqueMonsterType::Lachdan);
 		if (lachdan != nullptr) {
 			switch (Quests[Q_VEIL]._qvar2) {
