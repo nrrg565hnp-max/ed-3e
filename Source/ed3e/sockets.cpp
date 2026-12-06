@@ -223,6 +223,14 @@ void Ed3eStoreSocketCount(Item &item)
 
 void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 {
+	// ed-3e: dwBuff carries unrelated flag bits as well, and some load paths call this before the
+	// item type is known. Start from a clean slate and only ever keep sockets on an item that can
+	// carry them - a gem must never come back with sockets, which would let it be gemmed itself.
+	item._iSockets = 0;
+	item._iSockGems[0] = 0;
+	item._iSockGems[1] = 0;
+	item._iSockGems[2] = 0;
+
 	// The count is rolled from the item seed, but not every recreation path runs SetupItem(), so
 	// the saved value wins when the item can carry sockets.
 	if (Ed3eIsSocketable(item) && item._iMagical == ITEM_QUALITY_NORMAL) {
@@ -356,6 +364,9 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 		return false;
 	if (target._iMagical != ITEM_QUALITY_NORMAL || target._iSockets == 0)
 		return false;
+	// ed-3e: only gear can hold a gem, never another gem.
+	if (!Ed3eIsSocketable(target))
+		return false;
 
 	int freeSocket = -1;
 	for (int i = 0; i < target._iSockets; i++) {
@@ -411,7 +422,7 @@ void Ed3eDrawSockets(const Surface &out, Point position, ClxSprite sprite, const
 
 std::string Ed3eItemNameWithSockets(const Item &item)
 {
-	if (item._iSockets == 0)
+	if (item._iSockets == 0 || !Ed3eIsSocketable(item))
 		return std::string { item.getName().str() };
 	return StrCat(item.getName().str(), _(" (Sockets)"));
 }
@@ -419,7 +430,7 @@ std::string Ed3eItemNameWithSockets(const Item &item)
 std::string Ed3eSocketBonusLines(const Item &item)
 {
 	std::string text;
-	if (item._iSockets == 0)
+	if (item._iSockets == 0 || !Ed3eIsSocketable(item))
 		return text;
 
 	const bool weapon = IsWeaponType(item._itype);
