@@ -188,6 +188,36 @@
   - 本工程头文件依赖追踪失效：翻这个宏后必须 touch `test_build.cpp`，否则 `.obj` 不重编
 - **测试版 F12**：给一柄天启法杖（0 力量 / 魔法 / 敏捷需求、255 充能、自动装备并设为待施法）。`_iMiscId` 必须是 `IMISC_STAFF`，否则不算法术法杖（不显示充能、装备也不提供法术）
 
+### 2026-12-05 夜间（魔像改血骑士、灵化术改火环、天启退场、闪电墙）
+
+- **骨灵**（收尾两个问题）
+  - 伤害按 `MonsterMHit` 里的 `(monster.hitPoints / 3).whole()` 结算 —— 这一条**本来就在引擎里**，1/3 当前生命。之前 `ProcessBoneSpirit` 锁敌时写的 `_midam = hitPoints.raw() >> 7`（看着像 1/2）只是给 min/max 赋值，`MonsterMHit` 对 BoneSpirit **直接忽略**这两个参数，所以那个 1/2 从来没生效过；`CheckMissileCol` 里为它加的覆写也是多余的，已删除
+  - **打不出伤害的真因**：1/3 当前生命是整数除法，会收敛到 0。日志里抓到 `hit roll 18 vs 95 hp 2 damage 0` —— 怪剩 2 点血之后每发都是 0，永远打不死。加了伤害下限 `std::max(1, ...)`
+  - 测试版加了诊断日志（`Ed3eTestBuild` 里）：命中骰、命中率、目标当前血量、结算伤害
+- **魔像（Golem）改为召唤血骑士**（`ed3e/elemental.cpp`）：
+  - `AddGolem()` 不再生成傀儡，改调同伴模块的 `Ed3eSummonBloodKnight()`
+  - 同伴模块从"只有岩浆魔"改成**种类感知**（`SummonKind::{Elemental, BloodKnight}`）：岩浆魔才做火焰染色与火球伤害，血骑士不做
+  - 血骑士用 `MT_RBLACK`（图像、动画、音效、抗性全部是它自己的：魔法免疫 / 火抗 / 闪电免疫），**攻击力固定 1 点**（`minDamage = maxDamage = 64`，纯坦克）
+  - **血量按难度**：`InitMonster()` 会给单人游戏里生成的怪物**血量减半**，而且引擎本身**没有难度缩放**（暗黑一靠不同怪种），所以血量在召唤后直接赋值：普通 200 / 噩梦 350 / 地狱 500
+  - 召唤物规则全部继承：单同伴位（与复活、岩浆魔互斥）、跨层硬清除 + 孤儿回收、死亡不留尸体、玩家法术不伤自己人、左上角头像
+  - 法术名译文改为「召唤血骑士」（`pgettext("spell", "Golem")`）
+- **灵化术（Etherealize）改为火环（Ring of Fire）**：
+  - 灵化术原本是个空壳：弹道行 `addFn`/`processFn` 都是空的，`SpellFlag::Etherealize` 在代码里有判定（箭矢无效、怪物不攻击、玩家互打无效）但**没有任何地方去设置它**，所以花 100 蓝只听到一声响
+  - 引擎里其实一直有地狱火的火环实现（`AddRingOfFire` / `ProcessRingOfFire`，以施法点为中心半径 3 格铺 `FireWall`），只是没有数据行调用它。弹道行保留 `Etherealize` 这个名字（**弹道表按行序对应枚举，改名会整体错位**），只把 `addFn`/`processFn` 换成火环
+  - `ProcessRingOfFire` 原来用 `TARGET_BOTH`（怪物法术，敌我通吃），玩家施放时改成 `TARGET_MONSTERS`，不会烧到自己
+  - 法术数据：60 蓝 / 每级 -2 / 下限 40、书 12 层起、法杖 10 级、需求 85 智力
+- **天启（Apocalypse）打入冷宫**：
+  - 数据保留（迪亚波罗的 `DiabloApocalypse` 还要用它），但**书 -1、法杖等级 15 → -1**，卷轴本来就没有 → 正常游戏再也拿不到
+- **闪电墙（Lightning Wall）顶上天启的法术书格位**：
+  - 法术表是按行序对应 `SpellID` 的，所以补了枚举缺的三行占位（`Mana`、`Magi`、`Jester`，全部 `bookLevel -1`、无法术、放不出来），第 40 行才是真正的 `LightningWall`
+  - 弹道表能复用的只有闲置行：`ChainBall`（原本 addFn/processFn 全空，没有任何法术引用）改成单格墙段，`DoomSerpents`（同样闲置）改成"墙的建造者" `AddLightningWallRow`
+  - 引擎的 `AddLightningWall` **不打伤害**（`_midam` 一直是 0），补上 `(2 × 等级 + 8) × 1.125^法术等级`，注意 `ProcessLightningWall` 用 `isDamageShifted = true` 调用，所以传的是定点值（`×64`）
+  - 原实现只是"一个会飞的弹道"落地留一格；现在 `AddLightningWallRow` 以瞄准点为中心、**沿与施法方向垂直的方向**铺一排静止墙段（1 级 3 格，最高 9 格，每侧 `min(4, 1 + 等级/3)`）
+  - `ProcessLightningWall` 加了 20 帧命中冷却（`var4`），否则怪站在墙里会**每帧挨一下**（一秒 20 次）
+  - 寿命从地狱火的 `255 × (等级+1)`（10 级 2 分 20 秒）改成**与火墙一致**的 `160 × (等级+1)`（10 级 88 秒）
+  - 法术数据：50 蓝 / 每级 -2 / 下限 30、书 11 层起、法杖 9 级、需求 80 智力；法术书第 4 页第 4 格由天启换成闪电墙
+- **翻译合并脚本的上下文 bug**（`Translations/build_zh.py`）：原来用 `base.find(entry.msgid)` 匹配，而 **polib 的 `find()` 忽略 msgctxt**。`Golem` 在字典里存在两条（物品/怪物名一条，`msgctxt "spell"` 一条），于是"召唤血骑士"被写进了物品名，法术名永远是旧的 —— 这也解释了为什么 `Warp`/`火环`/`闪电墙` 能生效而 `Golem` 不行。现在按 `(msgctxt, msgid)` 双键匹配，新增条目也带 context
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩
