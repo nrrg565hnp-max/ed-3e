@@ -2284,8 +2284,13 @@ void DrunkEnter()
 
 int TakeGold(Player &player, int cost, bool skipMaxPiles)
 {
-	for (int i = 0; i < player._pNumInv; i++) {
+	// ed-3e: the hero keeps all of their gold in a single pile that sits just past the counted
+	// inventory slots, so the old _pNumInv bound never reached it and every purchase was charged to
+	// the shared stash instead while the pile stayed untouched.
+	for (int i = 0; i < static_cast<int>(std::size(player.InvList)); i++) {
 		auto &item = player.InvList[i];
+		if (item.isEmpty())
+			continue;
 		if (item._itype != ItemType::Gold || (skipMaxPiles && item._ivalue == MaxGold))
 			continue;
 

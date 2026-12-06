@@ -3735,6 +3735,24 @@ void SpawnQuestItem(_item_indexes itemid, Point position, int randarea, Selectio
 	if (ActiveItemCount >= MAXITEMS)
 		return;
 
+	// ed-3e: an occupied tile used to lose the item that was already lying there (dItem was simply
+	// overwritten and the old item could neither be seen nor picked up). Look for a nearby free
+	// tile when no search area was requested.
+	if (randarea <= 0 && !ItemSpaceOk(position)) {
+		bool placed = false;
+		for (int radius = 1; radius <= 8 && !placed; radius++) {
+			for (int dy = -radius; dy <= radius && !placed; dy++) {
+				for (int dx = -radius; dx <= radius && !placed; dx++) {
+					const Point candidate { position.x + dx, position.y + dy };
+					if (ItemSpaceOk(candidate)) {
+						position = candidate;
+						placed = true;
+					}
+				}
+			}
+		}
+	}
+
 	const int ii = AllocateItem();
 	auto &item = Items[ii];
 

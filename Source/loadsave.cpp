@@ -1119,6 +1119,8 @@ void LoadMatchingItems(LoadHelper &file, const Player &player, const int n, Item
 				unpackedItem._iDurability = ClampDurability(unpackedItem, heroItem._iDurability);
 				unpackedItem._iMaxCharges = std::clamp<int>(heroItem._iMaxCharges, 0, unpackedItem._iMaxCharges);
 				unpackedItem._iCharges = std::clamp<int>(heroItem._iCharges, 0, unpackedItem._iMaxCharges);
+				Ed3eLoadSockets(unpackedItem, heroItem.dwBuff);
+				Ed3eApplySocketBonuses(unpackedItem);
 			}
 			if (gbIsHellfire) {
 				unpackedItem._iPLToHit = ClampToHit(unpackedItem, heroItem._iPLToHit); // Oil of Accuracy
@@ -2478,6 +2480,10 @@ void LoadStash()
 	Stash.stashList.resize(itemCount);
 	for (unsigned i = 0; i < itemCount; i++) {
 		LoadAndValidateItemData(file, Stash.stashList[i]);
+		// ed-3e: the sockets and the inserted gems live in the spare dwBuff bits, which the item
+		// decoder does not restore - without this a socketed item came out of the stash empty and
+		// the next stash save erased the gems for good.
+		Ed3eLoadSockets(Stash.stashList[i], Stash.stashList[i].dwBuff);
 	}
 
 	Stash.SetPage(file.NextLE<uint32_t>());
@@ -2993,8 +2999,10 @@ void SaveHeroItems(SaveWriter &saveWriter, Player &player)
 
 	for (const Item &item : player.InvBody)
 		SaveItem(file, item);
-	for (const Item &item : player.InvList)
-		SaveItem(file, item);
+	// ed-3e: the capacity above covers InventoryGridCells backpack slots, so the hidden gold pile
+	// (one slot past them) must not be written - the reader only expects the grid slots.
+	for (int i = 0; i < InventoryGridCells; i++)
+		SaveItem(file, player.InvList[i]);
 	for (const Item &item : player.SpdList)
 		SaveItem(file, item);
 }

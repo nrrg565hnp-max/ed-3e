@@ -504,6 +504,8 @@ enum class ItemSpecialEffect : uint32_t {
 	Thorns                 = 1 << 26,
 	NoMana                 = 1 << 27,
 	HalfTrapDamage         = 1 << 28,
+	/** ed-3e: the socketed gems' bonuses are already baked into this item's stat fields. */
+	SocketBonusApplied     = 1U << 29,
 	TripleDemonDamage      = 1 << 30,
 	ZeroResistance         = 1U << 31,
 	// clang-format on

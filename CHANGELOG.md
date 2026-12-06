@@ -331,6 +331,20 @@
 - **奥格登招牌**（补完）：之前只拦了"怪物不生成"（`PlaceQuestMonsters`），地形与箱子仍在生成。现在 `DRLG_CheckQuests` 跳过 `DrawLTBanner`，`OBJ_SIGNCHEST` 也不再放置，整个营地随任务完成一起消失
 - 其它任务场景（屠夫、骷髅王、白骨密室、鲜血战神、拉扎鲁斯密室）**未改动**
 
+### 2026-12-06 下午（1.0 前置：修复六个严重问题）
+
+审计出 36 条问题，先修最严重的六条：
+
+- **买东西不花钱、仓库金币被扣成负数**（v0.3 金币改造的回归）：`TakeGold()` 原来的循环上界是 `player._pNumInv`，而金币堆放在 `InvList[40]` 且**不计入** `_pNumInv`，于是永远扫不到它 → 返回未付的余额 → `TakePlrsMoney` 整笔从 `Stash.gold` 扣（可为负），`ValidatePlayer` 下一帧又把 `_pGold` 从没动过的堆里重算回来。现在循环覆盖整个 `InvList`（跳过空条目），金币堆重新参与支付
+- **凹槽宝石加成重复叠加**：加成直接写进物品自身的 `_iFMinDam/_iLMinDam/_iPLToHit/_iPLDamMod/_iFlags`，而这些字段**随物品存盘**，`Ed3eLoadSockets()` 每次读档又调用一次 `Ed3eApplySocketBonuses()`，于是每读一次档就再加一遍；插第 2、3 颗宝石时前面的也会重复应用
+  - 新增效果位 `ItemSpecialEffect::SocketBonusApplied`（`1U << 29`，原本空闲）作为"已结算"标记
+  - `Ed3eApplySocketBonuses()` 只在标记未置位时结算并置位；把单颗宝石的结算拆成 `ApplyOneGemBonus()`，插入宝石时**只结算新插入的那颗**
+  - 读档路径不再重复结算（记录里已经带了加成）；只有"按种子重新生成物品"的路径（`UnPackItem`、多人 CF 不匹配重建）才补一次结算，因为那些路径的数值字段被重建过
+- **仓库里的带孔装备读档丢槽、丢宝石**：`LoadStash()` 只调 `LoadAndValidateItemData()`，漏了 `Ed3eLoadSockets()`（其它路径都有），取出来没孔，下次 `SaveStash` 把 `dwBuff` 写成 0 永久丢失。已补
+- **属性 ≥256 读档被截成 8 位**：`UnPackPlayer()` 里遗留 `std::min<uint8_t>(packed.pBaseStr, …)`，16 位属性改造后仍把两端截成 8 位（256→0、275→19）。四处改为 `std::min<int>`
+- **`SaveHeroItems` 容量按 40 格算却写 41 格**：`itemCount` 用的是 `InventoryGridCells`（40），而循环是 `for (const Item &item : player.InvList)`（41 条，含隐藏金币堆）→ 超出容量的最后一条被 `SaveHelper` 静默丢弃，读取端按 40+8 解析后整体错位。改为只写前 40 格
+- **宝石掉在已有物品的格子上会吞掉那件物品**：`SpawnQuestItem()` 直接写 `dItem[x][y]`，`randarea == 0`（宝石掉落正是这种）时不做空位检查 → 原物品既画不出也捡不起来。现在若目标格被占用，就在 8 格半径内找最近的空位
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

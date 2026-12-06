@@ -261,7 +261,8 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 	// Keep the item's own copy in sync, so every save path picks the state up.
 	item.dwBuff = Ed3eSaveSockets(item, dwBuff);
 	Ed3eUpdateSocketName(item);
-	Ed3eApplySocketBonuses(item);
+	// The bonuses are baked into the saved stat fields, so they must not be applied here - the
+	// paths that rebuild an item from its seed call Ed3eApplySocketBonuses() themselves.
 }
 
 uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
@@ -288,75 +289,91 @@ int Ed3eSocketUndeadDamagePercent(const Item &item)
 	return percent;
 }
 
+namespace {
+
+/**
+ * @brief Bakes one gem's bonus into the item's own stat fields.
+ *
+ * Those fields are part of the saved item record, so this has to run exactly once per gem -
+ * see ItemSpecialEffect::SocketBonusApplied.
+ */
+void ApplyOneGemBonus(Item &item, int gemIndex)
+{
+	const GemFamily gem = GemEffect(gemIndex);
+
+	if (IsWeaponType(item._itype)) {
+		// ed-3e: ruby and topaz are real elemental damage, not flat physical damage. Both flags
+		// can be set at once, so a weapon with a ruby and a topaz deals both.
+		if (gem.weaponElement == 1) {
+			item._iFMinDam += static_cast<int16_t>(gem.weaponMin);
+			item._iFMaxDam += static_cast<int16_t>(gem.weaponMax);
+			item._iFlags |= ItemSpecialEffect::FireDamage;
+		} else if (gem.weaponElement == 2) {
+			item._iLMinDam += static_cast<int16_t>(gem.weaponMin);
+			item._iLMaxDam += static_cast<int16_t>(gem.weaponMax);
+			item._iFlags |= ItemSpecialEffect::LightningDamage;
+		}
+		item._iPLToHit += gem.weaponToHit;
+		item._iPLDamMod += gem.weaponDamagePercent;
+		if (gem.stealLife >= 3) // the engine only knows fixed steal values
+			item._iFlags |= ItemSpecialEffect::StealLife3;
+		else if (gem.stealLife > 0)
+			item._iFlags |= ItemSpecialEffect::RandomStealLife;
+		if (gem.stealMana >= 5)
+			item._iFlags |= ItemSpecialEffect::StealMana5;
+		else if (gem.stealMana > 0)
+			item._iFlags |= ItemSpecialEffect::StealMana3;
+		return;
+	}
+
+	if (IsArmourType(item._itype)) {
+		switch (GemKind(gemIndex)) {
+		case 0: // ruby: life
+			item._iPLHP += Fixed10_6::fromInt(gem.life);
+			break;
+		case 1: // topaz: mana
+			item._iPLMana += Fixed10_6::fromInt(gem.mana);
+			break;
+		case 2: // amethyst: strength
+			item._iPLStr = static_cast<int16_t>(item._iPLStr + gem.attribute);
+			break;
+		case 3: // diamond: dexterity
+			item._iPLDex = static_cast<int16_t>(item._iPLDex + gem.attribute);
+			break;
+		default: // skull: vitality
+			item._iPLVit = static_cast<int16_t>(item._iPLVit + gem.attribute);
+			break;
+		}
+		return;
+	}
+
+	if (item._itype == ItemType::Shield) {
+		item._iPLAC = static_cast<int16_t>(item._iPLAC + gem.ac);
+		item._iPLFR = static_cast<int16_t>(item._iPLFR + gem.resistFire);
+		item._iPLLR = static_cast<int16_t>(item._iPLLR + gem.resistLightning);
+		item._iPLMR = static_cast<int16_t>(item._iPLMR + gem.resistMagic);
+		item._iPLMag = static_cast<int16_t>(item._iPLMag + gem.magic);
+	}
+}
+
+} // namespace
+
 void Ed3eApplySocketBonuses(Item &item)
 {
 	if (Ed3eSocketCount(item) == 0)
 		return;
-
-	const bool weapon = IsWeaponType(item._itype);
-	const bool armour = IsArmourType(item._itype);
-	const bool shield = item._itype == ItemType::Shield;
+	// ed-3e: the bonus is baked into saved fields, so applying it twice multiplies it - which is
+	// what used to happen on every load and on every further gem. The spare effect bit records
+	// that the gems currently in the item are already accounted for.
+	if (HasAnyOf(item._iFlags, ItemSpecialEffect::SocketBonusApplied))
+		return;
 
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int gemIndex = Ed3eSocketGem(item, socket);
-		if (gemIndex < 0)
-			continue;
-		const GemFamily gem = GemEffect(gemIndex);
-
-		if (weapon) {
-			// ed-3e: ruby and topaz are real elemental damage, not flat physical damage. Both flags
-			// can be set at once, so a weapon with a ruby and a topaz deals both.
-			if (gem.weaponElement == 1) {
-				item._iFMinDam += static_cast<int16_t>(gem.weaponMin);
-				item._iFMaxDam += static_cast<int16_t>(gem.weaponMax);
-				item._iFlags |= ItemSpecialEffect::FireDamage;
-			} else if (gem.weaponElement == 2) {
-				item._iLMinDam += static_cast<int16_t>(gem.weaponMin);
-				item._iLMaxDam += static_cast<int16_t>(gem.weaponMax);
-				item._iFlags |= ItemSpecialEffect::LightningDamage;
-			}
-			item._iPLToHit += gem.weaponToHit;
-			item._iPLDamMod += gem.weaponDamagePercent;
-			if (gem.stealLife >= 3) // the engine only knows fixed steal values
-				item._iFlags |= ItemSpecialEffect::StealLife3;
-			else if (gem.stealLife > 0)
-				item._iFlags |= ItemSpecialEffect::RandomStealLife;
-			if (gem.stealMana >= 5)
-				item._iFlags |= ItemSpecialEffect::StealMana5;
-			else if (gem.stealMana > 0)
-				item._iFlags |= ItemSpecialEffect::StealMana3;
-			continue;
-		}
-
-		if (armour) {
-			switch (GemKind(gemIndex)) {
-			case 0: // ruby: life
-				item._iPLHP += Fixed10_6::fromInt(gem.life);
-				break;
-			case 1: // topaz: mana
-				item._iPLMana += Fixed10_6::fromInt(gem.mana);
-				break;
-			case 2: // amethyst: strength
-				item._iPLStr = static_cast<int16_t>(item._iPLStr + gem.attribute);
-				break;
-			case 3: // diamond: dexterity
-				item._iPLDex = static_cast<int16_t>(item._iPLDex + gem.attribute);
-				break;
-			default: // skull: vitality
-				item._iPLVit = static_cast<int16_t>(item._iPLVit + gem.attribute);
-				break;
-			}
-			continue;
-		}
-
-		if (shield) {
-			item._iPLAC = static_cast<int16_t>(item._iPLAC + gem.ac);
-			item._iPLFR = static_cast<int16_t>(item._iPLFR + gem.resistFire);
-			item._iPLLR = static_cast<int16_t>(item._iPLLR + gem.resistLightning);
-			item._iPLMR = static_cast<int16_t>(item._iPLMR + gem.resistMagic);
-			item._iPLMag = static_cast<int16_t>(item._iPLMag + gem.magic);
-		}
+		if (gemIndex >= 0)
+			ApplyOneGemBonus(item, gemIndex);
 	}
+	item._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 }
 
 void Ed3eUpdateSocketName(Item &item)
@@ -404,7 +421,9 @@ bool Ed3eTryInsertGem(Player &player, Item &target)
 	target.dwBuff = Ed3eSaveSockets(target, target.dwBuff);
 	target._iIdentified = true;
 	Ed3eUpdateSocketName(target);
-	Ed3eApplySocketBonuses(target);
+	// ed-3e: only the gem that was just inserted is new, the earlier ones are already baked in.
+	ApplyOneGemBonus(target, gemIndex);
+	target._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 	player.HoldItem.clear();
 	NewCursor(CURSOR_HAND);
 	CalcPlrInv(player, true);
