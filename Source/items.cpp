@@ -2970,6 +2970,22 @@ void CalcPlrInv(Player &player, bool loadgfx)
 	}
 }
 
+void RelinkItemsAt(Point position)
+{
+	if (!InDungeonBounds(position))
+		return;
+	dItem[position.x][position.y] = 0;
+	for (size_t i = 0; i < ActiveItemCount; i++) {
+		const Item &item = Items[ActiveItems[i]];
+		if (item.position != position)
+			continue;
+		// Items can share a tile; link the first one that is still there so repeated clicks keep
+		// finding a target instead of leaving the rest stranded and invisible.
+		dItem[position.x][position.y] = static_cast<int8_t>(ActiveItems[i] + 1);
+		return;
+	}
+}
+
 bool IsItemOnLevel(_item_indexes id)
 {
 	for (size_t i = 0; i < ActiveItemCount; i++) {
@@ -3792,7 +3808,10 @@ void SpawnRewardItem(_item_indexes itemid, Point position, bool sendmsg)
 	auto &item = Items[ii];
 
 	item.position = position;
-	dItem[position.x][position.y] = ii + 1;
+	// ed-3e: do not orphan an item that already lies here, my search above only runs for quest
+	// items; a reward item on an occupied tile waits until the older one is taken.
+	if (InDungeonBounds(position) && dItem[position.x][position.y] == 0)
+		dItem[position.x][position.y] = ii + 1;
 	const int curlv = ItemsGetCurrlevel();
 	GetItemAttrs(item, itemid, curlv);
 	item.setNewAnimation(true);

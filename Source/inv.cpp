@@ -21,6 +21,8 @@
 #include "controls/plrctrls.h"
 #include "diablo_msg.hpp"
 #include "cursor.h"
+#include "ed3e/build_flags.hpp"
+#include "utils/log.hpp"
 #include "cursor_defs.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/clx_sprite.hpp"
@@ -1099,7 +1101,9 @@ void CheckQuestItem(Player &player, Item &questItem)
 void CleanupItems(int ii)
 {
 	const Item &item = Items[ii];
-	dItem[item.position.x][item.position.y] = 0;
+	// ed-3e: the position has to survive the deletion below (DeleteItem swaps entries around).
+	const Point position = item.position;
+	dItem[position.x][position.y] = 0;
 
 	if (CornerStone.isAvailable() && item.position == CornerStone.position) {
 		CornerStone.item.clear();
@@ -1120,6 +1124,10 @@ void CleanupItems(int ii)
 
 		i++;
 	}
+
+	// ed-3e: other items may be lying on the same tile; the next one has to take over the tile so it
+	// can still be drawn and picked up.
+	RelinkItemsAt(position);
 }
 
 bool CanUseStaff(Item &staff, SpellID spell)
@@ -1748,8 +1756,11 @@ void InvGetItem(Player &player, int ii)
 	Item &item = Items[ii];
 	CloseGoldDrop();
 
-	if (dItem[item.position.x][item.position.y] == 0)
+	if (dItem[item.position.x][item.position.y] == 0) {
+		if constexpr (Ed3eTestBuild)
+			LogInfo(StrCat("ed3e: pickup refused, tile ", item.position.x, ",", item.position.y, " is not linked"));
 		return;
+	}
 
 	item._iCreateInfo &= ~CF_PREGEN;
 	CheckQuestItem(player, item);
@@ -1819,8 +1830,11 @@ void AutoGetItem(Player &player, Item *itemPointer, int ii)
 
 	CloseGoldDrop();
 
-	if (dItem[item.position.x][item.position.y] == 0)
+	if (dItem[item.position.x][item.position.y] == 0) {
+		if constexpr (Ed3eTestBuild)
+			LogInfo(StrCat("ed3e: pickup refused, tile ", item.position.x, ",", item.position.y, " is not linked"));
 		return;
+	}
 
 	item._iCreateInfo &= ~CF_PREGEN;
 	CheckQuestItem(player, item);
@@ -1867,6 +1881,8 @@ void AutoGetItem(Player &player, Item *itemPointer, int ii)
 	}
 
 	if (&player == MyPlayer) {
+		if constexpr (Ed3eTestBuild)
+			LogInfo(StrCat("ed3e: pickup refused, no room for item ", static_cast<int>(item.IDidx)));
 		player.Say(HeroSpeech::ICantCarryAnymore);
 	}
 	RespawnItem(item, true);

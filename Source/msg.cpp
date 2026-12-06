@@ -956,7 +956,9 @@ void DeltaLoadItems(const DLevel &deltaLevel)
 			const int x = deltaItem.x;
 			const int y = deltaItem.y;
 			item.position = GetItemPosition({ x, y });
-			dItem[item.position.x][item.position.y] = static_cast<int8_t>(ii + 1);
+			// ed-3e: several items can end up on one tile; keep the existing link.
+			if (dItem[item.position.x][item.position.y] == 0)
+				dItem[item.position.x][item.position.y] = static_cast<int8_t>(ii + 1);
 			RespawnItem(Items[ii], false);
 		}
 	}

@@ -293,7 +293,9 @@ void RespawnDeadItem(Item &&itm, Point target)
 	const int ii = AllocateItem();
 	Item &item = Items[ii];
 
-	dItem[target.x][target.y] = ii + 1;
+	// ed-3e: keep the item that is already on this tile linked, the new one is picked up later.
+	if (InDungeonBounds(target) && dItem[target.x][target.y] == 0)
+		dItem[target.x][target.y] = ii + 1;
 
 	item = itm;
 	item.position = target;

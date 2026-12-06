@@ -509,6 +509,15 @@ void CalcPlrInv(Player &player, bool Loadgfx);
 /** @brief ed-3e: true when an item with this id lies on the current level. */
 bool IsItemOnLevel(_item_indexes id);
 
+/**
+ * @brief ed-3e: points dItem at whatever item still lies on this tile, or clears it.
+ *
+ * Only one item per tile is ever referenced by dItem, so several items can share a tile (dropped
+ * on the same spot, or a quest reward landing on top of something). Whenever the referenced item
+ * is taken away the next one has to be linked, otherwise it can never be drawn or picked up again.
+ */
+void RelinkItemsAt(Point position);
+
 /** @brief ed-3e: true when the item is one of the gem items (see the gem range in tables/itemdat.h). */
 bool IsEd3eGemItem(const Item &item);
 
