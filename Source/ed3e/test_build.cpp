@@ -316,6 +316,7 @@ void RunSelfCheck()
 	// 7. A rune's baked bonus must be applied once, exactly like a gem's.
 	Item runeArmour;
 	InitializeItem(runeArmour, IDI_WARRIOR);
+	runeArmour._iSockets = 1;
 	Ed3eSetSocketRune(runeArmour, 0, 6 /* Kael: +7 strength on a weapon */);
 	const int strengthAfterFirst = runeArmour._iPLStr;
 	Ed3eApplySocketBonuses(runeArmour);
