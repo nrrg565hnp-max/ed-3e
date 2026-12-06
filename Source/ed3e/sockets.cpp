@@ -57,8 +57,11 @@ int GemTier(int gemIndex)
 
 /** Per tier values for one gem family, one column per equipment slot. */
 struct GemFamily {
-	/** Weapon: flat damage / to hit / damage percent. */
-	int weaponFlat;
+	/** Weapon: 0 none, 1 fire, 2 lightning. The damage range below is elemental. */
+	int weaponElement;
+	int weaponMin;
+	int weaponMax;
+	/** Weapon: to hit / damage percent. */
 	int weaponToHit;
 	int weaponDamagePercent;
 	/** Weapon: damage percent against undead only (the diamond). */
@@ -81,18 +84,16 @@ struct GemFamily {
 // The member order has to match GemFamily exactly, so a trailing zero is added everywhere and the
 // per tier values are filled in by GemEffect below.
 constexpr GemFamily GemFamilies[GemKindCount] = {
-	// Member order: weaponFlat, weaponToHit, weaponDamagePercent, weaponUndeadPercent, stealLife,
-	// stealMana, attribute, life, mana, ac, resistFire, resistLightning, resistMagic, magic.
-	// Ruby: fire damage, life, fire resistance
-	{ 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0 },
-	// Topaz: lightning damage, mana, lightning resistance
-	{ 2, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0 },
+	// Ruby: fire damage on a weapon, life and fire resistance elsewhere
+	{ .weaponElement = 1, .life = 5, .resistFire = 5 },
+	// Topaz: lightning damage on a weapon, mana and lightning resistance elsewhere
+	{ .weaponElement = 2, .mana = 5, .resistLightning = 5 },
 	// Amethyst: to hit, strength, armour class
-	{ 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0 },
+	{ .weaponToHit = 5, .ac = 5 },
 	// Diamond: damage against undead, dexterity, magic resistance
-	{ 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0 },
+	{ .attribute = 1, .resistMagic = 5 },
 	// Skull: life and mana steal, vitality, magic
-	{ 0, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1 },
+	{ .stealLife = 2, .stealMana = 1, .attribute = 1, .magic = 1 },
 };
 
 /** Per tier multiplier for the values above (the tables in the design document). */
@@ -103,13 +104,15 @@ GemFamily GemEffect(int gemIndex)
 	GemFamily family = GemFamilies[GemKind(gemIndex)];
 	const int tier = GemTier(gemIndex);
 	switch (GemKind(gemIndex)) {
-	case 0: // ruby: damage 1-2, 2-3, 3-4, 4-5, 5-6; life and fire resistance 5..25
-		family.weaponFlat = tier + 2;
+	case 0: // ruby: fire damage 1-2, 2-3, 3-4, 4-5, 5-6; life and fire resistance 5..25
+		family.weaponMin = tier + 1;
+		family.weaponMax = tier + 2;
 		family.life = 5 * TierScale[tier];
 		family.resistFire = 5 * TierScale[tier];
 		break;
-	case 1: // topaz: lightning damage; mana and lightning resistance
-		family.weaponFlat = tier + 2;
+	case 1: // topaz: lightning damage 1-2, 2-3, 3-4, 4-5, 5-6; mana and lightning resistance
+		family.weaponMin = tier + 1;
+		family.weaponMax = tier + 2;
 		family.mana = 5 * TierScale[tier];
 		family.resistLightning = 5 * TierScale[tier];
 		break;
@@ -296,7 +299,17 @@ void Ed3eApplySocketBonuses(Item &item)
 		const GemFamily gem = GemEffect(gemIndex);
 
 		if (weapon) {
-			item._iPLDam += gem.weaponFlat;
+			// ed-3e: ruby and topaz are real elemental damage, not flat physical damage. Both flags
+			// can be set at once, so a weapon with a ruby and a topaz deals both.
+			if (gem.weaponElement == 1) {
+				item._iFMinDam += static_cast<int16_t>(gem.weaponMin);
+				item._iFMaxDam += static_cast<int16_t>(gem.weaponMax);
+				item._iFlags |= ItemSpecialEffect::FireDamage;
+			} else if (gem.weaponElement == 2) {
+				item._iLMinDam += static_cast<int16_t>(gem.weaponMin);
+				item._iLMaxDam += static_cast<int16_t>(gem.weaponMax);
+				item._iFlags |= ItemSpecialEffect::LightningDamage;
+			}
 			item._iPLToHit += gem.weaponToHit;
 			item._iPLDamMod += gem.weaponDamagePercent;
 			if (gem.stealLife >= 3) // the engine only knows fixed steal values
@@ -444,8 +457,10 @@ std::string Ed3eSocketBonusLines(const Item &item)
 			continue;
 		const GemFamily gem = GemEffect(gemIndex);
 		if (weapon) {
-			if (gem.weaponFlat > 0)
-				text = StrCat(text, "\n", FormatRuntime(_("+{:d} Damage"), gem.weaponFlat));
+			if (gem.weaponElement == 1)
+				text = StrCat(text, "\n", FormatRuntime(_("Fire hit damage: {:d}-{:d}"), gem.weaponMin, gem.weaponMax));
+			else if (gem.weaponElement == 2)
+				text = StrCat(text, "\n", FormatRuntime(_("Lightning hit damage: {:d}-{:d}"), gem.weaponMin, gem.weaponMax));
 			if (gem.weaponToHit > 0)
 				text = StrCat(text, "\n", FormatRuntime(_("+{:d} To Hit"), gem.weaponToHit));
 			if (gem.weaponDamagePercent > 0)

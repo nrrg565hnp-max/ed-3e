@@ -3142,6 +3142,17 @@ void ProcessArrow(Missile &missile)
 		break;
 	}
 	MoveMissileAndCheckMissileCol(missile, GetMissileData(missile._mitype).damageType(), mind, maxd, true, false);
+	// ed-3e: elemental damage from socketed gems also applies to plain arrows, like Diablo II.
+	// var3 marks the arrow, so the two explosions are only spawned once.
+	if (missile._miHitFlag && missile.var3 == 0 && missile.sourceType() == MissileSource::Player) {
+		missile.var3 = 1;
+		const Player &player = MissileDamageSource(missile);
+		const Point position = missile.position.tile;
+		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::FireDamage))
+			AddMissile(position, { 1, 0 }, Direction::South, MissileID::WeaponExplosion, TARGET_MONSTERS, missile._misource, RandomIntBetween(player._pIFMinDam, player._pIFMaxDam), 0);
+		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::LightningDamage))
+			AddMissile(position, { 2, 0 }, Direction::South, MissileID::WeaponExplosion, TARGET_MONSTERS, missile._misource, RandomIntBetween(player._pILMinDam, player._pILMaxDam), 0);
+	}
 	if (missile.duration == 0)
 		missile._miDelFlag = true;
 	PutMissile(missile);
