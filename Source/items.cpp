@@ -2065,6 +2065,9 @@ bool WitchItemOk(const Player & /*player*/, const ItemData &item)
 		return false;
 	if (item.iMiscId > IMISC_OILFIRST && item.iMiscId < IMISC_OILLAST)
 		return false;
+	// ed-3e: no attribute elixirs in her stock either.
+	if (IsAnyOf(item.iMiscId, IMISC_ELIXSTR, IMISC_ELIXMAG, IMISC_ELIXDEX, IMISC_ELIXVIT))
+		return false;
 
 	return true;
 }
@@ -2090,16 +2093,7 @@ bool HealerItemOk(const Player &player, const ItemData &item)
 	if (item.iMiscId == IMISC_SCROLLT)
 		return item.iSpell == SpellID::HealOther;
 
-	if (!gbIsMultiplayer) {
-		if (item.iMiscId == IMISC_ELIXSTR)
-			return !gbIsHellfire || player._pBaseStr < player.GetMaximumAttributeValue(CharacterAttribute::Strength);
-		if (item.iMiscId == IMISC_ELIXMAG)
-			return !gbIsHellfire || player._pBaseMag < player.GetMaximumAttributeValue(CharacterAttribute::Magic);
-		if (item.iMiscId == IMISC_ELIXDEX)
-			return !gbIsHellfire || player._pBaseDex < player.GetMaximumAttributeValue(CharacterAttribute::Dexterity);
-		if (item.iMiscId == IMISC_ELIXVIT)
-			return !gbIsHellfire || player._pBaseVit < player.GetMaximumAttributeValue(CharacterAttribute::Vitality);
-	}
+	// ed-3e: the four attribute elixirs are gone from the game, so the healer never offers one.
 
 	if (item.iMiscId == IMISC_REJUV)
 		return true;
