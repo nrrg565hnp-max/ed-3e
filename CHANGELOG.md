@@ -482,6 +482,18 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
 - **骨灵会锁定自己的召唤物**：`lockOnNearest` 用 `FindClosest(from, 19)`，而它不排除玩家随从 ✗ 于是骨灵追着岩浆魔/血骑士/复活怪飞过去 —— 玩家弹道不伤随从 → **穿过去、白费一发**
   - 新增 `FindClosestEnemyForSpirit()`：同样的搜索但跳过 `isPlayerMinion()`，骨灵只用它
 
+### 2026-12-06 下午（显示与文案七条）
+
+- **地狱火伤害显示低了约 8 倍**：`GetDamageAmt(SpellID::Inferno)` 还是原版占位 `{3, level+4 + 一半}`，而真实伤害是每段 `(8i + 16) × 1.5`（`i ∈ [0, 等级]`，一段一次命中、`isDamageShifted = false` 所以就是整点伤害）。改成 `{24, 12 × 等级 + 24}`，与代码一致
+- **骷髅宝石提示与实现不符**：提示原来直接印宝石表的 2%/3%/4%，而引擎只有"随机吸血（0 ~ 伤害的 1/8）"和固定 3%/5% 几种旗标。现在提示改为描述真实效果（复用原版文案 `hit steals 3% life` / `hit steals 5% mana`，新增 `random life steal`）
+- **两处仍直读 `_iSockets`**：地面物品的信息行（`items.cpp` `GetItemStr`）与商店描述（`stores.cpp` `PrintStoreItem`）改用唯一判定入口 `Ed3eSocketCount()`
+- **佣兵两条文案没进翻译**：
+  - 雇佣行代码是 `"{} (level {:d}) - {:d} gold"`，而译文目录里是 `"{} (level {}) - {} gold"`（格式符被改过）→ 查不到，显示英文。补了正确条目：`{}（等级 {:d}）- {:d} 金币`
+  - `"Your mercenary has fallen."` 目录里根本没有 → 补 `你的佣兵已经阵亡。`
+- **净化后的城镇喷泉读档又变脏水**：`LoadGame` 里是 `InitQuests()` → `LoadGameLevel()` → `Ed3eApplyProgress()`，而城镇是在第二步生成的，当时任务表还是全新的 → 喷泉按"未净化"画，单人下也没有任何代码会修回来。改成**先应用进度再生成关卡**
+- **`CloseStash` 提前 return 导致仓库标志没清**：上一轮为"任务道具被仓库拒收"加的 `return` 让 `IsStashOpen` 留在 true（面板关不掉、Ctrl 点击还在往仓库搬）。重构为"腰带 → 背包 → 仓库（若允许）"依次尝试，都放不下就把物品留在光标上，**仓库照常关闭**
+- **`build_zh.py` 静默丢掉 29 条翻译**：polib 的 obsolete 标记是**属性** `entry.obsolete`，不是 `flags` 里的字符串 —— 而合并脚本用 `'obsolete' not in candidate.flags` 判断 ✗ → 仍然匹配到已废弃条目 → 因为 msgstr 相同所以不更新 → 而 `save_as_mofile()` 跳过废弃条目 → 这些翻译从编译目录里消失。改用 `not candidate.obsolete` 后：合并条数 231 → **260**（补回那 29 条），目录总数 2394 → **2423**，`Restart In Town`、`To hit`、`Heart`、`FPS Limiter` 等确认已进入 `zh_CN.mo`
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

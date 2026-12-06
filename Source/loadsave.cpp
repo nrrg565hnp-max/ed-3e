@@ -3000,8 +3000,11 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	Ed3eResetEndingCountdown();
 	Ed3eClearReviveState();
 	Ed3eClearElementalState();
-	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
+	// ed-3e: the progress has to be applied before the first level is built, otherwise the town is
+	// generated from the freshly initialised quest table - the purified fountain was drawn as foul
+	// water for the whole session and nothing repaired it in single player.
 	Ed3eApplyProgress();
+	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	LogInfo("ed-3e: LoadGame done");
 	(void)firstflag;
 	return {};

@@ -423,7 +423,7 @@ void PrintStoreItem(const Item &item, int l, UiFlags flags, bool cursIndent = fa
 
 	// ed-3e: sockets and the gems in them are part of the shop description, so a socketed item
 	// can be recognised before buying it.
-	if (item._iSockets > 0) {
+	if (Ed3eSocketCount(item) > 0) {
 		const std::string bonusLines = Ed3eSocketBonusLines(item);
 		if (bonusLines.empty()) {
 			AddSText(40, l++, _(" (Sockets)"), flags, false, -1, cursIndent);

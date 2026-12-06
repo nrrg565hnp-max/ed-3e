@@ -1051,9 +1051,11 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 			ScaleSpellEffect((myPlayer.getCharacterLevel() + 30) / 2, spellLevel)
 		};
 	case SpellID::Inferno: {
-		int max = myPlayer.getCharacterLevel() + 4;
-		max += max / 2;
-		return { 3, max };
+		// ed-3e: one cast is five segments of (8i + 16) * 1.5 hit points with i in [0, level],
+		// split over fixed point no more (isDamageShifted is false), so this is the per segment
+		// range. The old placeholder was about eight times too low.
+		const int max = 12 * myPlayer.getCharacterLevel() + 24;
+		return { 24, max };
 	}
 	case SpellID::Golem:
 	case SpellID::Elemental:

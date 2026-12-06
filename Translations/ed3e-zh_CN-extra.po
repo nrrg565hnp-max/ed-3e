@@ -864,3 +864,11 @@ msgstr "+{:d}% 对亡灵伤害"
 msgid "Quest items cannot be stored in the stash."
 msgstr "任务道具不能存入仓库。"
 
+msgid "{} (level {:d}) - {:d} gold"
+msgstr "{}（等级 {:d}）- {:d} 金币"
+
+msgid "Your mercenary has fallen."
+msgstr "你的佣兵已经阵亡。"
+
+msgid "random life steal"
+msgstr "随机偷取生命"

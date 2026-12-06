@@ -3933,7 +3933,7 @@ void GetItemStr(Item &item)
 	if (item._itype != ItemType::Gold) {
 		InfoString = item.getName();
 		InfoColor = item.getTextColor();
-		if (item._iSockets > 0) {
+		if (Ed3eSocketCount(item) > 0) {
 			// ed-3e: show the opened sockets in the info line of the hovered item.
 			InfoString = StrCat(InfoString.str(), _(" (Sockets)"));
 		}

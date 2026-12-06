@@ -26,9 +26,13 @@ for entry in extra:
     # name) and once with the "spell" context (spell name). polib's find() ignores the context,
     # so a spell rename such as "Golem" used to overwrite the plain entry and never reach the
     # spell name at all.
+    # Obsolete entries live in the same list. Matching one meant "existing.msgstr == entry.msgstr"
+    # so nothing was written, and save_as_mofile() skips obsolete entries - the translation simply
+    # disappeared from the compiled catalogue.
     existing = next(
         (candidate for candidate in base
-            if candidate.msgid == entry.msgid and candidate.msgctxt == entry.msgctxt),
+            if candidate.msgid == entry.msgid and candidate.msgctxt == entry.msgctxt
+            and not candidate.obsolete),
         None)
     if existing is None:
         base.append(polib.POEntry(msgid=entry.msgid, msgstr=entry.msgstr, msgctxt=entry.msgctxt))

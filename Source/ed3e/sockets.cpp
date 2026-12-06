@@ -497,10 +497,12 @@ std::string Ed3eSocketBonusLines(const Item &item)
 				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage"), gem.weaponDamagePercent));
 			if (gem.weaponUndeadPercent > 0)
 				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage vs undead"), gem.weaponUndeadPercent));
+			// The engine only knows a random life steal and fixed 3/5 percent values, so the
+			// tooltip describes what actually happens instead of the table numbers.
 			if (gem.stealLife > 0)
-				text = StrCat(text, "\n", FormatRuntime(_("{:d}% Life Steal"), gem.stealLife));
+				text = StrCat(text, "\n", gem.stealLife >= 3 ? _("hit steals 3% life") : _("random life steal"));
 			if (gem.stealMana > 0)
-				text = StrCat(text, "\n", FormatRuntime(_("{:d}% Mana Steal"), gem.stealMana));
+				text = StrCat(text, "\n", gem.stealMana >= 5 ? _("hit steals 5% mana") : _("hit steals 3% mana"));
 			continue;
 		}
 		if (armour) {

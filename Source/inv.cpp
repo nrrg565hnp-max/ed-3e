@@ -2356,22 +2356,23 @@ void CloseStash()
 		if (itemTile) {
 			NetSendCmdPItem(true, CMD_PUTITEM, *itemTile, myPlayer.HoldItem);
 		} else {
-			if (!AutoPlaceItemInBelt(myPlayer, myPlayer.HoldItem, true, true)
-			    && !AutoPlaceItemInInventory(myPlayer, myPlayer.HoldItem, true)) {
-				// ed-3e: an item the stash refuses (quest items) stays on the cursor instead of
-				// ending the game with "No room for item".
-				if (!IsItemAllowedInStash(myPlayer.HoldItem))
-					return;
-				if (!AutoPlaceItemInStash(myPlayer.HoldItem, true)) {
-					// This can fail for max gold, arena potions and a stash that has been arranged
-					// to not have room for the item all 3 cases are extremely unlikely
+			bool placed = AutoPlaceItemInBelt(myPlayer, myPlayer.HoldItem, true, true)
+			    || AutoPlaceItemInInventory(myPlayer, myPlayer.HoldItem, true);
+			if (!placed && IsItemAllowedInStash(myPlayer.HoldItem)) {
+				// This can fail for max gold, arena potions and a stash that has been arranged to
+				// not have room for the item, all extremely unlikely
+				if (!AutoPlaceItemInStash(myPlayer.HoldItem, true))
 					app_fatal(_("No room for item"));
-				}
+				placed = true;
 			}
-			PlaySFX(ItemInvSnds[ItemCAnimTbl[myPlayer.HoldItem._iCurs]]);
+			if (placed) {
+				PlaySFX(ItemInvSnds[ItemCAnimTbl[myPlayer.HoldItem._iCurs]]);
+				myPlayer.HoldItem.clear();
+				NewCursor(CURSOR_HAND);
+			}
+			// If nothing took it (a quest item the stash refuses, with no room anywhere) it stays on
+			// the cursor; the stash itself always closes below.
 		}
-		myPlayer.HoldItem.clear();
-		NewCursor(CURSOR_HAND);
 	}
 
 	IsStashOpen = false;
