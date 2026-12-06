@@ -95,7 +95,7 @@ void DRLG_CheckQuests(Point position)
 		// ed-3e: these set pieces are removed from the level once their quest is finished, so a
 		// regenerated dungeon does not keep rebuilding a room (and its objects) that has no use.
 		if (quest._qactive == QUEST_DONE
-		    && IsAnyOf(quest._qidx, Q_BLIND, Q_BLOOD))
+		    && IsAnyOf(quest._qidx, Q_BLIND, Q_BLOOD, Q_LTBANNER))
 			continue;
 		{
 			switch (quest._qidx) {

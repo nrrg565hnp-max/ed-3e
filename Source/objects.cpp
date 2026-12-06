@@ -3276,7 +3276,8 @@ void InitObjects()
 				AddTortures();
 			if (Quests[Q_PWATER].IsAvailable())
 				AddCandles();
-			if (Quests[Q_LTBANNER].IsAvailable())
+			// ed-3e: the chest belongs to the banner camp, so it goes with it once Ogden has his sign.
+			if (Quests[Q_LTBANNER].IsAvailable() && Quests[Q_LTBANNER]._qactive != QUEST_DONE)
 				AddObject(OBJ_SIGNCHEST, SetPiece.position.megaToWorld() + Displacement { 10, 3 });
 			InitRndLocBigObj(10, 15, OBJ_SARC);
 			AddL1Objs(0, 0, MAXDUNX, MAXDUNY);

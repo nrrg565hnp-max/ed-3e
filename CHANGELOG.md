@@ -328,7 +328,8 @@
 - **目盲之厅**（`levels/drlg_quests.cpp` `DRLG_CheckQuests` + `monster.cpp` `PlaceQuestMonsters`）：`DrawBlind` 的地形与 `blind2.dun` 的怪物/书本都跳过；原来 `IsAvailable()` 不排除 `QUEST_DONE`，房间与书每次重建
 - **鲜血祭坛**（同上两处）：`DrawBlood` 与 `blood2.dun` 一并跳过，血书、祭坛、塞满的孔洞都不再重建
 - **愤怒铁砧**（`monster.cpp`）：`anvil.dun` 密室不再生成
-- 其它任务场景（屠夫、骷髅王、白骨密室、鲜血战神、奥格登招牌、拉扎鲁斯密室）**未改动**
+- **奥格登招牌**（补完）：之前只拦了"怪物不生成"（`PlaceQuestMonsters`），地形与箱子仍在生成。现在 `DRLG_CheckQuests` 跳过 `DrawLTBanner`，`OBJ_SIGNCHEST` 也不再放置，整个营地随任务完成一起消失
+- 其它任务场景（屠夫、骷髅王、白骨密室、鲜血战神、拉扎鲁斯密室）**未改动**
 
 ## v0.2 —「存档更新」
 
