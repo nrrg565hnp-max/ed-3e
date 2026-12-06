@@ -115,10 +115,7 @@ std::optional<Point> FindTargetSlotUnderItemCursor(Point cursorPosition, Size it
 	return {};
 }
 
-bool IsItemAllowedInStash(const Item &item)
-{
-	return item._iMiscId != IMISC_ARENAPOT;
-}
+
 
 void CheckStashPaste(Point cursorPosition)
 {
@@ -776,6 +773,27 @@ bool AutoPlaceItemInStash(const Item &item, bool persistItem)
 	}
 
 	return false;
+}
+
+bool IsItemAllowedInStash(const Item &item)
+{
+	if (item._iMiscId == IMISC_ARENAPOT)
+		return false;
+	// ed-3e: quest items belong to the character that is playing the quest - the stash is shared
+	// between heroes and leaving them there breaks the quest chain.
+	if (IsAnyOf(item.IDidx,
+	        IDI_ROCK, // Magic Rock
+	        IDI_BANNER, // Tavern Sign
+	        IDI_GLDNELIX, // Golden Elixir
+	        IDI_ANVIL, // Anvil of Fury
+	        IDI_MUSHROOM, // Black Mushroom
+	        IDI_BRAIN, // Brain
+	        IDI_FUNGALTM, // Fungal Tome
+	        IDI_SPECELIX, // Spectral Elixir
+	        IDI_BLDSTONE, // Blood Stone
+	        IDI_LAZSTAFF)) // Staff of Lazarus
+		return false;
+	return true;
 }
 
 } // namespace devilution

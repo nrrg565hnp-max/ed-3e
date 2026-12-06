@@ -107,6 +107,9 @@ bool HandleGoldWithdrawTextInputEvent(const SDL_Event &event);
  * @param persistItem Pass 'True' to actually place the item in the inventory. The default is 'False'.
  * @return 'True' in case the item can be placed on the player's inventory and 'False' otherwise.
  */
+/** @brief ed-3e: whether the stash accepts this item at all (quest items and arena potions do not). */
+bool IsItemAllowedInStash(const Item &item);
+
 bool AutoPlaceItemInStash(const Item &item, bool persistItem);
 
 } // namespace devilution

@@ -19,6 +19,7 @@
 #include "DiabloUI/ui_flags.hpp"
 #include "controls/control_mode.hpp"
 #include "controls/plrctrls.h"
+#include "diablo_msg.hpp"
 #include "cursor.h"
 #include "cursor_defs.hpp"
 #include "engine/backbuffer_state.hpp"
@@ -1690,7 +1691,11 @@ void TransferItemToStash(Player &player, int location)
 
 	const Item &item = GetInventoryItem(player, location);
 	if (!AutoPlaceItemInStash(item, true)) {
-		player.SaySpecific(HeroSpeech::WhereWouldIPutThis);
+		// ed-3e: quest items are refused by the stash, say so instead of the "no room" line.
+		if (!IsItemAllowedInStash(item))
+			InitDiabloMsg(_("Quest items cannot be stored in the stash."));
+		else
+			player.SaySpecific(HeroSpeech::WhereWouldIPutThis);
 		return;
 	}
 
@@ -2328,11 +2333,16 @@ void CloseStash()
 			NetSendCmdPItem(true, CMD_PUTITEM, *itemTile, myPlayer.HoldItem);
 		} else {
 			if (!AutoPlaceItemInBelt(myPlayer, myPlayer.HoldItem, true, true)
-			    && !AutoPlaceItemInInventory(myPlayer, myPlayer.HoldItem, true)
-			    && !AutoPlaceItemInStash(myPlayer.HoldItem, true)) {
-				// This can fail for max gold, arena potions and a stash that has been arranged
-				// to not have room for the item all 3 cases are extremely unlikely
-				app_fatal(_("No room for item"));
+			    && !AutoPlaceItemInInventory(myPlayer, myPlayer.HoldItem, true)) {
+				// ed-3e: an item the stash refuses (quest items) stays on the cursor instead of
+				// ending the game with "No room for item".
+				if (!IsItemAllowedInStash(myPlayer.HoldItem))
+					return;
+				if (!AutoPlaceItemInStash(myPlayer.HoldItem, true)) {
+					// This can fail for max gold, arena potions and a stash that has been arranged
+					// to not have room for the item all 3 cases are extremely unlikely
+					app_fatal(_("No room for item"));
+				}
 			}
 			PlaySFX(ItemInvSnds[ItemCAnimTbl[myPlayer.HoldItem._iCurs]]);
 		}
