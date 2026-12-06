@@ -43,7 +43,9 @@ struct RuneBonus {
 	int toHit = 0;
 	int armorClass = 0;
 	int undeadDamagePercent = 0;
+	int demonDamagePercent = 0;
 	int damageTaken = 0;
+	int damagePercent = 0;
 	int durability = 0;
 	int charges = 0;
 	int spellLevels = 0;
@@ -57,9 +59,15 @@ struct RuneBonus {
 	int vitality = 0;
 	int allAttributes = 0;
 	int allResist = 0;
+	int lightningMin = 0;
+	int lightningMax = 0;
+	bool indestructible = false;
 	ItemSpecialEffect weaponEffect = ItemSpecialEffect::None;
 	ItemSpecialEffect otherEffect = ItemSpecialEffect::None;
 };
+
+/** @brief Number of rune words. */
+constexpr int RuneWordCount = 18;
 
 /** @brief The weapon column of the rune table (swords, axes, staves, bows). */
 RuneBonus Ed3eRuneWeaponBonus(int runeIndex);
@@ -94,5 +102,25 @@ _item_indexes Ed3eRollRuneItem(_difficulty difficulty);
 
 /** @brief Drop chance in basis points (100 = 1%). Exposed for testing. */
 int Ed3eRuneDropChanceBasisPoints(const Monster &monster, _difficulty difficulty);
+
+/**
+ * @brief 1-based index of the rune word the item's sockets form, or 0 when they form none.
+ *
+ * A word needs the exact socket count (a three socket item can never hold a two rune word), the
+ * matching item type and the runes in the listed order.
+ */
+int Ed3eFindRuneWord(const Item &item);
+
+/** @brief The name the item takes once its word is complete (never null for a valid index). */
+const char *Ed3eRuneWordName(int wordIndex);
+
+/** @brief The effects a completed word adds on top of the individual runes. */
+RuneBonus Ed3eRuneWordBonus(int wordIndex);
+
+/** @brief Bakes a completed word's effects into the item's stat fields. */
+void Ed3eApplyRuneWordBonus(Item &item, int wordIndex);
+
+/** @brief Damage percent against demons granted by the rune words in the player's hands. */
+int Ed3ePlayerDemonDamagePercent(const Player &player);
 
 } // namespace devilution

@@ -45,6 +45,7 @@
 #include "multi.h"
 #include "objects.h"
 #include "ed3e/elemental.hpp"
+#include "ed3e/runes.hpp"
 #include "ed3e/build_flags.hpp"
 #include "player.h"
 #include "sound_effect_enums.h"
@@ -369,9 +370,13 @@ bool MonsterMHit(Player &player, Monster &monster, int mindam, int maxdam, int d
 			dam += player._pDamageMod / 2;
 		if (monster.data().monsterClass == MonsterClass::Demon && HasAnyOf(player._pIFlags, ItemSpecialEffect::TripleDemonDamage))
 			dam *= 3;
-		// ed-3e: socketed diamonds raise physical damage against the undead.
+		// ed-3e: socketed diamonds raise physical damage against the undead, the 猎影 rune word
+		// raises it against demons.
 		if (monster.data().monsterClass == MonsterClass::Undead && player._pIDamVsUndead > 0)
 			dam += dam * player._pIDamVsUndead / 100;
+		if (const int demonPercent = Ed3ePlayerDemonDamagePercent(player); demonPercent > 0
+		    && monster.data().monsterClass == MonsterClass::Demon)
+			dam += dam * demonPercent / 100;
 	}
 	const bool resist = monster.isResistant(t, damageType);
 	if (!shift)

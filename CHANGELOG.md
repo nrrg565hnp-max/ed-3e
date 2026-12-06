@@ -9,6 +9,24 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 下面 `v0.3 —「新纪元」` 一节保留了 v0.3 期间的全部记录，按日期分块的部分都是 v1.0
 收敛阶段做的修复；两者一起构成 v1.0 的内容。玩家向说明见 `更新日志.md` 的 `## v1.0`。
 
+### 2026-12-06 下午（版本号 1.0test2；符文之语 18 种）
+
+- **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `1.0test1` 改成 `1.0test2`
+- **符文之语**：新表 `符文之语.xlsx`（18 条）。规则按用户要求实现：孔数必须**刚好相等**（3 孔装备做不出 2 孔词条）、符文**顺序**必须一致、装备类型必须匹配；成型后**装备名直接改成符文之语的名字**
+  - 数据表在 `ed3e/runes.cpp` 的 `RuneWords[]`（`static_assert` 钉住表长 = `RuneWordCount` = 18）：`{名字, 孔数, 顺序[3], 装备类型掩码, RuneBonus}`
+  - 装备类型掩码：斧/剑/棍棒 = Sword|Axe|Mace，弓 = Bow，法杖 = Staff，盔甲 = Light/Medium/HeavyArmor，头盔 = Helm，盾牌 = Shield
+  - **判定时机**：`Ed3eTryInsertSocketContent()` 塞进符文并结算完这颗符文之后调 `TryFormRuneWord()` → `Ed3eFindRuneWord()` 逐条比对（孔数 → 类型 → 每颗符文的下标）。`Ed3eSetSocketRune()`（测试/手工用）也走同一条路
+  - **存储**：词条编号 1..18 放在 `dwBuff` 的 **bits 25..29**（5 位，原本空着；`Ed3eSaveSockets()` 的掩码只动 5..24，所以词条位不会被清）。老存档这几位是 0，不受影响
+  - **读档自愈**：`Ed3eLoadSockets()` 末尾按孔里的内容重新求一次词条编号（`Ed3eStoreRuneWordIndex(item, Ed3eFindRuneWord(item))`），所以即使词条位丢了也能恢复名字与效果
+  - **只结算一次**：词条效果和宝石/符文效果一起在 `Ed3eApplySocketBonuses()` 里结算，仍由 `ItemSpecialEffect::SocketBonusApplied` 守着
+  - **效果叠加**：词条效果**加在单颗符文效果之上**（例：断罪 = En + Ar，En 的 +20 命中 + 词条 +100 命中 = 120；Ar 的 +20% 光照 + 词条 +20% = +40%）
+  - **名字**：`Ed3eUpdateSocketName()` 先看词条编号，有词条就直接把 `_iIName` 写成词条名（中文名直接存在表里，Windows 构建开着 `/utf-8`，源文件里的中文会按 UTF-8 编译）
+  - **提示**：成型后 `Ed3eSocketBonusLines()` 只列词条自己的效果（不再逐颗列符文，否则最多七八行）
+- **`RuneBonus` 新增的字段**（符文之语需要，单颗符文没用到）：`damagePercent`（`_iPLDam`，引擎里是百分比）、`demonDamagePercent`、`lightningMin/Max`（`_iLMinDam/_iLMaxDam` + `LightningDamage` 标志）、`indestructible`（`_iMaxDur = DUR_INDESTRUCTIBLE`）
+- **对恶魔伤害**：没有加新的 `Player` 字段（避免结构体布局变动），改成按需扫描：`Ed3eSocketDemonDamagePercent(item)` 从物品的 word 位取词条值，`Ed3ePlayerDemonDamagePercent(player)` 扫双手武器，近战在 `PlrHitMonst()` 的 `MonsterClass::Demon` 分支、箭在 `MonsterMHit()` 的弓箭物理分支里加百分比
+- **提示文字**：新增 3 条翻译（`{:+d} To Hit`、`{:+d} Magic`、`+{:d}% Damage vs demons`），并让光照半径走原有的正负两种写法（庇护的 -40%），攻击速度/打击恢复四档都补上了提示分支（之前只写了 Fastest，萨恩改成 Faster 后会漏显示）
+- **自检**：新增两项——En+Ar 在 2 孔剑上必须成型为 1 号词条（横跨 `_iPLToHit == 120`、`_iPLLight == 4`、带 Riposte）；反序（Ar+En）与 3 孔装备都**不得**成型
+
 ### 2026-12-06 下午（版本号 1.0test1；白色法杖的来源查清）
 
 - **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `0.3` 改成 `1.0test1`（主菜单与窗口标题显示 `ed-3e v1.0test1`）。两个日志一并去掉"测试版"字样，`更新日志.md` 统一成 `## v1.0`

@@ -935,3 +935,12 @@ msgstr "镶上符文的{:s}"
 
 msgid "strikes back at a monster that hits the player"
 msgstr "反击目标（被打中时还击一次）"
+
+msgid "{:+d} To Hit"
+msgstr "{:+d} 命中"
+
+msgid "{:+d} Magic"
+msgstr "{:+d} 魔法"
+
+msgid "+{:d}% Damage vs demons"
+msgstr "+{:d}% 对恶魔伤害"

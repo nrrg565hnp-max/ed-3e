@@ -14,6 +14,7 @@
 #include "engine/random.hpp"
 #include "items.h"
 #include "levels/gendung_defs.hpp"
+#include "player.h"
 #include "spells.h"
 #include "tables/itemdat.h"
 
@@ -56,6 +57,145 @@ int ProgressInDifficulty(const Monster &monster, _difficulty difficulty)
 	const int level = static_cast<int>(monster.level(difficulty));
 	const int clamped = std::clamp(level, RangeStart, RangeEnd);
 	return (clamped - RangeStart) * 1000 / (RangeEnd - RangeStart);
+}
+
+/** @brief Item type masks of the "equipment type" column of the rune word table. */
+constexpr uint16_t MeleeWeaponTypes = (1U << static_cast<int>(ItemType::Sword)) | (1U << static_cast<int>(ItemType::Axe))
+    | (1U << static_cast<int>(ItemType::Mace));
+constexpr uint16_t BowTypes = 1U << static_cast<int>(ItemType::Bow);
+constexpr uint16_t StaffTypes = 1U << static_cast<int>(ItemType::Staff);
+constexpr uint16_t ArmourTypes = (1U << static_cast<int>(ItemType::LightArmor))
+    | (1U << static_cast<int>(ItemType::MediumArmor)) | (1U << static_cast<int>(ItemType::HeavyArmor));
+constexpr uint16_t HelmTypes = 1U << static_cast<int>(ItemType::Helm);
+constexpr uint16_t ShieldTypes = 1U << static_cast<int>(ItemType::Shield);
+
+/** @brief One rune word of the design table in `符文之语.xlsx`. */
+struct RuneWord {
+	/** The item name the finished piece takes. */
+	const char *name;
+	/** Number of sockets the item must have; the runes are stored in socket order. */
+	uint8_t runeCount;
+	/** The runes, in the order they have to be inserted. */
+	uint8_t runes[3];
+	/** Item types the word works on. */
+	uint16_t allowedTypes;
+	/** What the finished word adds on top of the individual runes. */
+	RuneBonus bonus;
+};
+
+/**
+ * Runes by index: 0 Ar, 1 En, 2 Is, 3 Om, 4 Vor, 5 Ren, 6 Kael, 7 Zur, 8 Tharn, 9 Velm,
+ * 10 Zorak, 11 Myrren. The order inside `runes` is the order the player has to insert them.
+ *
+ * The designators are written in RuneBonus declaration order, which C++20 requires.
+ */
+constexpr RuneWord RuneWords[] = {
+	// 名字, 孔数, 顺序, 装备类型, 效果
+	{ "断罪", 2, { 1, 0, 0 }, MeleeWeaponTypes,
+	    { .lightRadius = 2, .toHit = 100, .weaponEffect = ItemSpecialEffect::Riposte } },
+	{ "荣锋", 3, { 6, 3, 1 }, MeleeWeaponTypes,
+	    { .toHit = 50, .damagePercent = 100, .strength = 10, .indestructible = true } },
+	{ "蚀骨", 3, { 8, 10, 2 }, MeleeWeaponTypes,
+	    { .toHit = -10, .undeadDamagePercent = 150, .stealLifePercent = 7, .weaponEffect = ItemSpecialEffect::FasterAttack } },
+	{ "疾风", 2, { 1, 1, 0 }, BowTypes,
+	    { .toHit = 100, .weaponEffect = ItemSpecialEffect::QuickAttack } },
+	{ "准羽", 3, { 1, 6, 3 }, BowTypes,
+	    { .toHit = 150, .durability = 50, .strength = 8, .weaponEffect = ItemSpecialEffect::Riposte } },
+	{ "猎影", 3, { 8, 1, 11 }, BowTypes,
+	    { .toHit = 75, .demonDamagePercent = 100, .allAttributes = 10, .weaponEffect = ItemSpecialEffect::FasterAttack } },
+	{ "雷纹", 2, { 3, 0, 0 }, StaffTypes,
+	    { .lightRadius = 2, .durability = 50, .lightningMin = 1, .lightningMax = 10 } },
+	{ "梦呓", 3, { 6, 3, 7 }, StaffTypes,
+	    { .spellLevels = 2, .strength = 10, .indestructible = true } },
+	{ "回响", 3, { 11, 7, 5 }, StaffTypes,
+	    { .charges = 5, .spellLevels = 2, .magic = 20, .allAttributes = 10 } },
+	{ "铁壁", 2, { 1, 2, 0 }, ArmourTypes,
+	    { .armorClass = 10, .damageTaken = -2, .durability = 10 } },
+	{ "磐石", 3, { 4, 8, 2 }, ArmourTypes,
+	    { .damageTaken = -2, .indestructible = true, .otherEffect = ItemSpecialEffect::FastBlock | ItemSpecialEffect::FasterHitRecovery } },
+	{ "雄心", 3, { 10, 11, 6 }, ArmourTypes,
+	    { .life = 100, .dexterity = 10, .vitality = 10, .allResist = 10 } },
+	{ "晨曦", 2, { 0, 1, 0 }, HelmTypes,
+	    { .lightRadius = 2, .armorClass = 10, .dexterity = 5 } },
+	{ "洞悉", 2, { 5, 0, 0 }, HelmTypes,
+	    { .lightRadius = 2, .life = 20, .otherEffect = ItemSpecialEffect::HalfTrapDamage } },
+	{ "守望", 2, { 8, 7, 0 }, HelmTypes,
+	    { .indestructible = true, .otherEffect = ItemSpecialEffect::FasterHitRecovery | ItemSpecialEffect::Thorns } },
+	{ "誓约", 2, { 3, 2, 0 }, ShieldTypes,
+	    { .damageTaken = -2, .indestructible = true } },
+	{ "壁垒", 3, { 4, 8, 5 }, ShieldTypes,
+	    { .armorClass = 10, .otherEffect = ItemSpecialEffect::FasterHitRecovery | ItemSpecialEffect::FastBlock | ItemSpecialEffect::HalfTrapDamage } },
+	{ "庇护", 3, { 11, 10, 1 }, ShieldTypes,
+	    { .lightRadius = -4, .armorClass = 10, .life = 100, .magic = -20, .allResist = 20 } },
+};
+
+static_assert(sizeof(RuneWords) / sizeof(RuneWords[0]) == RuneWordCount, "the rune word table and RuneWordCount disagree");
+
+/** @brief Bakes one bonus block into the item's stat fields (shared by runes and rune words). */
+void ApplyBonus(Item &item, const RuneBonus &bonus)
+{
+	item._iPLLight = static_cast<int16_t>(item._iPLLight + bonus.lightRadius);
+	item._iPLToHit = static_cast<int16_t>(item._iPLToHit + bonus.toHit);
+	item._iAC = static_cast<int16_t>(item._iAC + bonus.armorClass);
+	item._iPLGetHit = static_cast<int16_t>(item._iPLGetHit + bonus.damageTaken);
+	item._iPLDam = static_cast<int16_t>(item._iPLDam + bonus.damagePercent);
+	item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.strength);
+	item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.dexterity);
+	item._iPLMag = static_cast<int16_t>(item._iPLMag + bonus.magic);
+	item._iPLVit = static_cast<int16_t>(item._iPLVit + bonus.vitality);
+	if (bonus.allAttributes != 0) {
+		item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.allAttributes);
+		item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.allAttributes);
+		item._iPLMag = static_cast<int16_t>(item._iPLMag + bonus.allAttributes);
+		item._iPLVit = static_cast<int16_t>(item._iPLVit + bonus.allAttributes);
+	}
+	if (bonus.allResist != 0) {
+		item._iPLFR = static_cast<int16_t>(item._iPLFR + bonus.allResist);
+		item._iPLLR = static_cast<int16_t>(item._iPLLR + bonus.allResist);
+		item._iPLMR = static_cast<int16_t>(item._iPLMR + bonus.allResist);
+	}
+	if (bonus.life != 0)
+		item._iPLHP += Fixed10_6::fromInt(bonus.life);
+	if (bonus.mana != 0)
+		item._iPLMana += Fixed10_6::fromInt(bonus.mana);
+	if (bonus.spellLevels != 0)
+		item._iSplLvlAdd = static_cast<int8_t>(item._iSplLvlAdd + bonus.spellLevels);
+	if (bonus.lightningMin != 0 || bonus.lightningMax != 0) {
+		item._iLMinDam = static_cast<int16_t>(item._iLMinDam + bonus.lightningMin);
+		item._iLMaxDam = static_cast<int16_t>(item._iLMaxDam + bonus.lightningMax);
+		item._iFlags |= ItemSpecialEffect::LightningDamage;
+	}
+
+	if (bonus.indestructible) {
+		item._iMaxDur = DUR_INDESTRUCTIBLE;
+		item._iDurability = DUR_INDESTRUCTIBLE;
+	} else if (bonus.durability > 0 && item._iMaxDur > 0 && item._iMaxDur != DUR_INDESTRUCTIBLE) {
+		item._iMaxDur += bonus.durability;
+		item._iDurability = std::min(item._iDurability + bonus.durability, item._iMaxDur);
+	}
+	// ed-3e: charges only make sense on an item that already carries a spell, the design table
+	// says the rune (and the words that grant charges) have no effect on a weapon without one.
+	if (bonus.charges > 0 && item._iMaxCharges > 0 && IsValidSpell(item._iSpell)) {
+		item._iMaxCharges += bonus.charges;
+		item._iCharges += bonus.charges;
+	}
+
+	item._iFlags |= bonus.weaponEffect;
+	item._iFlags |= bonus.otherEffect;
+}
+
+/** @brief The socket contents form the word (count, type and order all have to match). */
+bool ContentsFormWord(const Item &item, const RuneWord &word)
+{
+	if (word.runeCount != Ed3eSocketCount(item))
+		return false;
+	if ((word.allowedTypes & (1U << static_cast<int>(item._itype))) == 0)
+		return false;
+	for (int i = 0; i < word.runeCount; i++) {
+		if (Ed3eSocketRune(item, i) != word.runes[i])
+			return false;
+	}
+	return true;
 }
 
 } // namespace
@@ -173,47 +313,7 @@ void Ed3eApplyRuneBonus(Item &item, int runeIndex)
 	if (runeIndex < 0 || runeIndex >= RuneCount)
 		return;
 
-	const RuneBonus bonus = Ed3eIsWeaponItem(item) ? Ed3eRuneWeaponBonus(runeIndex) : Ed3eRuneOtherBonus(runeIndex);
-
-	item._iPLLight = static_cast<int16_t>(item._iPLLight + bonus.lightRadius);
-	item._iPLToHit = static_cast<int16_t>(item._iPLToHit + bonus.toHit);
-	item._iAC = static_cast<int16_t>(item._iAC + bonus.armorClass);
-	item._iPLGetHit = static_cast<int16_t>(item._iPLGetHit + bonus.damageTaken);
-	item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.strength);
-	item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.dexterity);
-	item._iPLMag = static_cast<int16_t>(item._iPLMag + bonus.magic);
-	item._iPLVit = static_cast<int16_t>(item._iPLVit + bonus.vitality);
-	if (bonus.allAttributes != 0) {
-		item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.allAttributes);
-		item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.allAttributes);
-		item._iPLMag = static_cast<int16_t>(item._iPLMag + bonus.allAttributes);
-		item._iPLVit = static_cast<int16_t>(item._iPLVit + bonus.allAttributes);
-	}
-	if (bonus.allResist != 0) {
-		item._iPLFR = static_cast<int16_t>(item._iPLFR + bonus.allResist);
-		item._iPLLR = static_cast<int16_t>(item._iPLLR + bonus.allResist);
-		item._iPLMR = static_cast<int16_t>(item._iPLMR + bonus.allResist);
-	}
-	if (bonus.life != 0)
-		item._iPLHP += Fixed10_6::fromInt(bonus.life);
-	if (bonus.mana != 0)
-		item._iPLMana += Fixed10_6::fromInt(bonus.mana);
-	if (bonus.spellLevels != 0)
-		item._iSplLvlAdd = static_cast<int8_t>(item._iSplLvlAdd + bonus.spellLevels);
-
-	if (bonus.durability > 0 && item._iMaxDur > 0 && item._iMaxDur != DUR_INDESTRUCTIBLE) {
-		item._iMaxDur += bonus.durability;
-		item._iDurability = std::min(item._iDurability + bonus.durability, item._iMaxDur);
-	}
-	// ed-3e: charges only make sense on an item that already carries a spell, the design table
-	// says the rune has no effect on a weapon without one.
-	if (bonus.charges > 0 && item._iMaxCharges > 0 && IsValidSpell(item._iSpell)) {
-		item._iMaxCharges += bonus.charges;
-		item._iCharges += bonus.charges;
-	}
-
-	item._iFlags |= bonus.weaponEffect;
-	item._iFlags |= bonus.otherEffect;
+	ApplyBonus(item, Ed3eIsWeaponItem(item) ? Ed3eRuneWeaponBonus(runeIndex) : Ed3eRuneOtherBonus(runeIndex));
 }
 
 bool Ed3eIsRuneItem(const Item &item)
@@ -232,6 +332,49 @@ int Ed3eRuneIndex(const Item &item)
 uint16_t Ed3eRuneItemTableIndex(int runeIndex)
 {
 	return static_cast<uint16_t>(IDI_RUNE_AR) + static_cast<uint16_t>(runeIndex);
+}
+
+int Ed3eFindRuneWord(const Item &item)
+{
+	for (int i = 0; i < RuneWordCount; i++) {
+		if (ContentsFormWord(item, RuneWords[i]))
+			return i + 1;
+	}
+	return 0;
+}
+
+const char *Ed3eRuneWordName(int wordIndex)
+{
+	if (wordIndex < 1 || wordIndex > RuneWordCount)
+		return "";
+	return RuneWords[wordIndex - 1].name;
+}
+
+RuneBonus Ed3eRuneWordBonus(int wordIndex)
+{
+	if (wordIndex < 1 || wordIndex > RuneWordCount)
+		return RuneBonus {};
+	return RuneWords[wordIndex - 1].bonus;
+}
+
+void Ed3eApplyRuneWordBonus(Item &item, int wordIndex)
+{
+	if (wordIndex < 1 || wordIndex > RuneWordCount)
+		return;
+	ApplyBonus(item, RuneWords[wordIndex - 1].bonus);
+}
+
+int Ed3ePlayerDemonDamagePercent(const Player &player)
+{
+	int percent = 0;
+	for (const Item &item : player.InvBody) {
+		if (item.isEmpty() || !item._iStatFlag || !Ed3eIsWeaponItem(item))
+			continue;
+		const int word = Ed3eRuneWordIndex(item);
+		if (word != 0)
+			percent += Ed3eRuneWordBonus(word).demonDamagePercent;
+	}
+	return percent;
 }
 
 int Ed3eRuneDropChanceBasisPoints(const Monster &monster, _difficulty difficulty)

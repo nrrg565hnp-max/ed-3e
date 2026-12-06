@@ -52,6 +52,9 @@ constexpr uint32_t GemShift = 7;
 constexpr uint32_t GemMask = 0x1F;
 constexpr uint32_t RuneFlagShift = 22;
 constexpr uint32_t RuneFlagMask = 0x7;
+/** Bits 25..29: 1-based rune word index (0 = no word). 18 words fit in five bits. */
+constexpr uint32_t RuneWordShift = 25;
+constexpr uint32_t RuneWordMask = 0x1F;
 
 /**
  * @brief High bit of Item::_iSockGems: the socket holds a rune, the low bits are then its index + 1.
@@ -242,6 +245,38 @@ int Ed3eSocketRune(const Item &item, int socket)
 	return runeIndex;
 }
 
+int Ed3eRuneWordIndex(const Item &item)
+{
+	const int word = static_cast<int>((item.dwBuff >> RuneWordShift) & RuneWordMask);
+	return (word >= 1 && word <= RuneWordCount) ? word : 0;
+}
+
+void Ed3eStoreRuneWordIndex(Item &item, int wordIndex)
+{
+	item.dwBuff &= ~(RuneWordMask << RuneWordShift);
+	if (wordIndex >= 1 && wordIndex <= RuneWordCount)
+		item.dwBuff |= (static_cast<uint32_t>(wordIndex) & RuneWordMask) << RuneWordShift;
+}
+
+namespace {
+
+/**
+ * @brief Completes a rune word when the sockets now spell one.
+ *
+ * The word has to match the socket count, the item type and the insertion order (Ed3eFindRuneWord),
+ * its effects are baked here and the item is renamed by Ed3eUpdateSocketName().
+ */
+void TryFormRuneWord(Item &item)
+{
+	const int word = Ed3eFindRuneWord(item);
+	if (word == 0)
+		return;
+	Ed3eStoreRuneWordIndex(item, word);
+	Ed3eApplyRuneWordBonus(item, word);
+}
+
+} // namespace
+
 bool Ed3eSetSocketRune(Item &item, int socket, int runeIndex)
 {
 	if (socket < 0 || socket >= Ed3eSocketCount(item))
@@ -254,6 +289,7 @@ bool Ed3eSetSocketRune(Item &item, int socket, int runeIndex)
 	item._iSockGems[socket] = static_cast<uint8_t>(SocketHoldsRune | static_cast<uint8_t>(runeIndex + 1));
 	item.dwBuff = Ed3eSaveSockets(item, item.dwBuff);
 	Ed3eApplyRuneBonus(item, runeIndex);
+	TryFormRuneWord(item);
 	item._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 	Ed3eUpdateSocketName(item);
 	return true;
@@ -342,6 +378,9 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 
 	// Keep the item's own copy in sync, so every save path picks the state up.
 	item.dwBuff = Ed3eSaveSockets(item, dwBuff);
+	// ed-3e: the rune word is derived from the sockets, so it is recovered here too - a save
+	// written before the word was stored (or whose spare bits were lost) still names the item.
+	Ed3eStoreRuneWordIndex(item, Ed3eFindRuneWord(item));
 	Ed3eUpdateSocketName(item);
 	// The bonuses are baked into the saved stat fields, so they must not be applied here - the
 	// paths that rebuild an item from its seed call Ed3eApplySocketBonuses() themselves.
@@ -367,6 +406,8 @@ int Ed3eSocketLifeStealPercent(const Item &item)
 	if (!IsWeaponType(item._itype))
 		return 0;
 	int percent = 0;
+	if (const int word = Ed3eRuneWordIndex(item); word != 0)
+		percent += Ed3eRuneWordBonus(word).stealLifePercent;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -384,6 +425,8 @@ int Ed3eSocketManaStealPercent(const Item &item)
 	if (!IsWeaponType(item._itype))
 		return 0;
 	int percent = 0;
+	if (const int word = Ed3eRuneWordIndex(item); word != 0)
+		percent += Ed3eRuneWordBonus(word).stealManaPercent;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -396,6 +439,16 @@ int Ed3eSocketManaStealPercent(const Item &item)
 	return percent;
 }
 
+int Ed3eSocketDemonDamagePercent(const Item &item)
+{
+	if (!IsWeaponType(item._itype))
+		return 0;
+	const int word = Ed3eRuneWordIndex(item);
+	if (word == 0)
+		return 0;
+	return Ed3eRuneWordBonus(word).demonDamagePercent;
+}
+
 int Ed3eSocketUndeadDamagePercent(const Item &item)
 {
 	// ed-3e: this is the weapon column of the gem table. A diamond in a helm, an armour or a shield
@@ -405,6 +458,8 @@ int Ed3eSocketUndeadDamagePercent(const Item &item)
 		return 0;
 
 	int percent = 0;
+	if (const int word = Ed3eRuneWordIndex(item); word != 0)
+		percent += Ed3eRuneWordBonus(word).undeadDamagePercent;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -500,6 +555,9 @@ void Ed3eApplySocketBonuses(Item &item)
 		if (gemIndex >= 0)
 			ApplyOneGemBonus(item, gemIndex);
 	}
+	// ed-3e: a completed rune word adds its own effects on top of the individual runes.
+	if (const int word = Ed3eRuneWordIndex(item); word != 0)
+		Ed3eApplyRuneWordBonus(item, word);
 	item._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 }
 
@@ -507,6 +565,13 @@ void Ed3eUpdateSocketName(Item &item)
 {
 	if (Ed3eSocketCount(item) == 0)
 		return;
+
+	// ed-3e: a finished rune word names the item after itself, exactly like the design table asks.
+	if (const int word = Ed3eRuneWordIndex(item); word != 0) {
+		CopyUtf8(item._iIName, Ed3eRuneWordName(word), ItemNameLength);
+		item._iIdentified = true;
+		return;
+	}
 
 	bool hasGem = false;
 	bool hasRune = false;
@@ -568,12 +633,17 @@ bool Ed3eTryInsertSocketContent(Player &player, Item &target)
 		target._iSockGems[freeSocket] = static_cast<uint8_t>(contentIndex + 1);
 	target.dwBuff = Ed3eSaveSockets(target, target.dwBuff);
 	target._iIdentified = true;
-	Ed3eUpdateSocketName(target);
 	// ed-3e: only the piece that was just inserted is new, the earlier ones are already baked in.
 	if (holdsRune)
 		Ed3eApplyRuneBonus(target, contentIndex);
 	else
 		ApplyOneGemBonus(target, contentIndex);
+	// ed-3e: once the last socket is filled the runes may spell a rune word. It has to match the
+	// socket count, the item type and the insertion order (see Ed3eFindRuneWord()).
+	if (holdsRune)
+		TryFormRuneWord(target);
+	// The name is updated last: a finished word renames the item to the word's name.
+	Ed3eUpdateSocketName(target);
 	target._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 	player.HoldItem.clear();
 	NewCursor(CURSOR_HAND);
@@ -622,19 +692,27 @@ namespace {
 void AppendRuneLines(std::string &text, const RuneBonus &bonus, bool canHoldCharges)
 {
 	// The engine expresses the light radius in tenths of a percent ("+20% light radius" for a
-	// +2 radius), so the table value is scaled the same way here and the base translation is used.
-	if (bonus.lightRadius != 0)
+	// +2 radius), so the table value is scaled the same way here and the base translations are used.
+	if (bonus.lightRadius > 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% light radius"), 10 * bonus.lightRadius));
+	else if (bonus.lightRadius < 0)
+		text = StrCat(text, "\n", FormatRuntime(_("-{:d}% light radius"), -10 * bonus.lightRadius));
 	if (bonus.toHit != 0)
-		text = StrCat(text, "\n", FormatRuntime(_("+{:d} To Hit"), bonus.toHit));
+		text = StrCat(text, "\n", FormatRuntime(_("{:+d} To Hit"), bonus.toHit));
 	if (bonus.armorClass != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Armor"), bonus.armorClass));
+	if (bonus.damagePercent != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage"), bonus.damagePercent));
 	if (bonus.undeadDamagePercent != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage vs undead"), bonus.undeadDamagePercent));
+	if (bonus.demonDamagePercent != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage vs demons"), bonus.demonDamagePercent));
 	if (bonus.damageTaken != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("{:+d} damage from enemies"), bonus.damageTaken));
 	if (bonus.durability != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Durability"), bonus.durability));
+	if (bonus.lightningMin != 0 || bonus.lightningMax != 0)
+		text = StrCat(text, "\n", FormatRuntime(_("Lightning hit damage: {:d}-{:d}"), bonus.lightningMin, bonus.lightningMax));
 	// ed-3e: the Ren rune only does something on an item that already carries a spell.
 	if (bonus.charges != 0 && canHoldCharges)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Spell Charges"), bonus.charges));
@@ -653,13 +731,15 @@ void AppendRuneLines(std::string &text, const RuneBonus &bonus, bool canHoldChar
 	if (bonus.dexterity != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Dexterity"), bonus.dexterity));
 	if (bonus.magic != 0)
-		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Magic"), bonus.magic));
+		text = StrCat(text, "\n", FormatRuntime(_("{:+d} Magic"), bonus.magic));
 	if (bonus.vitality != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d} Vitality"), bonus.vitality));
 	if (bonus.allAttributes != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("{:+d} to all attributes"), bonus.allAttributes));
 	if (bonus.allResist != 0)
 		text = StrCat(text, "\n", FormatRuntime(_("+{:d}% To all Resistances"), bonus.allResist));
+	if (bonus.indestructible)
+		text = StrCat(text, "\n", _("indestructible"));
 
 	const ItemSpecialEffect effects = static_cast<ItemSpecialEffect>(
 	    std::to_underlying(bonus.weaponEffect) | std::to_underlying(bonus.otherEffect));
@@ -671,9 +751,19 @@ void AppendRuneLines(std::string &text, const RuneBonus &bonus, bool canHoldChar
 		text = StrCat(text, "\n", _("fast block"));
 	if (HasAnyOf(effects, ItemSpecialEffect::HalfTrapDamage))
 		text = StrCat(text, "\n", _("absorbs half of trap damage"));
-	if (HasAnyOf(effects, ItemSpecialEffect::FastestAttack))
+	if (HasAnyOf(effects, ItemSpecialEffect::QuickAttack))
+		text = StrCat(text, "\n", _("quick attack"));
+	else if (HasAnyOf(effects, ItemSpecialEffect::FastAttack))
+		text = StrCat(text, "\n", _("fast attack"));
+	else if (HasAnyOf(effects, ItemSpecialEffect::FasterAttack))
+		text = StrCat(text, "\n", _("faster attack"));
+	else if (HasAnyOf(effects, ItemSpecialEffect::FastestAttack))
 		text = StrCat(text, "\n", _("fastest attack"));
-	if (HasAnyOf(effects, ItemSpecialEffect::FastestHitRecovery))
+	if (HasAnyOf(effects, ItemSpecialEffect::FastHitRecovery))
+		text = StrCat(text, "\n", _("fast hit recovery"));
+	else if (HasAnyOf(effects, ItemSpecialEffect::FasterHitRecovery))
+		text = StrCat(text, "\n", _("faster hit recovery"));
+	else if (HasAnyOf(effects, ItemSpecialEffect::FastestHitRecovery))
 		text = StrCat(text, "\n", _("fastest hit recovery"));
 }
 
@@ -684,6 +774,14 @@ std::string Ed3eSocketBonusLines(const Item &item)
 	std::string text;
 	if (Ed3eSocketCount(item) == 0)
 		return text;
+
+	// ed-3e: a finished rune word is shown instead of the individual runes - the word's effects are
+	// what the design table lists for it, and stacking both lists made a seven line tooltip.
+	if (const int word = Ed3eRuneWordIndex(item); word != 0) {
+		const bool canHoldCharges = item._iMaxCharges > 0 && IsValidSpell(item._iSpell);
+		AppendRuneLines(text, Ed3eRuneWordBonus(word), canHoldCharges);
+		return text;
+	}
 
 	const bool weapon = IsWeaponType(item._itype);
 	const bool armour = IsArmourType(item._itype);

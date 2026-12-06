@@ -73,10 +73,22 @@ uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff);
 
 /** @brief Damage percent against undead granted by the diamonds and Is runes socketed into this item. */
 int Ed3eSocketUndeadDamagePercent(const Item &item);
+/** @brief ed-3e: damage percent against demons granted by a rune word in this item. */
+int Ed3eSocketDemonDamagePercent(const Item &item);
 /** @brief ed-3e: sum of the life steal percent of the weapon's socketed skulls and Zorak runes. */
 int Ed3eSocketLifeStealPercent(const Item &item);
 /** @brief ed-3e: sum of the mana steal percent of the weapon's socketed skulls and Velm runes. */
 int Ed3eSocketManaStealPercent(const Item &item);
+
+/**
+ * @brief 1-based rune word remembered in the item's dwBuff, or 0 when the item is not one.
+ *
+ * The word is derived from the socket contents (Ed3eFindRuneWord()); these two only store and
+ * read the remembered result, so the item keeps its name and its word bonuses.
+ */
+int Ed3eRuneWordIndex(const Item &item);
+/** @brief Stores the rune word index in the item's dwBuff (0 clears it). */
+void Ed3eStoreRuneWordIndex(Item &item, int wordIndex);
 
 /** @brief Applies the bonuses of the inserted gems and runes to the item's stat fields. */
 void Ed3eApplySocketBonuses(Item &item);

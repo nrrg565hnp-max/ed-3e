@@ -368,6 +368,40 @@ void RunSelfCheck()
 	if (!speedOk)
 		failures++;
 
+	// 11. A rune word needs the exact socket count, the item type and the insertion order.
+	Item wordBlade;
+	InitializeItem(wordBlade, IDI_WARRIOR);
+	wordBlade._iSockets = 2;
+	Ed3eSetSocketRune(wordBlade, 0, 1 /* En */);
+	const bool noWordYet = Ed3eRuneWordIndex(wordBlade) == 0;
+	Ed3eSetSocketRune(wordBlade, 1, 0 /* Ar */);
+	const bool wordOk = noWordYet && Ed3eRuneWordIndex(wordBlade) == 1
+	    && wordBlade._iIName[0] != '\0'
+	    && wordBlade._iPLToHit == 120 // En's +20 and the word's +100
+	    && wordBlade._iPLLight == 4 // Ar's +2 and the word's +2
+	    && HasAnyOf(wordBlade._iFlags, ItemSpecialEffect::Riposte);
+	LogInfo(StrCat("ed3e self-check: ", wordOk ? "PASS" : "FAIL", " En+Ar spells 断罪 (word ", Ed3eRuneWordIndex(wordBlade),
+	    ", to hit ", wordBlade._iPLToHit, ", light ", wordBlade._iPLLight, ")"));
+	if (!wordOk)
+		failures++;
+
+	// 12. Wrong order or too many sockets must never form a word.
+	Item reversedBlade;
+	InitializeItem(reversedBlade, IDI_WARRIOR);
+	reversedBlade._iSockets = 2;
+	Ed3eSetSocketRune(reversedBlade, 0, 0 /* Ar */);
+	Ed3eSetSocketRune(reversedBlade, 1, 1 /* En */);
+	Item wideBlade;
+	InitializeItem(wideBlade, IDI_WARRIOR);
+	wideBlade._iSockets = 3;
+	Ed3eSetSocketRune(wideBlade, 0, 1 /* En */);
+	Ed3eSetSocketRune(wideBlade, 1, 0 /* Ar */);
+	const bool rejectOk = Ed3eRuneWordIndex(reversedBlade) == 0 && Ed3eRuneWordIndex(wideBlade) == 0;
+	LogInfo(StrCat("ed3e self-check: ", rejectOk ? "PASS" : "FAIL", " wrong order and wrong socket count make no word (",
+	    Ed3eRuneWordIndex(reversedBlade), ", ", Ed3eRuneWordIndex(wideBlade), ")"));
+	if (!rejectOk)
+		failures++;
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

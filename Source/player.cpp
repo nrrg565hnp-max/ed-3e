@@ -25,6 +25,7 @@
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/hardcore.hpp"
 #include "ed3e/mercenary.hpp"
+#include "ed3e/runes.hpp"
 #ifdef _DEBUG
 #include "debug.h"
 #endif
@@ -613,6 +614,10 @@ bool PlrHitMonst(Player &player, Monster &monster, bool adjacentDamage = false)
 		if (HasAnyOf(player._pIFlags, ItemSpecialEffect::TripleDemonDamage)) {
 			dam *= 3;
 		}
+		// ed-3e: the 猎影 rune word adds a percentage against demons, like the diamonds do for
+		// the undead. It is read from the equipped weapons instead of a cached player field.
+		if (const int demonPercent = Ed3ePlayerDemonDamagePercent(player); demonPercent > 0)
+			dam += dam * demonPercent / 100;
 		break;
 	}
 
