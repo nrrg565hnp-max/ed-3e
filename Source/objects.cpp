@@ -1308,7 +1308,10 @@ void AddPedestalOfBlood(Object &pedestalOfBlood)
 	pedestalOfBlood._oVar2 = SetPiece.position.y;
 	pedestalOfBlood._oVar3 = SetPiece.position.x + SetPiece.size.width;
 	pedestalOfBlood._oVar4 = SetPiece.position.y + SetPiece.size.height;
-	pedestalOfBlood._oVar6 = 0;
+	// ed-3e: resume from the saved stone count, so a finished chain stays finished (a lost reward
+	// is the player's own loss, not an invitation to do it again) and a half finished one does not
+	// start over with no stone in the world.
+	pedestalOfBlood._oVar6 = static_cast<int8_t>(std::min<int>(Quests[Q_BLOOD]._qvar2, 3));
 }
 
 void AddStoryBook(Object &storyBook)
@@ -2161,11 +2164,11 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 
 	if (sendmsg) {
 		NetSendCmdLoc(MyPlayerId, false, CMD_OPERATEOBJ, pedestal.position);
-		if (gbIsMultiplayer) {
-			// Store added stones to pedestal in qvar2, because we get only one CMD_OPERATEOBJ from DeltaLoadLevel even if we add multiple stones
-			Quests[Q_BLOOD]._qvar2++;
-			NetSendCmdQuest(true, Quests[Q_BLOOD]);
-		}
+		// ed-3e: how many stones were inserted is a per-difficulty fact, and the pedestal counter
+		// itself only lives on the level instance - so it has to be remembered here to survive a
+		// regenerated level (and to stop the chain from being redone for a second Arkaine's Valor).
+		Quests[Q_BLOOD]._qvar2++;
+		NetSendCmdQuest(true, Quests[Q_BLOOD]);
 	}
 
 	pedestal._oAnimFrame++;

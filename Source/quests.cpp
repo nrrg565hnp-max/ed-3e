@@ -494,6 +494,7 @@ void ResyncQuests()
 	// ed-3e: the blood stone is handed out again when it is gone from the level and from the
 	// inventory - dropping the only stone used to block Arkaine's Valor for good.
 	if (Quests[Q_BLOOD].IsAvailable() && Quests[Q_BLOOD]._qactive == QUEST_ACTIVE && Quests[Q_BLOOD]._qvar1 == 1
+	    && Quests[Q_BLOOD]._qvar2 < 3
 	    && !PlayerOwnsItemEverywhere(*MyPlayer, IDI_BLDSTONE) && !IsItemOnLevel(IDI_BLDSTONE)) {
 		SpawnQuestItem(IDI_BLDSTONE, SetPiece.position.megaToWorld() + Displacement { 9, 17 }, 0, SelectionRegion::Bottom, true);
 	}

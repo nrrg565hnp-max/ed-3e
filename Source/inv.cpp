@@ -1087,6 +1087,13 @@ void CheckQuestItem(Player &player, Item &questItem)
 		myPlayer.Say(HeroSpeech::MayTheSpiritOfArkaineProtectMe, 20);
 	}
 
+	if (Quests[Q_VEIL]._qactive == QUEST_ACTIVE && questItem.IDidx == IDI_STEELVEIL) {
+		// ed-3e: the quest is also completed by taking the reward, so it never stays open on a
+		// technicality; losing the armour afterwards is the player's own business.
+		Quests[Q_VEIL]._qactive = QUEST_DONE;
+		NetSendCmdQuest(true, Quests[Q_VEIL]);
+	}
+
 	if (questItem.IDidx == IDI_MAPOFDOOM) {
 		Quests[Q_GRAVE]._qactive = QUEST_ACTIVE;
 		if (Quests[Q_GRAVE]._qvar1 != 1) {
