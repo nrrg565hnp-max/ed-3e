@@ -1874,7 +1874,10 @@ void OperateBookLever(Object &questBook, bool sendmsg)
 			if (questBook._otype != OBJ_BLOODBOOK)
 				ObjChangeMap(questBook._oVar1, questBook._oVar2, questBook._oVar3, questBook._oVar4);
 			if (questBook._otype == OBJ_BLINDBOOK) {
-				if (sendmsg)
+				// ed-3e: the book is rebuilt with the level, so the amulet was handed out again on
+				// every visit; it is one per hero and the quest ends when it is picked up.
+				if (sendmsg && Quests[Q_BLIND]._qactive != QUEST_DONE
+				    && !HasInventoryItemWithId(*MyPlayer, IDI_OPTAMULET))
 					SpawnUnique(UITEM_OPTAMULET, SetPiece.position.megaToWorld() + Displacement { 5, 5 }, std::nullopt, true, true);
 				auto tren = TransVal;
 				TransVal = 9;
@@ -2176,7 +2179,10 @@ void OperatePedestal(Player &player, Object &pedestal, bool sendmsg)
 		PlaySfxLoc(SfxID::SpellBloodStar, pedestal.position);
 		ObjChangeMap(pedestal._oVar1, pedestal._oVar2, pedestal._oVar3, pedestal._oVar4);
 		LoadMapObjects("levels\\l2data\\blood2.dun", SetPiece.position.megaToWorld());
-		if (sendmsg)
+		// ed-3e: same for the armour - the pedestal counter is per level instance, so a rebuilt
+		// level produced another Arkaine's Valor.
+		if (sendmsg && Quests[Q_BLOOD]._qactive != QUEST_DONE
+		    && !HasInventoryItemWithId(*MyPlayer, IDI_ARMOFVAL))
 			SpawnUnique(UITEM_ARMOFVAL, SetPiece.position.megaToWorld() + Displacement { 9, 3 }, std::nullopt, true, true);
 		pedestal.selectionRegion = SelectionRegion::None;
 	}

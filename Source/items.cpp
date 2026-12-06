@@ -2486,7 +2486,10 @@ void InitItems()
 
 	if (!setlevel) {
 		DiscardRandomValues(1);
-		if (Quests[Q_ROCK].IsAvailable())
+		// ed-3e: one magic rock per hero - the level is rebuilt on every load, so the stand got a
+		// fresh rock each visit even while one was already carried.
+		if (Quests[Q_ROCK].IsAvailable() && Quests[Q_ROCK]._qactive != QUEST_DONE
+		    && !HasInventoryItemWithId(*MyPlayer, IDI_ROCK))
 			SpawnRock();
 		// ed-3e: only once per run - the level (and this spawn) is rebuilt on every load, so the
 		// anvil came back each time while one was already carried or the quest was finished.
