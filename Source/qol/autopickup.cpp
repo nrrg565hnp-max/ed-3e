@@ -102,7 +102,12 @@ void AutoPickup(const Player &player)
 		if (dItem[tile.x][tile.y] != 0) {
 			const int itemIndex = dItem[tile.x][tile.y] - 1;
 			auto &item = Items[itemIndex];
+			// ed-3e: _iRequest means "a pickup for this item is already in flight", so wait for it
+			// instead of asking again on every frame - the repeated requests re-armed the pickup
+			// record every few milliseconds and kept the item unclickable.
 			if (DoPickup(item)) {
+				if (item._iRequest)
+					continue;
 				NetSendCmdGItem(true, CMD_REQUESTAGITEM, player, itemIndex);
 				item._iRequest = true;
 			} else if (item._iRequest) {

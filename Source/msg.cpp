@@ -1534,11 +1534,17 @@ size_t OnRequestAutoGetItem(const TCmdGItem &message, Player &player)
 		if (GetItemRecord(dwSeed, wCI, wIndx)) {
 			if (FindGetItem(dwSeed, wIndx, wCI) != -1) {
 				NetSendCmdGItem2(false, CMD_AGETITEM, MyPlayerId, message.bPnum, message);
+				bool taken = true;
 				if (message.bPnum != MyPlayerId)
 					SyncGetItem(position, dwSeed, wIndx, wCI);
 				else
-					AutoGetItem(*MyPlayer, &Items[message.bCursitem], message.bCursitem);
-				SetItemRecord(dwSeed, wCI, wIndx);
+					taken = AutoGetItem(*MyPlayer, &Items[message.bCursitem], message.bCursitem);
+				// ed-3e: the duplicate-pickup record suppresses every further attempt for six
+				// seconds, so it may only be written when the item really left the ground. A pile of
+				// potions that did not fit used to be locked out again on every frame the auto
+				// pickup retried, which made it feel like the potion could not be picked up at all.
+				if (taken)
+					SetItemRecord(dwSeed, wCI, wIndx);
 			} else if (!NetSendCmdReq2(CMD_REQUESTAGITEM, *MyPlayer, message.bPnum, message)) {
 				NetSendCmdExtra(message);
 			}

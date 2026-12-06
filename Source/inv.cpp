@@ -1824,7 +1824,7 @@ std::optional<Point> FindAdjacentPositionForItem(Point origin, Direction facing)
 	return {};
 }
 
-void AutoGetItem(Player &player, Item *itemPointer, int ii)
+bool AutoGetItem(Player &player, Item *itemPointer, int ii)
 {
 	Item &item = *itemPointer;
 
@@ -1833,7 +1833,7 @@ void AutoGetItem(Player &player, Item *itemPointer, int ii)
 	if (dItem[item.position.x][item.position.y] == 0) {
 		if constexpr (Ed3eTestBuild)
 			LogInfo(StrCat("ed3e: pickup refused, tile ", item.position.x, ",", item.position.y, " is not linked"));
-		return;
+		return false;
 	}
 
 	item._iCreateInfo &= ~CF_PREGEN;
@@ -1877,7 +1877,7 @@ void AutoGetItem(Player &player, Item *itemPointer, int ii)
 		}
 
 		CleanupItems(ii);
-		return;
+		return true;
 	}
 
 	if (&player == MyPlayer) {
@@ -1887,6 +1887,7 @@ void AutoGetItem(Player &player, Item *itemPointer, int ii)
 	}
 	RespawnItem(item, true);
 	NetSendCmdPItem(true, CMD_SPAWNITEM, item.position, item);
+	return false;
 }
 
 int FindGetItem(uint32_t iseed, _item_indexes idx, uint16_t createInfo)

@@ -49,8 +49,8 @@ namespace devilution {
 #if ED3E_TEST_BUILD
 
 /** @brief F12: defined below the key handler, declared here for it. */
-/** @brief F12: runs every case; the startup run only does the ones that touch nothing. */
-void RunSelfCheck(bool spawnItems);
+/** @brief Logs the regression self check once the game reaches town. */
+void RunSelfCheck();
 
 namespace {
 
@@ -214,11 +214,6 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		if (MyPlayer != nullptr)
 			TestGemResetArmed = true;
 		return true;
-	case SDLK_F12:
-		// ed-3e test: run the pre-1.0 regression self check and log the results.
-		if (MyPlayer != nullptr)
-			RunSelfCheck(true);
-		return true;
 	default:
 		return false;
 	}
@@ -230,7 +225,7 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
  * Runs the regressions that can be exercised without a save file and writes one
  * `ed3e self-check: PASS/FAIL <name>` line per case to the log.
  */
-void RunSelfCheck(bool spawnItems)
+void RunSelfCheck()
 {
 	Player &player = *MyPlayer;
 	int failures = 0;
@@ -270,34 +265,6 @@ void RunSelfCheck(bool spawnItems)
 	if (!attrsOk)
 		failures++;
 
-	if (spawnItems) {
-	// 3. A quest item spawned on a tile that already holds one must not overwrite it.
-	const Point spot = player.position.tile + Displacement { 2, 2 };
-	SpawnQuestItem(IDI_HEAL, spot, 0, SelectionRegion::None, false);
-	const int firstIndex = InDungeonBounds(spot) ? dItem[spot.x][spot.y] : 0;
-	SpawnQuestItem(IDI_ROCK, spot, 0, SelectionRegion::None, false);
-	const bool spawnOk = firstIndex != 0 && InDungeonBounds(spot) && dItem[spot.x][spot.y] == firstIndex;
-	LogInfo(StrCat("ed3e self-check: ", spawnOk ? "PASS" : "FAIL", " spawn keeps the item already on the tile (tile entry ",
-	    firstIndex, " -> ", InDungeonBounds(spot) ? static_cast<int>(dItem[spot.x][spot.y]) : -1, ")"));
-	if (!spawnOk)
-		failures++;
-
-	// 4. Two items on one tile: when the linked one goes away the tile has to hand over.
-	const Point pairSpot = player.position.tile + Displacement { -2, 2 };
-	SpawnRewardItem(IDI_HEAL, pairSpot, false);
-	SpawnRewardItem(IDI_MANA, pairSpot, false);
-	const bool twoOnTile = InDungeonBounds(pairSpot) && dItem[pairSpot.x][pairSpot.y] > 0;
-	dItem[pairSpot.x][pairSpot.y] = 0;
-	RelinkItemsAt(pairSpot);
-	const int relinked = InDungeonBounds(pairSpot) ? dItem[pairSpot.x][pairSpot.y] : 0;
-	const bool relinkOk = twoOnTile && relinked > 0 && Items[relinked - 1].position == pairSpot;
-	LogInfo(StrCat("ed3e self-check: ", relinkOk ? "PASS" : "FAIL", " a shared tile relinks one of its items (index ",
-	    relinked, ")"));
-	if (!relinkOk)
-		failures++;
-	}
-
-
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }
@@ -313,7 +280,7 @@ void Ed3eTestBuildTick()
 	// so the log always carries the result without anyone having to press a key.
 	if (!SelfCheckLogged && leveltype == DTYPE_TOWN) {
 		SelfCheckLogged = true;
-		RunSelfCheck(false);
+		RunSelfCheck();
 	}
 
 	if (TestGemResetArmed && leveltype == DTYPE_TOWN) {

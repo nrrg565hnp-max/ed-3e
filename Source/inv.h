@@ -232,7 +232,12 @@ void InvGetItem(Player &player, int ii);
  * @return the first valid point or an empty optional
  */
 std::optional<Point> FindAdjacentPositionForItem(Point origin, Direction facing);
-void AutoGetItem(Player &player, Item *itemPointer, int ii);
+/**
+ * @brief Picks the item up for the player.
+ *
+ * @return true when the item was taken (and removed from the ground).
+ */
+bool AutoGetItem(Player &player, Item *itemPointer, int ii);
 
 /**
  * @brief Searches for a dropped item with the same type/createInfo/seed
