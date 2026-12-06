@@ -494,6 +494,15 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
 - **`CloseStash` 提前 return 导致仓库标志没清**：上一轮为"任务道具被仓库拒收"加的 `return` 让 `IsStashOpen` 留在 true（面板关不掉、Ctrl 点击还在往仓库搬）。重构为"腰带 → 背包 → 仓库（若允许）"依次尝试，都放不下就把物品留在光标上，**仓库照常关闭**
 - **`build_zh.py` 静默丢掉 29 条翻译**：polib 的 obsolete 标记是**属性** `entry.obsolete`，不是 `flags` 里的字符串 —— 而合并脚本用 `'obsolete' not in candidate.flags` 判断 ✗ → 仍然匹配到已废弃条目 → 因为 msgstr 相同所以不更新 → 而 `save_as_mofile()` 跳过废弃条目 → 这些翻译从编译目录里消失。改用 `not candidate.obsolete` 后：合并条数 231 → **260**（补回那 29 条），目录总数 2394 → **2423**，`Restart In Town`、`To hit`、`Heart`、`FPS Limiter` 等确认已进入 `zh_CN.mo`
 
+### 2026-12-06 下午（骷髅宝石：说清"3% 是伤害的 3%"）
+
+- 澄清语义：引擎里 `skdam = 3 * dam / 100` —— 3% 指的是**这次命中造成的伤害的 3%** 转成生命/法力，不是触发概率。原版文案 `hit steals 3% life` 容易被读成概率，中文尤其
+- 因此提示文字改成明确的说法（新增三条翻译）：
+  - `steals {:d}% of the damage as life` → 「偷取 {:d}% 伤害的生命」
+  - `steals {:d}% of the damage as mana` → 「偷取 {:d}% 伤害的法力」
+  - `steals a random share of the damage as life (up to 1/8)` → 「随机偷取生命（最多为伤害的 1/8）」（对应引擎的 `RandomStealLife`：`GenerateRnd(dam / 8)`）
+- 已知偏差（数据表 vs 引擎）：设计表要求吸血 2%/3%/4%、吸魔 1%/3%/3%，而引擎只提供 3%、5% 与"随机 0 ~ 1/8"三种旗标，所以界面上会显示实际生效的那一档（3% 或随机）。**若要完全按表实现 2%/4%**，需要给 `Player` 加两个派生百分比字段（照 `_pIDamVsUndead` 的做法）并在近战/物理弹道里按百分比结算——这一步尚未做，等确认
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

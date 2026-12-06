@@ -872,3 +872,12 @@ msgstr "你的佣兵已经阵亡。"
 
 msgid "random life steal"
 msgstr "随机偷取生命"
+
+msgid "steals {:d}% of the damage as life"
+msgstr "偷取 {:d}% 伤害的生命"
+
+msgid "steals {:d}% of the damage as mana"
+msgstr "偷取 {:d}% 伤害的法力"
+
+msgid "steals a random share of the damage as life (up to 1/8)"
+msgstr "随机偷取生命（最多为伤害的 1/8）"
