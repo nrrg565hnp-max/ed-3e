@@ -423,12 +423,10 @@ void LeftMouseDown(uint16_t modState)
 			} else if (qtextflag) {
 				qtextflag = false;
 				stream_stop();
-			} else if (IsCubeOpen) {
-				// ed-3e: the smith's combine window is modal while it is open - it overlaps the
-				// inventory panel, so it has to see the click before the inventory does. A click
-				// outside closes it.
-				if (!CubePanelHandleClick(MousePosition))
-					CloseCubePanel();
+			} else if (IsCubeOpen && CubePanelHandleClick(MousePosition)) {
+				// ed-3e: the smith's combine window claims its own rectangle only (it overlaps
+				// the inventory panel, so it has to be checked before the backpack). Clicks on
+				// the backpack around it still go to the backpack, and the window stays open.
 			} else if (CharFlag && GetLeftPanel().contains(MousePosition)) {
 				CheckChrBtns();
 			} else if (invflag && GetRightPanel().contains(MousePosition)) {
@@ -464,6 +462,9 @@ void LeftMouseDown(uint16_t modState)
 				CheckLevelButton();
 				if (!LevelButtonDown)
 					LeftMouseCmd(isShiftHeld);
+				// ed-3e: clicking the world closes the combine window.
+				if (IsCubeOpen)
+					CloseCubePanel();
 			}
 		}
 	} else {
@@ -1783,6 +1784,9 @@ void InventoryKeyPressed()
 	CloseGoldWithdraw();
 	CloseStash();
 	CloseVisualStore();
+	// ed-3e: the combine window belongs to the backpack, closing one closes both.
+	if (!invflag)
+		CloseCubePanel();
 }
 
 void CharacterSheetKeyPressed()

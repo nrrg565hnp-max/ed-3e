@@ -22,6 +22,7 @@
 #include "diablo_msg.hpp"
 #include "cursor.h"
 #include "ed3e/build_flags.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "utils/log.hpp"
 #include "cursor_defs.hpp"
 #include "engine/backbuffer_state.hpp"
@@ -2344,6 +2345,8 @@ void CloseInventory()
 	CloseStash();
 	CloseVisualStore();
 	invflag = false;
+	// ed-3e: the combine window is opened together with the backpack, so it goes with it too.
+	CloseCubePanel();
 }
 
 void CloseStash()

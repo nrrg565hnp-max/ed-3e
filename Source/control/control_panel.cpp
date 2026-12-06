@@ -7,6 +7,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/modifier_hints.h"
 #include "diablo_msg.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "ed3e/hardcore.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/mercenary_portrait.hpp"
@@ -609,6 +610,9 @@ void CheckMainPanelButtonUp()
 			CloseStash();
 			CloseVisualStore();
 			CloseGoldDrop();
+			// ed-3e: the combine window belongs to the backpack, closing one closes both.
+			if (!invflag)
+				CloseCubePanel();
 			break;
 		case PanelButtonSpellbook:
 			CloseInventory();
