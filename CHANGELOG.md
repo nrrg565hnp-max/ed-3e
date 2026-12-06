@@ -284,6 +284,23 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
   期望 0 个孤儿。实跑 `PASS every unique has a base item (89 uniques, orphans 0)`、`done, 0 failure(s)`
 - **遗留观察**：`Aguinara's Hatchet` 的魔法抗性我们表里是 80，Wiki 写 75，等用户定夺是否改成 75
 
+### 2026-12-06 夜间（10 把暗金斧去掉负面效果，按 Wiki 数值）
+
+- 用户提供的是“已清掉负面”的 Wiki 数值，要求按 Wiki 改写，译名沿用游戏内
+- 改动文件：`assets/txtdata/items/unique_itemdat.tsv`（脚本 `tools/strip_negative_unique_axes.py` 重写这 10 行）
+  - 屠夫的剁肉刀：保留 `STR 10`、`SETDAM 4-24`，**去掉 `SETDUR 10`**（低耐久那条负面）
+  - 磨肉机：只剩 `DAMP 200%`（去掉 DEX/MAG/MANA 三条诅咒）
+  - 锐喙：只剩 `LIFE 20`（去掉 MAG/MANA 诅咒）
+  - Bloodslayer：`DAMP 100%` + `3XDAMVDEM`（+200% 对恶魔），去掉 ATTRIBS_CURSE、SPLLVLADD -1
+  - 天堂战斧：`NOMINSTR` + `TOHIT 15` + `LIFE 15`，去掉 STR_CURSE 15
+  - 邪恶战斧：`TOHIT 30` + `DEX 10` + `GETHIT 1-6` + `INDESTRUCTIBLE`，去掉 VIT_CURSE 10
+  - 削石者：原本就没有负面，保持 `LIFE 30` / `TOHIT 20` / `DAMP 50%` / `LIGHTRES 40`
+  - 阿吉纳拉斧头：`SPLLVLADD +1` + `MAG 10` + **`MAGICRES 75`**（按 Wiki 从 80 改成 75）
+  - 地狱屠戮者：`STR 8` + `VIT 8` + `LIFE 25` + `DAMP 100%`，去掉 MANA_CURSE 25
+  - 梅塞施密特的劫掠者：`DAMP 200%` + `DAMMOD 15` + `ATTRIBS 5` + `FIREDAM 2-12`，去掉 LIFE_CURSE 50
+- 验证：重新打包后测试版进城镇自检 `PASS no cursed affixes` / `PASS every unique has a base item` / `done, 0 failure(s)`
+- 注意：`Bloodslayer` 在中文翻译里没有对应条目，游戏内会显示英文名；其余 9 把都有中文名
+
 ## v0.3 —「新纪元」
 
 - 取消各职业的硬属性上限：力量 / 魔法 / 敏捷 / 活力四项的存档字段从 8 位改成 **16 位**（`PlayerPack` / `PlayerNetPack`），六职业数据表 `attributes.tsv` 的 `maxStr/maxMag/maxDex/maxVit` 全部设为 **65535**。所以现在没有"250"这种数字上限，真正的约束是"每级 5 点"的点数供给；战士也能把魔法练到 100 以上、法师也能把力量练上去
