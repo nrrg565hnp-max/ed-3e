@@ -176,14 +176,17 @@ def main():
     # Verify: the archive reopens, every block is still extractable, the replaced blocks hold
     # exactly the new content and every added file can be found again by name.
     data2, entries2, blocks2, sector2 = mpqpack.read_archive(out_mpq)
-    for index, (_, _, _, flags) in enumerate(blocks2):
+    for index, (offset, csize, fsize, flags) in enumerate(blocks2):
         if flags & 0x00010000:   # encrypted entries (e.g. (listfile)) need a name to verify
             continue
-        got = mpqpack.extract(data2, blocks2[index], sector2)
+        if csize == fsize:       # stored uncompressed, no sector table
+            got = data2[offset:offset + csize]
+        else:
+            got = mpqpack.extract(data2, blocks2[index], sector2)
         if index in replacements:
             assert got == replacements[index][1], 'patched content mismatch for block %d' % index
         else:
-            assert len(got) == blocks2[index][2]
+            assert len(got) == fsize
     for entry in entries2:
         if entry[3] != mpqpack.EMPTY:
             assert entry[3] < len(blocks2), 'dangling hash entry'
