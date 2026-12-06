@@ -16,7 +16,17 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
   - **75% 走"给法术"**：随机一个法术 + 充能 + 魔法需求，然后 `GetStaffPower()` → `GetStaffPrefix()` 加前缀。`GetStaffPrefix` 在 `onlygood == false`（普通怪掉落、宝箱里的非"好东西"）时**九成直接返回"没有前缀"**，`_iMagical` 就停在 `ITEM_QUALITY_NORMAL` —— 名字是"短杖 of 火焰弹"、**白色字**、有充能、能放法术
   - **25% 走"给前缀/后缀"**：`GetItemPower()` 正常都能选到（`item_prefixes.tsv` 里 `Spider's`、`magic`、`readiness` 等 minLvl 就在 1），所以是蓝的。只有**物品等级 0**（`SetupBaseItem` / `CreateMagicItem` 的 `SetupAllItems(..., lvl = 0, ...)` → `GetItemBonus(item, 0, 0, ...)`，也就是城镇里生成）才会一个都选不到，那时才是真正的白板法杖
   - 所以：地牢里掉落的白名法杖 = **有法术、没前缀**；纯白板法杖要物品等级 0 才出，正常流程（怪物掉落按怪物等级、箱子/桶/武器架/尸体按地牢等级）碰不到，不需要改代码
-  - 和凹槽系统的交集：`Ed3eRollSockets()` 只认 `ITEM_QUALITY_NORMAL`，所以这些白名法杖有 1/3 概率带凹槽、可以镶宝石。`Ed3eIsSocketable()` → `IsWeaponType()` 只含 `Sword / Axe / Staff`，弓不在里面，和 `更新日志.md` 写的"剑 / 斧 / 法杖 / 盾 / 铠甲 / 头盔"完全对得上
+  - 和凹槽系统的交集：`Ed3eRollSockets()` 只认 `ITEM_QUALITY_NORMAL`，所以这些白名法杖有 1/3 概率带凹槽、可以镶宝石。`Ed3eIsSocketable()` → `IsWeaponType()` 现在含 `Sword / Axe / Staff / Bow`（弓是下面那次补进去的）
+
+### 2026-12-06 下午（弓也算可镶嵌武器）
+
+- `ed3e/sockets.cpp` 的 `IsWeaponType()` 加上 `ItemType::Bow`：白色（普通）的弓从此和剑 / 斧 / 法杖一样，有 1/3 概率带 1~3 孔，商店里的白弓同样会带。`更新日志.md` 的类型列表同步成"剑 / 斧 / 法杖 / 弓 / 盾 / 铠甲 / 头盔"
+  - 盾牌 / 铠甲 / 头盔的判断没动。`IsWeaponType()` 同时决定"哪些装备能带孔"和"宝石按武器列生效"，所以弓加进去后整条武器列都生效：
+    - 红宝石 / 黄宝石的元素伤害：`ProcessArrow()` 里本来就有"普通箭命中后按武器元素伤害再炸一下"的逻辑（早先给镶嵌系统加的），弓带孔后自然生效
+    - 钻石的对亡灵伤害：`MonsterMHit()` 对箭已经算 `player._pIDamVsUndead`，镶钻石有效
+    - 紫水晶的命中：走 `GetRangedPiercingToHit()` → `_pIEnAc`，远程命中吃得到
+    - 骷髅的偷取：`_pILifeSteal / _pIManaSteal` 只在近战结算（`PlayerDamageMonster()`）里应用，弓是远程，**镶骷髅暂时没有效果**（没改；要的话把那段搬到 `MonsterMHit()`）
+  - 老存档里已有的弓不会追溯长孔：孔数在物品生成时按种子掷出，读档只恢复已经存下来的孔数
 
 ## v0.3 —「新纪元」
 

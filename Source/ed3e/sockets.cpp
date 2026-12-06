@@ -3,7 +3,7 @@
  *
  * ed-3e socketed items.
  *
- * A third of the normal (white) swords, axes, staves, shields and armour pieces carry one to
+ * A third of the normal (white) swords, axes, staves, bows, shields and armour pieces carry one to
  * three sockets, helmets one or two. A gem can be pushed into a socket; its bonus is added to
  * the item's own bonuses, exactly like a prefix would be, so the whole stat system keeps working
  * unchanged.
@@ -139,7 +139,7 @@ GemFamily GemEffect(int gemIndex)
 
 bool IsWeaponType(ItemType type)
 {
-	return IsAnyOf(type, ItemType::Sword, ItemType::Axe, ItemType::Staff);
+	return IsAnyOf(type, ItemType::Sword, ItemType::Axe, ItemType::Staff, ItemType::Bow);
 }
 
 bool IsArmourType(ItemType type)
