@@ -319,6 +319,17 @@
 
 至此任务专属奖励的"只发一次"全部落在**任务状态 + 背包持有**两个条件上，关卡重建不再产生重复物品。
 
+### 2026-12-06 中午（任务场景在任务完成后不再生成）
+
+按设计把"任务结构体"本身也从关卡里去掉，而不只是停发物品：
+
+- **魔石台子**（`objects.cpp` `InitObjects`）：`OBJ_STAND` 只在 `Q_ROCK` 未完成时放置——原来台子随每层重建，站上去就有一块魔石
+- **黑蘑菇丛**（同文件）：`AddMushPatch()` 同样加上 `Q_MUSHROOM != QUEST_DONE`，任务完成后第 9 层不再长出蘑菇丛
+- **目盲之厅**（`levels/drlg_quests.cpp` `DRLG_CheckQuests` + `monster.cpp` `PlaceQuestMonsters`）：`DrawBlind` 的地形与 `blind2.dun` 的怪物/书本都跳过；原来 `IsAvailable()` 不排除 `QUEST_DONE`，房间与书每次重建
+- **鲜血祭坛**（同上两处）：`DrawBlood` 与 `blood2.dun` 一并跳过，血书、祭坛、塞满的孔洞都不再重建
+- **愤怒铁砧**（`monster.cpp`）：`anvil.dun` 密室不再生成
+- 其它任务场景（屠夫、骷髅王、白骨密室、鲜血战神、奥格登招牌、拉扎鲁斯密室）**未改动**
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

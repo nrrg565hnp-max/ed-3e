@@ -1,3 +1,4 @@
+#include "utils/is_of.hpp"
 #include "levels/drlg_quests.hpp"
 
 #include <cstdint>
@@ -89,7 +90,14 @@ void DrawBlood(Point position)
 void DRLG_CheckQuests(Point position)
 {
 	for (auto &quest : Quests) {
-		if (quest.IsAvailable()) {
+		if (!quest.IsAvailable())
+			continue;
+		// ed-3e: these set pieces are removed from the level once their quest is finished, so a
+		// regenerated dungeon does not keep rebuilding a room (and its objects) that has no use.
+		if (quest._qactive == QUEST_DONE
+		    && IsAnyOf(quest._qidx, Q_BLIND, Q_BLOOD))
+			continue;
+		{
 			switch (quest._qidx) {
 			case Q_BUTCHER:
 				DrawButcher();

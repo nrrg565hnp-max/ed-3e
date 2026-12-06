@@ -3253,7 +3253,8 @@ void InitObjects()
 		DiscardRandomValues(1);
 		if (currlevel == 9 && !UseMultiplayerQuests())
 			AddSlainHero();
-		if (Quests[Q_MUSHROOM].IsAvailable())
+		// ed-3e: the patch is only part of the level while the quest needs it.
+		if (Quests[Q_MUSHROOM].IsAvailable() && Quests[Q_MUSHROOM]._qactive != QUEST_DONE)
 			AddMushPatch();
 
 		if (currlevel == 4 || currlevel == 8 || currlevel == 12)
@@ -3282,7 +3283,8 @@ void InitObjects()
 			InitRndBarrels();
 		}
 		if (leveltype == DTYPE_CATACOMBS) {
-			if (Quests[Q_ROCK].IsAvailable())
+			// ed-3e: the stand that carries the magic rock is not rebuilt once the quest is done.
+			if (Quests[Q_ROCK].IsAvailable() && Quests[Q_ROCK]._qactive != QUEST_DONE)
 				InitRndLocObj5x5(1, 1, OBJ_STAND);
 			if (Quests[Q_SCHAMB].IsAvailable())
 				InitRndLocObj5x5(1, 1, OBJ_BOOK2R);

@@ -561,15 +561,17 @@ std::expected<void, std::string> PlaceQuestMonsters()
 			auto dunData = LoadFileInMem<uint16_t>("levels\\l1data\\banner1.dun");
 			RETURN_IF_ERROR(SetMapMonsters(dunData.get(), SetPiece.position.megaToWorld()));
 		}
-		if (Quests[Q_BLOOD].IsAvailable()) {
+		// ed-3e: the blood altar, the blind hall and the anvil chamber are not rebuilt once their
+		// quest is finished (the rooms themselves are skipped in DRLG_CheckQuests as well).
+		if (Quests[Q_BLOOD].IsAvailable() && Quests[Q_BLOOD]._qactive != QUEST_DONE) {
 			auto dunData = LoadFileInMem<uint16_t>("levels\\l2data\\blood2.dun");
 			RETURN_IF_ERROR(SetMapMonsters(dunData.get(), SetPiece.position.megaToWorld()));
 		}
-		if (Quests[Q_BLIND].IsAvailable()) {
+		if (Quests[Q_BLIND].IsAvailable() && Quests[Q_BLIND]._qactive != QUEST_DONE) {
 			auto dunData = LoadFileInMem<uint16_t>("levels\\l2data\\blind2.dun");
 			RETURN_IF_ERROR(SetMapMonsters(dunData.get(), SetPiece.position.megaToWorld()));
 		}
-		if (Quests[Q_ANVIL].IsAvailable()) {
+		if (Quests[Q_ANVIL].IsAvailable() && Quests[Q_ANVIL]._qactive != QUEST_DONE) {
 			auto dunData = LoadFileInMem<uint16_t>("levels\\l3data\\anvil.dun");
 			RETURN_IF_ERROR(SetMapMonsters(dunData.get(), SetPiece.position.megaToWorld() + Displacement { 2, 2 }));
 		}
