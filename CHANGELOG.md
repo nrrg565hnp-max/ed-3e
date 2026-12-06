@@ -236,6 +236,22 @@
 - **踩到的坑**：`GemFamilies` 是按位置初始化的聚合表。加 `weaponUndeadPercent` 时我把它插在 `weaponDamagePercent` 之后，但给每行补的 `0` 补在了**行尾**，于是整行数值右移一位 —— 骷髅的 `stealLife=2` 落到 `weaponUndeadPercent`（显示"对亡灵伤害"）、钻石的 `weaponDamagePercent=20` 落到 `stealMana`（显示"法力偷取"）。表已按新的成员顺序重写，并在表头写明成员顺序
 - 因为改了 `Player` 结构，做了一次 **`--clean-first` 全量重编**（本工程头文件依赖追踪不可靠，混合编译会读到错误的字段偏移）
 
+### 2026-12-06 上午（宝石收尾：红/黄改元素伤害、凹槽守卫）
+
+- **红宝石 / 黄宝石改成真正的元素伤害**：之前把它们写进了 `item._iPLDam`（物理附加伤害，**单值**），所以设计表的 `1-2 … 5-6` 被压成了 `+2 … +6`，而且伤害类型是物理的 ✗
+  - 引擎其实一直有元素伤害系统（暗金装备用的就是它）：`Item::_iFMinDam/_iFMaxDam`（火焰）、`_iLMinDam/_iLMaxDam`（闪电），`CalcPlrItemVals` 累加进 `Player::_pIFMinDam..`，**存档本来就有这些字段**
+  - 近战结算：命中后按 `_pIFlags` 的 `FireDamage`/`LightningDamage` 各生成一次 `MissileID::WeaponExplosion`，伤害取 `RandomIntBetween(_pIFMinDam,_pIFMaxDam)`，**各自走对应抗性**（`AddWeaponExplosion` 用 `dst.x == 1/2` 区分火/电）
+  - 现在宝石族带 `weaponElement`（0 无 / 1 火 / 2 电）+ `weaponMin/weaponMax`，写入上面那四个字段并 `|=` 对应的效果位；**两个位可以同时存在**（红+黄混插时两条都结算，各吃各的抗性），而引擎的词缀 `IPL_FIREDAM/IPL_LIGHTDAM` 是互斥的，所以没有复用它的写法
+  - 区间恢复为 `tier+1 .. tier+2` = 1-2 / 2-3 / 3-4 / 4-5 / 5-6 ✓
+  - **普通弓也吃元素伤害**（暗黑二的做法）：`ProcessArrow` 命中后按同样方式生成火/电两次 `WeaponExplosion`，用 `var3` 标记只触发一次；原有的"火焰箭/闪电箭"逻辑不变
+  - 提示文字复用现成的键：`Fire hit damage: {:d}-{:d}` / `Lightning hit damage: {:d}-{:d}`
+- **`GemFamilies` 改用指定初始化（designated initializers）**：之前是按位置初始化，加成员时把每行的 `0` 补错位置，导致骷髅显示"对亡灵伤害"、钻石显示"法力偷取"。现在写成 `{ .weaponElement = 1, .life = 5, ... }`，成员顺序再也无法错位
+- **宝石不能再带凹槽**：
+  - `Ed3eLoadSockets` 从 `dwBuff` 解码前后都先清零，并且只在 `Ed3eIsSocketable()` 成立时接受槽数（`dwBuff` 里混着别的状态位，某些读档路径还会在物品类型确定前调用）
+  - 镶嵌入口额外要求目标是装备
+  - 新增唯一判定入口 `Ed3eSocketCount(item)`：非装备一律返回 0；模块里所有读取（绘制、提示、加成行、空槽、镶嵌）都走它
+  - 修掉"宝石图标上还画着凹槽黑点"：`DrawItem` 对所有物品都会调 `Ed3eDrawSockets`，而它直接读了字段
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩
