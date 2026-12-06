@@ -2414,8 +2414,20 @@ bool PlayerOwnsItemEverywhere(const Player &player, _item_indexes id)
 		return true;
 	if (c_any_of(Stash.stashList, [id](const Item &item) { return !item.isEmpty() && item.IDidx == id; }))
 		return true;
-	if (MercenaryStateData.hired && IsMercenarySpawned())
-		return PlayerOwnsItem(GetMercenaryPlayer(), id);
+	if (!MercenaryStateData.hired)
+		return false;
+	// The mercenary's own record is the authority: Player::InvBody of the "mercenary player" is only
+	// a copy that is pushed and pulled while its panel is in use, so a worn item could be missed.
+	for (const MercenaryProfile &profile : MercenaryStateData.profiles) {
+		for (const Item &item : profile.equipment) {
+			if (!item.isEmpty() && item.IDidx == id)
+				return true;
+		}
+		for (const Item &item : profile.inventory) {
+			if (!item.isEmpty() && item.IDidx == id)
+				return true;
+		}
+	}
 	return false;
 }
 
