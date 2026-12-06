@@ -55,6 +55,13 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
   - 符文表在 `itemdat.tsv` 里的顺序核过是 阿尔/恩/伊斯/奥姆/沃尔/伦/凯尔/祖尔/萨恩/维尔姆/佐拉克/米伦（193..204），和用户表一致；`Ed3eRuneItemTableIndex(i) = IDI_RUNE_AR + i` 所以"下一级"就是 `+1`
   - 自检扩到 6 组断言：3 碎裂红宝石 → 裂开红宝石；3 完美红宝石 → 拒绝；3 阿尔 → 恩；3 米伦 → 拒绝；阿尔+阿尔+恩 → 拒绝；阿尔+宝石+宝石 → 拒绝
   - 实跑日志（测试版进城镇自动跑）：`PASS combine window (cells, a 1x3 sword, a 2x3 armour, three gems, three runes)`、`done, 0 failure(s)`
+- **第六轮：两个交互 bug**（用户反馈）
+  - **格子里的物品不显示提示**：原因是 `CheckCursMove()` 的顺序——合成窗口的位置横跨右半屏，`CheckPanelsAndFlags()` 里 `invflag && GetRightPanel().contains()` 会先命中（背包已开），直接 `return true` 走掉；而且我的悬停分支放在链尾又不返回值，`CheckCursorActions()` 随后会把 `InfoString` 用光标下的地面物品/怪物覆盖掉
+    - 修法：把合成窗口的悬停判定提到 `CheckPanelsAndFlags()` **最前面**（紧跟 `DoomFlag`），命中就 `CubePanelHover()` 并 `return true`，世界层不再抢信息框
+  - **左键同款问题**：`diablo.cpp` 的左键链里 `invflag && GetRightPanel()` 也在合成窗口之前，点窗口右半边会走成"背包点击"（这也是之前"点右边结果不对"的根源之一）
+    - 修法：合成窗口的分支提到链首（任务日志/文字框之后、角色面板之前），窗口内点击整块归合成窗口，点外面关闭
+  - **打开合成没开背包**：`OpenCubePanel()` 现在跟酒馆女老板开仓库那样同时 `invflag = true`（手柄模式还会 `FocusOnInventory()`）；关闭时若背包放不下物品而拒绝关窗，也会强制把背包打开，保证能手动取东西
+  - 自动化验证：测试版进城镇自检仍 `0 failure(s)`（含合成公式 6 组断言）；提示框与"背包同时打开"属于鼠标交互，自检覆盖不到，由用户实机确认
 
 ### 2026-12-06 下午（版本号 1.0test2；符文之语 18 种）
 

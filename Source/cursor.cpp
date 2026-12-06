@@ -871,6 +871,13 @@ bool CheckPanelsAndFlags(Rectangle mainPanel)
 	if (DoomFlag) {
 		return true;
 	}
+	if (IsCubeOpen && GetCubePanelRect().contains(MousePosition)) {
+		// ed-3e: the combine window overlaps the inventory panel and the world, so it has to be
+		// checked first - otherwise the item or monster under it steals the info box and the
+		// tooltip never shows.
+		CubePanelHover(MousePosition);
+		return true;
+	}
 	if (invflag && GetRightPanel().contains(MousePosition)) {
 		pcursinvitem = CheckInvHLight();
 		return true;
@@ -885,10 +892,6 @@ bool CheckPanelsAndFlags(Rectangle mainPanel)
 	}
 	if (IsVisualStoreOpen && GetLeftPanel().contains(MousePosition)) {
 		pcursstoreitem = CheckVisualStoreHLight(MousePosition);
-	}
-	if (IsCubeOpen) {
-		// ed-3e: hover over the combine window shows the item lying in the slot.
-		CubePanelHover(MousePosition);
 	}
 	if (SpellbookFlag && GetRightPanel().contains(MousePosition)) {
 		return true;

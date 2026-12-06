@@ -24,6 +24,8 @@
 #include <vector>
 
 #include "control/control.hpp"
+#include "controls/control_mode.hpp"
+#include "controls/plrctrls.h"
 #include "cursor.h"
 #include "diablo_msg.hpp"
 #include "ed3e/mercenary_panel.hpp"
@@ -320,6 +322,14 @@ void OpenCubePanel()
 		}
 	}
 	CloseOtherPanels();
+	// The backpack is opened with the panel, like the barmaid does for the stash: items have to be
+	// within reach to be put into the slots.
+	invflag = true;
+	if (ControlMode != ControlTypes::KeyboardAndMouse) {
+		if (pcurs == CURSOR_DISARM)
+			NewCursor(CURSOR_HAND);
+		FocusOnInventory();
+	}
 	IsCubeOpen = true;
 }
 
@@ -343,6 +353,8 @@ void CloseCubePanel()
 		RedrawEverything();
 		if (!allMoved) {
 			InitDiabloMsg(_("The backpack has no room for the items in the slots."));
+			// Keep the backpack reachable so the items can be moved out by hand.
+			invflag = true;
 			return;
 		}
 	}

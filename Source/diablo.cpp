@@ -423,6 +423,12 @@ void LeftMouseDown(uint16_t modState)
 			} else if (qtextflag) {
 				qtextflag = false;
 				stream_stop();
+			} else if (IsCubeOpen) {
+				// ed-3e: the smith's combine window is modal while it is open - it overlaps the
+				// inventory panel, so it has to see the click before the inventory does. A click
+				// outside closes it.
+				if (!CubePanelHandleClick(MousePosition))
+					CloseCubePanel();
 			} else if (CharFlag && GetLeftPanel().contains(MousePosition)) {
 				CheckChrBtns();
 			} else if (invflag && GetRightPanel().contains(MousePosition)) {
@@ -443,11 +449,6 @@ void LeftMouseDown(uint16_t modState)
 					CheckVisualStoreItem(MousePosition, isCtrlHeld, isShiftHeld);
 				}
 				CheckVisualStoreButtonPress(MousePosition);
-			} else if (IsCubeOpen) {
-				// ed-3e: the smith's combine window. Clicks inside it are swallowed for now
-				// (the recipes are not implemented yet), a click outside closes it.
-				if (!CubePanelHandleClick(MousePosition))
-					CloseCubePanel();
 			} else if (SpellbookFlag && GetRightPanel().contains(MousePosition)) {
 				CheckSBook();
 			} else if (!MyPlayer->HoldItem.isEmpty()) {
