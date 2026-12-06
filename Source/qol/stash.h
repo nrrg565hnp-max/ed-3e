@@ -75,6 +75,10 @@ extern DVL_API_FOR_TEST StashStruct Stash;
 extern bool IsWithdrawGoldOpen;
 extern int WithdrawGoldValue;
 
+/** @brief Number of stash pages; the loader and the save writer must agree with it. */
+inline constexpr unsigned CountStashPages = 100;
+inline constexpr unsigned LastStashPage = CountStashPages - 1;
+
 inline constexpr Size StashGridSize { 10, 10 };
 inline constexpr PointsInRectangle<int> StashGridRange { { { 0, 0 }, StashGridSize } };
 

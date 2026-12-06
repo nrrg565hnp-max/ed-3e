@@ -389,6 +389,11 @@ struct LevelConversionData {
 		item._iDamAcFlags = ItemSpecialEffectHf::None;
 	UpdateHellfireFlag(item, item._iIName);
 
+	// ed-3e: the socket state is not part of the record, it is encoded in dwBuff. Decoding into an
+	// item that already exists (Quick Load overwrites the slots in place) used to keep the previous
+	// item's sockets and gems, and the next save wrote them onto the new item.
+	Ed3eLoadSockets(item, item.dwBuff);
+
 	return true;
 }
 
@@ -2462,8 +2467,20 @@ void LoadStash()
 	Stash.gold = std::max(0, file.NextLE<int32_t>());
 
 	auto pages = file.NextLE<uint32_t>();
+	// ed-3e: a corrupt file used to be walked before it was validated - a bogus page count meant a
+	// multi billion iteration loop that inserted one grid per unknown page. Bound it first.
+	if (pages > CountStashPages) {
+		Stash = {};
+		EventPlrMsg(_("Stash size invalid. If you attempt to access your stash, data will be overwritten!!"), UiFlags::ColorRed);
+		return;
+	}
 	for (unsigned i = 0; i < pages; i++) {
 		auto page = file.NextLE<uint32_t>();
+		if (page >= CountStashPages) {
+			Stash = {};
+			EventPlrMsg(_("Stash size invalid. If you attempt to access your stash, data will be overwritten!!"), UiFlags::ColorRed);
+			return;
+		}
 		for (auto &row : Stash.stashGrids[page]) {
 			for (uint16_t &cell : row) {
 				cell = file.NextLE<uint16_t>();

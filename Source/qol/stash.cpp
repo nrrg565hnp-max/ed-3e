@@ -43,8 +43,6 @@ bool IsWithdrawGoldOpen;
 
 namespace {
 
-constexpr unsigned CountStashPages = 100;
-constexpr unsigned LastStashPage = CountStashPages - 1;
 
 char GoldWithdrawText[21];
 TextInputCursorState GoldWithdrawCursor;
@@ -481,6 +479,9 @@ bool UseStashItem(uint16_t c)
 	if (IsPlayerInStore())
 		return true;
 
+	if (c >= Stash.stashList.size()) {
+		return false;
+	}
 	Item *item = &Stash.stashList[c];
 
 	constexpr int SpeechDelay = 10;
@@ -542,7 +543,9 @@ void StashStruct::RemoveStashItem(StashStruct::StashCell iv)
 		}
 	}
 
-	if (stashList.empty()) {
+	if (stashList.empty() || iv >= stashList.size()) {
+		// ed-3e: the cell comes from the save file. A reference to an item that does not exist used
+		// to index stashList out of range on the swap below.
 		return;
 	}
 

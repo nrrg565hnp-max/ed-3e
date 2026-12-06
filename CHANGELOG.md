@@ -466,6 +466,13 @@ ed3e-pick: auto seed=542988476 ci=16 idx=24 a=1 b=0 c=1     ← 六秒后记录�
   - 顺带也就修掉了审计指出的那处"关卡重建导致祭坛链归零"的卡死风险：中途退出后计数器还在，石头没了也会补 ✓
 - **钢铁面纱**：新增 `CheckQuestItem()` 分支 —— 捡起 `IDI_STEELVEIL` 时把 `Q_VEIL` 置 DONE（幂等）。原本任务是靠拉齐达南台词结束时完成的，现在"拿到奖励"也算完成；**丢失后不再补发** ✓
 
+### 2026-12-06 下午（存档健壮性：四条坏档路径）
+
+- **仓库读档先循环后校验**（`LoadStash`）：`pages` 直接从文件读出来就拿来当循环上界，而校验在**读完页数据之后**才做 —— 一个被改坏或写坏的存档里 `pages = 0xFFFFFFFF` 会导致约 42 亿次循环、每次写 100 个格子，等于卡死 + 内存爆掉。现在先把 `pages` 和每个 `page` 都夹在 `CountStashPages`（100）之内再走，越界直接按"仓库数据无效"处理（`CountStashPages`/`LastStashPage` 从 `stash.cpp` 挪到 `stash.h` 供读档代码共用）
+- **`UnPackPlayer` 信任文件里的 `_pNumInv`**：它被用作遍历 `PlayerPack::InvList`（只有 40 格）的上界，坏档里大于 40 就会越界读；现在 `std::clamp(…, 0, InventoryGridCells)`
+- **快速读档（F3）把槽位状态搬到新物品上**：`LoadItemData()` 逐字段解码到**已存在**的 `Item` 上，而凹槽数/宝石不在记录里（编码在 `dwBuff`）→ 读档后旧物品的槽位与宝石残留到新物品上。现在解码结束时用记录里的 `dwBuff` 重建槽位状态（`Ed3eLoadSockets`），与佣兵/仓库/网络路径一致
+- **仓库格子索引不校验**：`RemoveStashItem()` 用存档里的格子值直接索引 `stashList` 做尾部交换，引用不存在时会越界写；`UseStashItem()` 同样直接取 `&stashList[c]`。两处都加了 `size()` 校验（损坏引用按"没有这件物品"处理，不崩溃）
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

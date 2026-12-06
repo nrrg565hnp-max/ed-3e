@@ -466,7 +466,10 @@ void UnPackPlayer(const PlayerPack &packed, Player &player)
 	for (size_t i = 0; i < 2; i++)
 		UnPackItem(packed.altHands[i], player, player.altHands[i], isHellfire);
 
-	player._pNumInv = packed._pNumInv;
+	// ed-3e: _pNumInv comes straight from the file and is used as the bound of a loop over
+	// PlayerPack::InvList, which has InventoryGridCells entries - a damaged or hand edited record
+	// used to walk past the array.
+	player._pNumInv = std::clamp<int>(packed._pNumInv, 0, InventoryGridCells);
 	for (int i = 0; i < player._pNumInv; i++)
 		UnPackItem(packed.InvList[i], player, player.InvList[i], isHellfire);
 
