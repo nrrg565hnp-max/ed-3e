@@ -120,6 +120,14 @@ RuneBonus Ed3eRuneWordBonus(int wordIndex);
 /** @brief Bakes a completed word's effects into the item's stat fields. */
 void Ed3eApplyRuneWordBonus(Item &item, int wordIndex);
 
+/**
+ * @brief Takes the bonuses of the runes currently socketed in the item back off it.
+ *
+ * The design table's rune word effects already include the individual runes, so a word replaces
+ * them instead of adding to them (see Ed3eTryFormRuneWord() in sockets.cpp).
+ */
+void Ed3eRevertRuneBonuses(Item &item);
+
 /** @brief Damage percent against demons granted by the rune words in the player's hands. */
 int Ed3ePlayerDemonDamagePercent(const Player &player);
 

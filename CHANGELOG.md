@@ -12,20 +12,21 @@ v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程�
 ### 2026-12-06 下午（版本号 1.0test2；符文之语 18 种）
 
 - **版本号**：`Source/diablo.cpp` 的 `Ed3eVersion` 从 `1.0test1` 改成 `1.0test2`
-- **符文之语**：新表 `符文之语.xlsx`（18 条）。规则按用户要求实现：孔数必须**刚好相等**（3 孔装备做不出 2 孔词条）、符文**顺序**必须一致、装备类型必须匹配；成型后**装备名直接改成符文之语的名字**
+- **符文之语**：新表 `符文之语.xlsx`（18 条）。规则按用户要求实现：孔数必须**刚好相等**（3 孔装备做不出 2 孔词条）、符文**顺序**必须一致、装备类型必须匹配、**孔里不能有宝石**；成型后**装备名直接改成符文之语的名字**
   - 数据表在 `ed3e/runes.cpp` 的 `RuneWords[]`（`static_assert` 钉住表长 = `RuneWordCount` = 18）：`{名字, 孔数, 顺序[3], 装备类型掩码, RuneBonus}`
   - 装备类型掩码：斧/剑/棍棒 = Sword|Axe|Mace，弓 = Bow，法杖 = Staff，盔甲 = Light/Medium/HeavyArmor，头盔 = Helm，盾牌 = Shield
-  - **判定时机**：`Ed3eTryInsertSocketContent()` 塞进符文并结算完这颗符文之后调 `TryFormRuneWord()` → `Ed3eFindRuneWord()` 逐条比对（孔数 → 类型 → 每颗符文的下标）。`Ed3eSetSocketRune()`（测试/手工用）也走同一条路
+  - **棍棒（Mace）之前根本不能镶**：`IsWeaponType()` 里只有 Sword/Axe/Staff/Bow，漏了 Mace，而词条表里三条是"斧头/剑/棍棒"。现在补上 `ItemType::Mace`，棍棒既是可镶武器，也走武器列；`更新日志.md` 的装备列表同步成"剑 / 斧 / 棍棒 / 法杖 / 弓 / 盾 / 铠甲 / 头盔"
+  - **词条效果取代基础符文，不是相加**（用户明确：表里已经把基础符文算进去了）：判定成型时先 `Ed3eRevertRuneBonuses()` 把这几颗符文已经烧进物品字段的加值减回去（数值字段逐个减、`_iMaxDur/_iDurability` 减回、`_iSplLvlAdd` 减回、充能减回，符文设置过的标志位清掉——白装没有前缀/后缀，所以这些位只可能来自符文），再 `Ed3eApplyRuneWordBonus()` 上词条值。玩家级汇总（吸血/吸魔/对亡灵/对恶魔）在有词条时**直接返回词条值**，不再加符文
+  - **判定时机**：`Ed3eTryInsertSocketContent()` 塞进符文并结算完这颗符文之后调 `TryFormRuneWord()` → `Ed3eFindRuneWord()` 逐条比对（孔数 → 类型 → 每颗符文的下标；宝石槽的 `Ed3eSocketRune()` 返回 -1，天然不匹配）。`Ed3eSetSocketRune()`（测试/手工用）也走同一条路
   - **存储**：词条编号 1..18 放在 `dwBuff` 的 **bits 25..29**（5 位，原本空着；`Ed3eSaveSockets()` 的掩码只动 5..24，所以词条位不会被清）。老存档这几位是 0，不受影响
   - **读档自愈**：`Ed3eLoadSockets()` 末尾按孔里的内容重新求一次词条编号（`Ed3eStoreRuneWordIndex(item, Ed3eFindRuneWord(item))`），所以即使词条位丢了也能恢复名字与效果
-  - **只结算一次**：词条效果和宝石/符文效果一起在 `Ed3eApplySocketBonuses()` 里结算，仍由 `ItemSpecialEffect::SocketBonusApplied` 守着
-  - **效果叠加**：词条效果**加在单颗符文效果之上**（例：断罪 = En + Ar，En 的 +20 命中 + 词条 +100 命中 = 120；Ar 的 +20% 光照 + 词条 +20% = +40%）
-  - **名字**：`Ed3eUpdateSocketName()` 先看词条编号，有词条就直接把 `_iIName` 写成词条名（中文名直接存在表里，Windows 构建开着 `/utf-8`，源文件里的中文会按 UTF-8 编译）
-  - **提示**：成型后 `Ed3eSocketBonusLines()` 只列词条自己的效果（不再逐颗列符文，否则最多七八行）
+  - **只结算一次**：读档重建时 `Ed3eApplySocketBonuses()` 若发现词条，就**只**上词条（不再逐颗上符文），仍由 `ItemSpecialEffect::SocketBonusApplied` 守着
+  - **名字**：`Ed3eUpdateSocketName()` 先看词条编号，有词条就直接把 `_iIName` 写成词条名（中文名直接存在表里，Windows 构建开着 `/utf-8`）
+  - **提示**：成型后 `Ed3eSocketBonusLines()` 只列词条自己的效果（不再逐颗列符文）
 - **`RuneBonus` 新增的字段**（符文之语需要，单颗符文没用到）：`damagePercent`（`_iPLDam`，引擎里是百分比）、`demonDamagePercent`、`lightningMin/Max`（`_iLMinDam/_iLMaxDam` + `LightningDamage` 标志）、`indestructible`（`_iMaxDur = DUR_INDESTRUCTIBLE`）
 - **对恶魔伤害**：没有加新的 `Player` 字段（避免结构体布局变动），改成按需扫描：`Ed3eSocketDemonDamagePercent(item)` 从物品的 word 位取词条值，`Ed3ePlayerDemonDamagePercent(player)` 扫双手武器，近战在 `PlrHitMonst()` 的 `MonsterClass::Demon` 分支、箭在 `MonsterMHit()` 的弓箭物理分支里加百分比
 - **提示文字**：新增 3 条翻译（`{:+d} To Hit`、`{:+d} Magic`、`+{:d}% Damage vs demons`），并让光照半径走原有的正负两种写法（庇护的 -40%），攻击速度/打击恢复四档都补上了提示分支（之前只写了 Fastest，萨恩改成 Faster 后会漏显示）
-- **自检**：新增两项——En+Ar 在 2 孔剑上必须成型为 1 号词条（横跨 `_iPLToHit == 120`、`_iPLLight == 4`、带 Riposte）；反序（Ar+En）与 3 孔装备都**不得**成型
+- **自检**：新增三项——En+Ar 在 2 孔剑上必须成型为 1 号词条（且命中是词条的 100、光照是词条的 2，证明符文值被替换掉）；反序 / 3 孔 / 两符文+一颗宝石三种情况都**不得**成型；棍棒必须能镶且走武器列
 
 ### 2026-12-06 下午（版本号 1.0test1；白色法杖的来源查清）
 

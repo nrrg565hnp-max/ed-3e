@@ -368,24 +368,27 @@ void RunSelfCheck()
 	if (!speedOk)
 		failures++;
 
-	// 11. A rune word needs the exact socket count, the item type and the insertion order.
+	// 11. A rune word needs the exact socket count, the item type and the insertion order. The
+	// table's word effects already include the runes, so they replace the rune bonuses.
 	Item wordBlade;
 	InitializeItem(wordBlade, IDI_WARRIOR);
 	wordBlade._iSockets = 2;
 	Ed3eSetSocketRune(wordBlade, 0, 1 /* En */);
 	const bool noWordYet = Ed3eRuneWordIndex(wordBlade) == 0;
+	const int toHitWithEnOnly = wordBlade._iPLToHit;
 	Ed3eSetSocketRune(wordBlade, 1, 0 /* Ar */);
 	const bool wordOk = noWordYet && Ed3eRuneWordIndex(wordBlade) == 1
 	    && wordBlade._iIName[0] != '\0'
-	    && wordBlade._iPLToHit == 120 // En's +20 and the word's +100
-	    && wordBlade._iPLLight == 4 // Ar's +2 and the word's +2
+	    && toHitWithEnOnly == 20
+	    && wordBlade._iPLToHit == 100 // the word's +100 replaces En's +20
+	    && wordBlade._iPLLight == 2 // the word's +20% replaces Ar's
 	    && HasAnyOf(wordBlade._iFlags, ItemSpecialEffect::Riposte);
 	LogInfo(StrCat("ed3e self-check: ", wordOk ? "PASS" : "FAIL", " En+Ar spells 断罪 (word ", Ed3eRuneWordIndex(wordBlade),
 	    ", to hit ", wordBlade._iPLToHit, ", light ", wordBlade._iPLLight, ")"));
 	if (!wordOk)
 		failures++;
 
-	// 12. Wrong order or too many sockets must never form a word.
+	// 12. Wrong order, too many sockets, or a gem in one of them must never form a word.
 	Item reversedBlade;
 	InitializeItem(reversedBlade, IDI_WARRIOR);
 	reversedBlade._iSockets = 2;
@@ -396,10 +399,28 @@ void RunSelfCheck()
 	wideBlade._iSockets = 3;
 	Ed3eSetSocketRune(wideBlade, 0, 1 /* En */);
 	Ed3eSetSocketRune(wideBlade, 1, 0 /* Ar */);
-	const bool rejectOk = Ed3eRuneWordIndex(reversedBlade) == 0 && Ed3eRuneWordIndex(wideBlade) == 0;
-	LogInfo(StrCat("ed3e self-check: ", rejectOk ? "PASS" : "FAIL", " wrong order and wrong socket count make no word (",
-	    Ed3eRuneWordIndex(reversedBlade), ", ", Ed3eRuneWordIndex(wideBlade), ")"));
+	Ed3eSetSocketRune(wideBlade, 2, 8 /* Tharn */);
+	Item mixedBlade;
+	InitializeItem(mixedBlade, IDI_WARRIOR);
+	mixedBlade._iSockets = 3;
+	mixedBlade._iSockGems[0] = static_cast<uint8_t>(0x80 | 2); // En
+	mixedBlade._iSockGems[1] = static_cast<uint8_t>(0x80 | 1); // Ar
+	mixedBlade._iSockGems[2] = 1; // a chipped ruby instead of a rune
+	const bool rejectOk = Ed3eRuneWordIndex(reversedBlade) == 0 && Ed3eRuneWordIndex(wideBlade) == 0
+	    && Ed3eRuneWordIndex(mixedBlade) == 0;
+	LogInfo(StrCat("ed3e self-check: ", rejectOk ? "PASS" : "FAIL", " wrong order / extra socket / gem make no word (",
+	    Ed3eRuneWordIndex(reversedBlade), ", ", Ed3eRuneWordIndex(wideBlade), ", ", Ed3eRuneWordIndex(mixedBlade), ")"));
 	if (!rejectOk)
+		failures++;
+
+	// 13. Maces are socketable and use the weapon column of the rune table.
+	Item mace;
+	InitializeItem(mace, IDI_WARRCLUB);
+	mace._iSockets = 1;
+	const bool maceSocketable = Ed3eSetSocketRune(mace, 0, 1 /* En */) && mace._iPLToHit == 20;
+	LogInfo(StrCat("ed3e self-check: ", maceSocketable ? "PASS" : "FAIL", " a mace takes runes on the weapon column (to hit ",
+	    mace._iPLToHit, ")"));
+	if (!maceSocketable)
 		failures++;
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));

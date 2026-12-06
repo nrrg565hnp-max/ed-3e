@@ -3,8 +3,8 @@
  *
  * ed-3e socketed items.
  *
- * A third of the normal (white) swords, axes, staves, bows, shields and armour pieces carry one to
- * three sockets, helmets one or two. A gem can be pushed into a socket; its bonus is added to
+ * A third of the normal (white) swords, axes, maces, staves, bows, shields and armour pieces carry
+ * one to three sockets, helmets one or two. A gem can be pushed into a socket; its bonus is added to
  * the item's own bonuses, exactly like a prefix would be, so the whole stat system keeps working
  * unchanged.
  *
@@ -158,7 +158,7 @@ GemFamily GemEffect(int gemIndex)
 
 bool IsWeaponType(ItemType type)
 {
-	return IsAnyOf(type, ItemType::Sword, ItemType::Axe, ItemType::Staff, ItemType::Bow);
+	return IsAnyOf(type, ItemType::Sword, ItemType::Axe, ItemType::Mace, ItemType::Staff, ItemType::Bow);
 }
 
 bool IsArmourType(ItemType type)
@@ -271,6 +271,9 @@ void TryFormRuneWord(Item &item)
 	const int word = Ed3eFindRuneWord(item);
 	if (word == 0)
 		return;
+	// The design table's word effects already include the individual runes, so the rune bonuses are
+	// taken back before the word's own values go on (the word replaces them, it does not add).
+	Ed3eRevertRuneBonuses(item);
 	Ed3eStoreRuneWordIndex(item, word);
 	Ed3eApplyRuneWordBonus(item, word);
 }
@@ -405,9 +408,10 @@ int Ed3eSocketLifeStealPercent(const Item &item)
 {
 	if (!IsWeaponType(item._itype))
 		return 0;
-	int percent = 0;
+	// A completed word replaces the runes it is made of, so only its own share counts.
 	if (const int word = Ed3eRuneWordIndex(item); word != 0)
-		percent += Ed3eRuneWordBonus(word).stealLifePercent;
+		return Ed3eRuneWordBonus(word).stealLifePercent;
+	int percent = 0;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -424,9 +428,9 @@ int Ed3eSocketManaStealPercent(const Item &item)
 {
 	if (!IsWeaponType(item._itype))
 		return 0;
-	int percent = 0;
 	if (const int word = Ed3eRuneWordIndex(item); word != 0)
-		percent += Ed3eRuneWordBonus(word).stealManaPercent;
+		return Ed3eRuneWordBonus(word).stealManaPercent;
+	int percent = 0;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -459,7 +463,7 @@ int Ed3eSocketUndeadDamagePercent(const Item &item)
 
 	int percent = 0;
 	if (const int word = Ed3eRuneWordIndex(item); word != 0)
-		percent += Ed3eRuneWordBonus(word).undeadDamagePercent;
+		return Ed3eRuneWordBonus(word).undeadDamagePercent;
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -547,6 +551,14 @@ void Ed3eApplySocketBonuses(Item &item)
 	if (HasAnyOf(item._iFlags, ItemSpecialEffect::SocketBonusApplied))
 		return;
 
+	// ed-3e: a completed rune word replaces the individual runes (its table entry already includes
+	// them), so only the word is baked - never the runes and the word together.
+	if (const int word = Ed3eRuneWordIndex(item); word != 0) {
+		Ed3eApplyRuneWordBonus(item, word);
+		item._iFlags |= ItemSpecialEffect::SocketBonusApplied;
+		return;
+	}
+
 	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
 		const int runeIndex = Ed3eSocketRune(item, socket);
 		if (runeIndex >= 0)
@@ -555,9 +567,6 @@ void Ed3eApplySocketBonuses(Item &item)
 		if (gemIndex >= 0)
 			ApplyOneGemBonus(item, gemIndex);
 	}
-	// ed-3e: a completed rune word adds its own effects on top of the individual runes.
-	if (const int word = Ed3eRuneWordIndex(item); word != 0)
-		Ed3eApplyRuneWordBonus(item, word);
 	item._iFlags |= ItemSpecialEffect::SocketBonusApplied;
 }
 

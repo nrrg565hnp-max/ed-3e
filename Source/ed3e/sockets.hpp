@@ -15,8 +15,8 @@ struct Surface;
 /**
  * @brief True when the item type can carry sockets.
  *
- * Sockets go on normal (white) swords, axes, staves, bows, shields and armour (up to three) and
- * on normal helmets (up to two). Everything else, and every magic or unique item, stays plain.
+ * Sockets go on normal (white) swords, axes, maces, staves, bows, shields and armour (up to three)
+ * and on normal helmets (up to two). Everything else, and every magic or unique item, stays plain.
  */
 bool Ed3eIsSocketable(const Item &item);
 

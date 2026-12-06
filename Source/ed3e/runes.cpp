@@ -132,54 +132,64 @@ constexpr RuneWord RuneWords[] = {
 static_assert(sizeof(RuneWords) / sizeof(RuneWords[0]) == RuneWordCount, "the rune word table and RuneWordCount disagree");
 
 /** @brief Bakes one bonus block into the item's stat fields (shared by runes and rune words). */
-void ApplyBonus(Item &item, const RuneBonus &bonus)
+void ApplyBonus(Item &item, const RuneBonus &bonus, int sign)
 {
-	item._iPLLight = static_cast<int16_t>(item._iPLLight + bonus.lightRadius);
-	item._iPLToHit = static_cast<int16_t>(item._iPLToHit + bonus.toHit);
-	item._iAC = static_cast<int16_t>(item._iAC + bonus.armorClass);
-	item._iPLGetHit = static_cast<int16_t>(item._iPLGetHit + bonus.damageTaken);
-	item._iPLDam = static_cast<int16_t>(item._iPLDam + bonus.damagePercent);
-	item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.strength);
-	item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.dexterity);
-	item._iPLMag = static_cast<int16_t>(item._iPLMag + bonus.magic);
-	item._iPLVit = static_cast<int16_t>(item._iPLVit + bonus.vitality);
+	item._iPLLight = static_cast<int16_t>(item._iPLLight + sign * bonus.lightRadius);
+	item._iPLToHit = static_cast<int16_t>(item._iPLToHit + sign * bonus.toHit);
+	item._iAC = static_cast<int16_t>(item._iAC + sign * bonus.armorClass);
+	item._iPLGetHit = static_cast<int16_t>(item._iPLGetHit + sign * bonus.damageTaken);
+	item._iPLDam = static_cast<int16_t>(item._iPLDam + sign * bonus.damagePercent);
+	item._iPLStr = static_cast<int16_t>(item._iPLStr + sign * bonus.strength);
+	item._iPLDex = static_cast<int16_t>(item._iPLDex + sign * bonus.dexterity);
+	item._iPLMag = static_cast<int16_t>(item._iPLMag + sign * bonus.magic);
+	item._iPLVit = static_cast<int16_t>(item._iPLVit + sign * bonus.vitality);
 	if (bonus.allAttributes != 0) {
-		item._iPLStr = static_cast<int16_t>(item._iPLStr + bonus.allAttributes);
-		item._iPLDex = static_cast<int16_t>(item._iPLDex + bonus.allAttributes);
-		item._iPLMag = static_cast<int16_t>(item._iPLMag + bonus.allAttributes);
-		item._iPLVit = static_cast<int16_t>(item._iPLVit + bonus.allAttributes);
+		item._iPLStr = static_cast<int16_t>(item._iPLStr + sign * bonus.allAttributes);
+		item._iPLDex = static_cast<int16_t>(item._iPLDex + sign * bonus.allAttributes);
+		item._iPLMag = static_cast<int16_t>(item._iPLMag + sign * bonus.allAttributes);
+		item._iPLVit = static_cast<int16_t>(item._iPLVit + sign * bonus.allAttributes);
 	}
 	if (bonus.allResist != 0) {
-		item._iPLFR = static_cast<int16_t>(item._iPLFR + bonus.allResist);
-		item._iPLLR = static_cast<int16_t>(item._iPLLR + bonus.allResist);
-		item._iPLMR = static_cast<int16_t>(item._iPLMR + bonus.allResist);
+		item._iPLFR = static_cast<int16_t>(item._iPLFR + sign * bonus.allResist);
+		item._iPLLR = static_cast<int16_t>(item._iPLLR + sign * bonus.allResist);
+		item._iPLMR = static_cast<int16_t>(item._iPLMR + sign * bonus.allResist);
 	}
 	if (bonus.life != 0)
-		item._iPLHP += Fixed10_6::fromInt(bonus.life);
+		item._iPLHP += Fixed10_6::fromInt(sign * bonus.life);
 	if (bonus.mana != 0)
-		item._iPLMana += Fixed10_6::fromInt(bonus.mana);
+		item._iPLMana += Fixed10_6::fromInt(sign * bonus.mana);
 	if (bonus.spellLevels != 0)
-		item._iSplLvlAdd = static_cast<int8_t>(item._iSplLvlAdd + bonus.spellLevels);
+		item._iSplLvlAdd = static_cast<int8_t>(item._iSplLvlAdd + sign * bonus.spellLevels);
 	if (bonus.lightningMin != 0 || bonus.lightningMax != 0) {
-		item._iLMinDam = static_cast<int16_t>(item._iLMinDam + bonus.lightningMin);
-		item._iLMaxDam = static_cast<int16_t>(item._iLMaxDam + bonus.lightningMax);
-		item._iFlags |= ItemSpecialEffect::LightningDamage;
+		item._iLMinDam = static_cast<int16_t>(item._iLMinDam + sign * bonus.lightningMin);
+		item._iLMaxDam = static_cast<int16_t>(item._iLMaxDam + sign * bonus.lightningMax);
+		if (sign > 0)
+			item._iFlags |= ItemSpecialEffect::LightningDamage;
 	}
 
-	if (bonus.indestructible) {
-		item._iMaxDur = DUR_INDESTRUCTIBLE;
-		item._iDurability = DUR_INDESTRUCTIBLE;
-	} else if (bonus.durability > 0 && item._iMaxDur > 0 && item._iMaxDur != DUR_INDESTRUCTIBLE) {
-		item._iMaxDur += bonus.durability;
-		item._iDurability = std::min(item._iDurability + bonus.durability, item._iMaxDur);
-	}
-	// ed-3e: charges only make sense on an item that already carries a spell, the design table
-	// says the rune (and the words that grant charges) have no effect on a weapon without one.
-	if (bonus.charges > 0 && item._iMaxCharges > 0 && IsValidSpell(item._iSpell)) {
-		item._iMaxCharges += bonus.charges;
-		item._iCharges += bonus.charges;
+	if (sign > 0) {
+		if (bonus.indestructible) {
+			item._iMaxDur = DUR_INDESTRUCTIBLE;
+			item._iDurability = DUR_INDESTRUCTIBLE;
+		} else if (bonus.durability > 0 && item._iMaxDur > 0 && item._iMaxDur != DUR_INDESTRUCTIBLE) {
+			item._iMaxDur += bonus.durability;
+			item._iDurability = std::min(item._iDurability + bonus.durability, item._iMaxDur);
+		}
+		// ed-3e: charges only make sense on an item that already carries a spell, the design table
+		// says the rune (and the words that grant charges) have no effect on a weapon without one.
+		if (bonus.charges > 0 && item._iMaxCharges > 0 && IsValidSpell(item._iSpell)) {
+			item._iMaxCharges += bonus.charges;
+			item._iCharges += bonus.charges;
+		}
+	} else {
+		if (bonus.durability > 0 && item._iMaxDur != DUR_INDESTRUCTIBLE) {
+			item._iDurability = std::max(0, item._iDurability - bonus.durability);
+			item._iMaxDur = std::max(0, item._iMaxDur - bonus.durability);
+		}
 	}
 
+	// The flags are only ever added here; a caller that removes a block clears them itself
+	// (Ed3eRevertRuneBonuses knows which ones the runes set).
 	item._iFlags |= bonus.weaponEffect;
 	item._iFlags |= bonus.otherEffect;
 }
@@ -192,6 +202,8 @@ bool ContentsFormWord(const Item &item, const RuneWord &word)
 	if ((word.allowedTypes & (1U << static_cast<int>(item._itype))) == 0)
 		return false;
 	for (int i = 0; i < word.runeCount; i++) {
+		// Only runes count: a socket that holds a gem (or nothing) breaks the word, so a three
+		// socket item can never make a two rune word out of two runes and one gem.
 		if (Ed3eSocketRune(item, i) != word.runes[i])
 			return false;
 	}
@@ -313,7 +325,7 @@ void Ed3eApplyRuneBonus(Item &item, int runeIndex)
 	if (runeIndex < 0 || runeIndex >= RuneCount)
 		return;
 
-	ApplyBonus(item, Ed3eIsWeaponItem(item) ? Ed3eRuneWeaponBonus(runeIndex) : Ed3eRuneOtherBonus(runeIndex));
+	ApplyBonus(item, Ed3eIsWeaponItem(item) ? Ed3eRuneWeaponBonus(runeIndex) : Ed3eRuneOtherBonus(runeIndex), 1);
 }
 
 bool Ed3eIsRuneItem(const Item &item)
@@ -361,7 +373,25 @@ void Ed3eApplyRuneWordBonus(Item &item, int wordIndex)
 {
 	if (wordIndex < 1 || wordIndex > RuneWordCount)
 		return;
-	ApplyBonus(item, RuneWords[wordIndex - 1].bonus);
+	ApplyBonus(item, RuneWords[wordIndex - 1].bonus, 1);
+}
+
+void Ed3eRevertRuneBonuses(Item &item)
+{
+	const bool weapon = Ed3eIsWeaponItem(item);
+	ItemSpecialEffect flags = ItemSpecialEffect::None;
+	for (int socket = 0; socket < Ed3eSocketCount(item); socket++) {
+		const int runeIndex = Ed3eSocketRune(item, socket);
+		if (runeIndex < 0)
+			continue;
+		const RuneBonus bonus = weapon ? Ed3eRuneWeaponBonus(runeIndex) : Ed3eRuneOtherBonus(runeIndex);
+		ApplyBonus(item, bonus, -1);
+		flags |= bonus.weaponEffect;
+		flags |= bonus.otherEffect;
+	}
+	// Only the flags the runes themselves set are cleared: a white socketed item has no prefix or
+	// suffix that could have set any of them, and the socket-applied marker is not in this set.
+	item._iFlags = static_cast<ItemSpecialEffect>(std::to_underlying(item._iFlags) & ~std::to_underlying(flags));
 }
 
 int Ed3ePlayerDemonDamagePercent(const Player &player)
