@@ -81,16 +81,18 @@ struct GemFamily {
 // The member order has to match GemFamily exactly, so a trailing zero is added everywhere and the
 // per tier values are filled in by GemEffect below.
 constexpr GemFamily GemFamilies[GemKindCount] = {
+	// Member order: weaponFlat, weaponToHit, weaponDamagePercent, weaponUndeadPercent, stealLife,
+	// stealMana, attribute, life, mana, ac, resistFire, resistLightning, resistMagic, magic.
 	// Ruby: fire damage, life, fire resistance
-	{ 2, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0 , 0 },
+	{ 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0 },
 	// Topaz: lightning damage, mana, lightning resistance
-	{ 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0 , 0 },
+	{ 2, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0 },
 	// Amethyst: to hit, strength, armour class
-	{ 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0 , 0 },
-	// Diamond: damage percent, dexterity, magic resistance
-	{ 0, 0, 20, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0 , 0 },
+	{ 0, 5, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0 },
+	// Diamond: damage against undead, dexterity, magic resistance
+	{ 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0 },
 	// Skull: life and mana steal, vitality, magic
-	{ 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1 , 0 },
+	{ 0, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1 },
 };
 
 /** Per tier multiplier for the values above (the tables in the design document). */

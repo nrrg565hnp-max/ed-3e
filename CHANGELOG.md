@@ -233,6 +233,7 @@
   - 只影响**物理**（近战、弓箭、投掷）；法术走 `MissileDamageSource`/`ScaleSpellEffect`，不看 `_pIFlags`，所以法术不吃钻石加成
   - 斧头**不加**成（保持与引擎原有的"只有 Mace/Sword 参与怪种修正"一致）
   - 提示文字：`+{:d}% Damage vs undead` → 「+{:d}% 对亡灵伤害」（`Translations/ed3e-zh_CN-extra.po`）
+- **踩到的坑**：`GemFamilies` 是按位置初始化的聚合表。加 `weaponUndeadPercent` 时我把它插在 `weaponDamagePercent` 之后，但给每行补的 `0` 补在了**行尾**，于是整行数值右移一位 —— 骷髅的 `stealLife=2` 落到 `weaponUndeadPercent`（显示"对亡灵伤害"）、钻石的 `weaponDamagePercent=20` 落到 `stealMana`（显示"法力偷取"）。表已按新的成员顺序重写，并在表头写明成员顺序
 - 因为改了 `Player` 结构，做了一次 **`--clean-first` 全量重编**（本工程头文件依赖追踪不可靠，混合编译会读到错误的字段偏移）
 
 ## v0.2 —「存档更新」
