@@ -1,14 +1,28 @@
 #include "panels/spell_icons.hpp"
 
 #include <cstdint>
+#include <expected>
+#include <memory>
 #include <optional>
+#include <string>
+#include <algorithm>
+#include <vector>
 
+#include "diablo_msg.hpp"
+#include "utils/paths.h"
 #include "engine/load_cel.hpp"
 #include "engine/load_clx.hpp"
 #include "engine/palette.h"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/primitive_render.hpp"
 #include "game_mode.hpp"
+#include "mpq/mpq_reader.hpp"
+#include "player.h"
+#include "utils/cel_to_clx.hpp"
+#include "utils/file_util.h"
+#include "utils/language.h"
+#include "utils/log.hpp"
+#include "utils/str_cat.hpp"
 
 namespace devilution {
 
@@ -84,6 +98,76 @@ const SpellIcon SpellITbl[] = {
 
 } // namespace
 
+namespace {
+
+/**
+ * @brief ed-3e: the spell icon sheets of the player's own hellfire.mpq.
+ *
+ * The two sheets (`data\spelicon.cel`, `data\spelli2.cel`) were sold with the Hellfire expansion
+ * and are not part of ed-3e's archive - the mod never enables Hellfire, it only reads these two
+ * files. The archive is opened standalone and is deliberately *not* registered in `MpqArchives`,
+ * so no monster, item, class or spell data from Hellfire can leak into the game.
+ */
+std::optional<MpqArchive> HellfireIconArchive;
+bool HellfireIconArchiveTried;
+
+bool ShowHellfireIconNoticeOnce()
+{
+	static bool shown = false;
+	if (shown)
+		return false;
+	shown = true;
+	if (MyPlayer != nullptr)
+		InitDiabloMsg(_("Put hellfire.mpq next to the game to show the spell icons."));
+	return true;
+}
+
+MpqArchive *GetHellfireIconArchive()
+{
+	if (!HellfireIconArchiveTried) {
+		HellfireIconArchiveTried = true;
+		std::vector<std::string> searchPaths { paths::BasePath(), paths::PrefPath(), paths::ConfigPath() };
+		searchPaths.erase(std::unique(searchPaths.begin(), searchPaths.end()), searchPaths.end());
+		for (const std::string &dir : searchPaths) {
+			const std::string path = StrCat(dir, "hellfire.mpq");
+			if (!FileExists(path))
+				continue;
+			std::expected<MpqArchive, std::string> archive = MpqArchive::Open(path.c_str());
+			if (!archive.has_value()) {
+				LogError(StrCat("ed-3e: cannot open ", path, ": ", archive.error()));
+				continue;
+			}
+			HellfireIconArchive = *std::move(archive);
+			LogInfo(StrCat("ed-3e: spell icons come from ", path));
+			break;
+		}
+		if (!HellfireIconArchive.has_value()) {
+			LogError("ed-3e: hellfire.mpq not found, the spell icons cannot be read from it");
+		}
+	}
+	if (!HellfireIconArchive.has_value())
+		return nullptr;
+	return &*HellfireIconArchive;
+}
+
+std::optional<OwnedClxSpriteList> LoadHellfireIconSheet(const char *name, uint16_t width)
+{
+	MpqArchive *archive = GetHellfireIconArchive();
+	if (archive == nullptr)
+		return std::nullopt;
+
+	std::size_t size = 0;
+	int32_t error = 0;
+	std::unique_ptr<std::byte[]> bytes = archive->ReadFile(name, size, error);
+	if (bytes == nullptr || size == 0) {
+		LogError(StrCat("ed-3e: cannot read ", name, " from hellfire.mpq (error ", error, ")"));
+		return std::nullopt;
+	}
+	return std::move(CelToClx(reinterpret_cast<const uint8_t *>(bytes.get()), size, PointerOrValue<uint16_t>(width))).list();
+}
+
+} // namespace
+
 std::expected<void, std::string> LoadLargeSpellIcons()
 {
 #ifdef UNPACKED_MPQS
@@ -94,7 +178,17 @@ std::expected<void, std::string> LoadLargeSpellIcons()
 		ASSIGN_OR_RETURN(LargeSpellIconsBackground, LoadClxWithStatus("ctrlpan\\spelicon_bg.clx"));
 	}
 #else
+	if (std::optional<OwnedClxSpriteList> fromHellfire = LoadHellfireIconSheet("data\\spelicon.cel", SPLICONLENGTH)) {
+		LargeSpellIcons = std::move(*fromHellfire);
+		return {};
+	}
+	// Without hellfire.mpq there is no full icon set: fall back to the retail sheet so the game
+	// still runs, and tell the player what to drop into the game folder.
+	ShowHellfireIconNoticeOnce();
 	LargeSpellIcons = LoadOptionalCel("data\\spelicon", SPLICONLENGTH);
+	if (!LargeSpellIcons.has_value()) {
+		LargeSpellIcons = LoadOptionalCel("ctrlpan\\spelicon", SPLICONLENGTH);
+	}
 	if (!LargeSpellIcons.has_value()) {
 		ASSIGN_OR_RETURN(LargeSpellIcons, LoadCelWithStatus("ctrlpan\\spelicon", SPLICONLENGTH));
 	}
@@ -117,7 +211,17 @@ std::expected<void, std::string> LoadSmallSpellIcons()
 	ASSIGN_OR_RETURN(SmallSpellIcons, LoadClxWithStatus("data\\spelli2_fg.clx"));
 	ASSIGN_OR_RETURN(SmallSpellIconsBackground, LoadClxWithStatus("data\\spelli2_bg.clx"));
 #else
-	ASSIGN_OR_RETURN(SmallSpellIcons, LoadCelWithStatus("data\\spelli2", 37));
+	if (std::optional<OwnedClxSpriteList> fromHellfire = LoadHellfireIconSheet("data\\spelli2.cel", 37)) {
+		SmallSpellIcons = std::move(*fromHellfire);
+		return {};
+	}
+	// See LoadLargeSpellIcons(): the small sheet only exists in hellfire.mpq, the retail game
+	// does not have one, so this only keeps the game running.
+	ShowHellfireIconNoticeOnce();
+	SmallSpellIcons = LoadOptionalCel("data\\spelli2", 37);
+	if (!SmallSpellIcons.has_value()) {
+		ASSIGN_OR_RETURN(SmallSpellIcons, LoadCelWithStatus("ctrlpan\\spelli2", 37));
+	}
 #endif
 	return {};
 }
@@ -140,7 +244,10 @@ void DrawLargeSpellIcon(const Surface &out, Point position, SpellID spell)
 #ifdef UNPACKED_MPQS
 	ClxDrawTRN(out, position, (*LargeSpellIconsBackground)[0], SplTransTbl);
 #endif
-	ClxDrawTRN(out, position, (*LargeSpellIcons)[GetSpellIconFrame(spell)], SplTransTbl);
+	const uint8_t frame = GetSpellIconFrame(spell);
+	if (frame >= LargeSpellIcons->numSprites())
+		return;
+	ClxDrawTRN(out, position, (*LargeSpellIcons)[frame], SplTransTbl);
 }
 
 void DrawSmallSpellIcon(const Surface &out, Point position, SpellID spell)
@@ -148,7 +255,10 @@ void DrawSmallSpellIcon(const Surface &out, Point position, SpellID spell)
 #ifdef UNPACKED_MPQS
 	ClxDrawTRN(out, position, (*SmallSpellIconsBackground)[0], SplTransTbl);
 #endif
-	ClxDrawTRN(out, position, (*SmallSpellIcons)[GetSpellIconFrame(spell)], SplTransTbl);
+	const uint8_t frame = GetSpellIconFrame(spell);
+	if (frame >= SmallSpellIcons->numSprites())
+		return;
+	ClxDrawTRN(out, position, (*SmallSpellIcons)[frame], SplTransTbl);
 }
 
 void DrawLargeSpellIconBorder(const Surface &out, Point position, uint8_t color)

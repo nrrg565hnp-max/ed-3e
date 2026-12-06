@@ -20,7 +20,16 @@
   - 中间踩了三个坑：① 占位 CEL 的透明行必须用 `256-宽度` 控制字节（写成宽度值会被当不透明 run，读穿崩溃）；② 小图标表的框架宽度是 **37** 不是 28（`LoadCel(..., 37)`）；③ 帧头不能多写填充字节
 - **工具链**：新增 `tools/make_archive.py`（按仓库素材重建整包，供将来彻底清理）与 `tools/mpq_dummy.py`；`tools/repack_assets.py` 的校验补上"无压缩块"分支（以前遇到 `(listfile)` 这类块会自己断言失败）
 - **验证**：测试版进城镇自检 `0 failure(s)`；日志确认 `large spell icon sheet has 51 frames`（来自玩家 `DIABDAT`）、`own sheet 6 frames`（自绘图集）
-- **回退（当天）**：电脑卡顿闪退后用户要求先退回法术图标改动 —— `Source/panels/spell_icons.cpp` 恢复到 `0a7475e`，归档恢复成还带地狱火图标表的那一版再重新打包（只保留新的宝石/符文图集），三个新法术的图标重做等用户想好方案再说
+- **回退（当天）**：电脑卡顿闪退后用户要求先退回法术图标改动 —— `Source/panels/spell_icons.cpp` 恢复到 `0a7475e`，归档恢复成还带地狱火图标表的那一版再重新打包（只保留新的宝石/符文图集）
+- **最终方案（用户拍板）：图标从玩家自己的 `hellfire.mpq` 读，不随包发布**
+  - `Source/panels/spell_icons.cpp` 新增 `LoadHellfireIconSheet()`：用 `MpqArchive::Open()` **单独打开** 游戏目录下的 `hellfire.mpq`（搜索顺序 `paths::BasePath()` / `PrefPath()` / `ConfigPath()`），只读 `data\spelicon.cel`（大，宽度 56）与 `data\spelli2.cel`（小，宽度 37），再用引擎现成的 `CelToClx()` 转成运行时格式
+  - **不把该归档注册进 `MpqArchives`**，所以地狱火的怪物/物品/职业/法术数据一概不可见，仍然是"不启用资料片"
+  - 读不到时：`LogError` + 一次性的游戏内提示（`InitDiabloMsg`，需要玩家把 `hellfire.mpq` 放进游戏目录），然后退回玩家 `DIABDAT` 的原版表（`ctrlpan\spelicon`），保证游戏还能跑
+  - 两个绘制函数加了帧号越界保护（原版表帧数少时不再可能越界崩溃）
+  - 删除了上一轮自绘的三个法术图标（`tools/make_spell_icons.py`、`assets/data/ed3e/spellicons.clx`），用户认为风格违和，不再使用
+  - 归档里两张暴雪表用 `tools/mpq_dummy.py` 换成全透明占位（56×56×56 帧、37×37×52 帧），`devilutionx.mpq` 里不再有暴雪图片；`data\inv` 的垃圾条目也一并占位
+  - 文档：`README.md` 增加 "ed-3e: `hellfire.mpq` is needed for the spell icons"，`更新日志.md` 写清玩家需要放 `hellfire.mpq`
+  - 验证：有 `hellfire.mpq` 时日志 `ed-3e: spell icons come from ...\hellfire.mpq` + 自检 `0 failure(s)`；临时改名成 `hellfire.mpq.off` 后日志 `ed-3e: hellfire.mpq not found, the spell icons cannot be read from it`，游戏照常进城镇、自检仍 `0 failure(s)`
 - **遗留**：法术书小图标暂时是"大图标居中裁切"，观感偏放大；彻底方案是按大图标生成一套 28×28 小图（下一轮）
 
 v1.0 = v0.3 的全部内容 + 一轮完整审计修复（36 条清单 + 过程中额外发现的 8 条）。

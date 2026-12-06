@@ -956,3 +956,6 @@ msgstr "背包放不下格子里的物品。"
 
 msgid "There is no room in the slots."
 msgstr "格子里没有空位了。"
+
+msgid "Put hellfire.mpq next to the game to show the spell icons."
+msgstr "把 hellfire.mpq 放到游戏目录就能显示法术图标。"

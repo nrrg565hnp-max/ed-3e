@@ -31,6 +31,19 @@ Download the latest [DevilutionX release](https://github.com/diasurgical/devilut
 - Copy `DIABDAT.MPQ` from the CD or Diablo installation (or [extract it from the GoG installer](https://github.com/diasurgical/devilutionX/wiki/Extracting-MPQs-from-the-GoG-installer)) to the DevilutionX folder.
 - To run the Diablo: Hellfire expansion, you will also need to copy `hellfire.mpq`, `hfmonk.mpq`, `hfmusic.mpq`, and `hfvoice.mpq`.
 
+## ed-3e: `hellfire.mpq` is needed for the spell icons
+
+ed-3e does **not** enable the Hellfire expansion and never uses its monsters, items, classes or
+spells. It does, however, read the **spell icon sheets** from `hellfire.mpq`, because those two
+files were only ever shipped with Hellfire and ed-3e does not redistribute Blizzard artwork:
+
+- copy `hellfire.mpq` into the game folder (next to `devilutionx.mpq`);
+- the mod opens that archive on its own, reads only `data\spelicon.cel` and `data\spelli2.cel`,
+  and never registers it with the game's asset loader, so no Hellfire content can leak in.
+
+Without `hellfire.mpq` the game still starts, but the spell icons are incomplete: the mod warns
+about it in the log and with an in-game message.
+
 For more detailed instructions: [Installation Instructions](./docs/installing.md).
 
 # Contributing
