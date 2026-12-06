@@ -53,6 +53,7 @@
 #include "objects.h"
 #include "options.h"
 #include "player.h"
+#include "ed3e/build_flags.hpp"
 #include "qol/autopickup.h"
 #include "qol/stash.h"
 #include "spells.h"
@@ -1298,7 +1299,12 @@ void CheckNewPath(Player &player, bool pmWillBeCalled)
 			if (&player == MyPlayer) {
 				x = std::abs(player.position.tile.x - item->position.x);
 				y = std::abs(player.position.tile.y - item->position.y);
-				if (x <= 1 && y <= 1 && pcurs == CURSOR_HAND && !item->_iRequest) {
+				// ed-3e: the old `!item->_iRequest` guard could block clicks for good - the flag is
+				// set whenever a pickup is requested (including by the potion auto pickup) and is
+				// only ever cleared when the item is respawned, so a request that was dropped (for
+				// example while messages are buffered) left the item unclickable forever. The
+				// duplicate-pickup protection is GetItemRecord(), which already throttles requests.
+				if (x <= 1 && y <= 1 && pcurs == CURSOR_HAND) {
 					NetSendCmdGItem(true, CMD_REQUESTGITEM, player, targetId);
 					item->_iRequest = true;
 				}

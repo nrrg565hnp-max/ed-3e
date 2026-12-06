@@ -49,7 +49,8 @@ namespace devilution {
 #if ED3E_TEST_BUILD
 
 /** @brief F12: defined below the key handler, declared here for it. */
-void RunSelfCheck();
+/** @brief F12: runs every case; the startup run only does the ones that touch nothing. */
+void RunSelfCheck(bool spawnItems);
 
 namespace {
 
@@ -69,6 +70,9 @@ Monster *FindTestDiablo()
 	}
 	return nullptr;
 }
+
+/** @brief True once the startup half of the self check has been logged. */
+bool SelfCheckLogged = false;
 
 /** @brief Arms F6: the gem items are reset to one of each on the next tick. */
 bool TestGemResetArmed = false;
@@ -213,7 +217,7 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 	case SDLK_F12:
 		// ed-3e test: run the pre-1.0 regression self check and log the results.
 		if (MyPlayer != nullptr)
-			RunSelfCheck();
+			RunSelfCheck(true);
 		return true;
 	default:
 		return false;
@@ -226,7 +230,7 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
  * Runs the regressions that can be exercised without a save file and writes one
  * `ed3e self-check: PASS/FAIL <name>` line per case to the log.
  */
-void RunSelfCheck()
+void RunSelfCheck(bool spawnItems)
 {
 	Player &player = *MyPlayer;
 	int failures = 0;
@@ -266,6 +270,7 @@ void RunSelfCheck()
 	if (!attrsOk)
 		failures++;
 
+	if (spawnItems) {
 	// 3. A quest item spawned on a tile that already holds one must not overwrite it.
 	const Point spot = player.position.tile + Displacement { 2, 2 };
 	SpawnQuestItem(IDI_HEAL, spot, 0, SelectionRegion::None, false);
@@ -290,6 +295,8 @@ void RunSelfCheck()
 	    relinked, ")"));
 	if (!relinkOk)
 		failures++;
+	}
+
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
@@ -301,6 +308,13 @@ void Ed3eTestBuildTick()
 		return;
 	if (MyPlayer == nullptr)
 		return;
+
+	// ed-3e test: run the harmless half of the self check once, as soon as the game reaches town,
+	// so the log always carries the result without anyone having to press a key.
+	if (!SelfCheckLogged && leveltype == DTYPE_TOWN) {
+		SelfCheckLogged = true;
+		RunSelfCheck(false);
+	}
 
 	if (TestGemResetArmed && leveltype == DTYPE_TOWN) {
 		TestGemResetArmed = false;

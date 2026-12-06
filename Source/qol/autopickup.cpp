@@ -105,6 +105,12 @@ void AutoPickup(const Player &player)
 			if (DoPickup(item)) {
 				NetSendCmdGItem(true, CMD_REQUESTAGITEM, player, itemIndex);
 				item._iRequest = true;
+			} else if (item._iRequest) {
+				// ed-3e: a request flag only means "a pickup is in flight". A potion that the auto
+				// pickup no longer wants (the configured count was reached, or the belt and the
+				// inventory filled up in the meantime) must not keep it: the flag used to stay set
+				// for the rest of the session and blocked every later click on that item.
+				item._iRequest = false;
 			}
 		}
 	}
