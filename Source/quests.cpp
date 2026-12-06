@@ -459,7 +459,10 @@ void ResyncQuests()
 		}
 	}
 	if (currlevel == Quests[Q_MUSHROOM]._qlevel && !setlevel) {
-		if (Quests[Q_MUSHROOM]._qactive == QUEST_INIT && Quests[Q_MUSHROOM]._qvar1 == QS_INIT) {
+		// ed-3e: the tome is handed out again when it is gone from the level and the inventory -
+		// dropping it used to block the quest for good.
+		if (Quests[Q_MUSHROOM]._qactive == QUEST_INIT && Quests[Q_MUSHROOM]._qvar1 <= QS_TOMESPAWNED
+		    && !HasInventoryItemWithId(*MyPlayer, IDI_FUNGALTM) && !IsItemOnLevel(IDI_FUNGALTM)) {
 			SpawnQuestItem(IDI_FUNGALTM, { 0, 0 }, 5, SelectionRegion::Bottom, true);
 			Quests[Q_MUSHROOM]._qvar1 = QS_TOMESPAWNED;
 			NetSendCmdQuest(true, Quests[Q_MUSHROOM]);

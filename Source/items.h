@@ -506,6 +506,9 @@ void InitItemGFX();
 void InitItems();
 void CalcPlrItemVals(Player &player, bool Loadgfx);
 void CalcPlrInv(Player &player, bool Loadgfx);
+/** @brief ed-3e: true when an item with this id lies on the current level. */
+bool IsItemOnLevel(_item_indexes id);
+
 /** @brief ed-3e: true when the item is one of the gem items (see the gem range in tables/itemdat.h). */
 bool IsEd3eGemItem(const Item &item);
 

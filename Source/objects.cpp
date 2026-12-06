@@ -2017,7 +2017,10 @@ void OperateMushroomPatch(const Player &player, Object &mushroomPatch)
 	const Point pos = GetSuperItemLoc(mushroomPatch.position);
 
 	if (&player == MyPlayer) {
-		SpawnQuestItem(IDI_MUSHROOM, pos, 0, SelectionRegion::None, true);
+		// ed-3e: one mushroom at a time - the patch is rebuilt with the level, so without this the
+		// quest item could be picked up over and over.
+		if (!HasInventoryItemWithId(player, IDI_MUSHROOM) && !IsItemOnLevel(IDI_MUSHROOM))
+			SpawnQuestItem(IDI_MUSHROOM, pos, 0, SelectionRegion::None, true);
 		Quests[Q_MUSHROOM]._qvar1 = QS_MUSHSPAWNED;
 		NetSendCmdQuest(true, Quests[Q_MUSHROOM]);
 		NetSendCmdLoc(MyPlayerId, false, CMD_OPERATEOBJ, mushroomPatch.position);

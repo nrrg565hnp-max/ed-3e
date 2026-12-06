@@ -2967,6 +2967,16 @@ void CalcPlrInv(Player &player, bool loadgfx)
 	}
 }
 
+bool IsItemOnLevel(_item_indexes id)
+{
+	for (size_t i = 0; i < ActiveItemCount; i++) {
+		const Item &item = Items[ActiveItems[i]];
+		if (!item.isEmpty() && item.IDidx == id)
+			return true;
+	}
+	return false;
+}
+
 bool IsEd3eGemItem(const Item &item)
 {
 	const int index = static_cast<int>(item.IDidx);
@@ -3477,7 +3487,12 @@ void SpawnItem(Monster &monster, Point position, bool sendmsg, bool spawn /*= fa
 	bool onlygood = true;
 
 	const bool dropsSpecialTreasure = (monster.data().treasure & T_UNIQ) != 0;
-	const bool dropBrain = Quests[Q_MUSHROOM]._qactive == QUEST_ACTIVE && Quests[Q_MUSHROOM]._qvar1 == QS_MUSHGIVEN;
+	// ed-3e: the brain also drops again when the quest already counted it as spawned but the item
+	// is gone - losing it used to block the quest for good.
+	const bool dropBrain = Quests[Q_MUSHROOM]._qactive == QUEST_ACTIVE
+	    && (Quests[Q_MUSHROOM]._qvar1 == QS_MUSHGIVEN
+	        || (Quests[Q_MUSHROOM]._qvar1 == QS_BRAINSPAWNED && !HasInventoryItemWithId(*MyPlayer, IDI_BRAIN)
+	            && !IsItemOnLevel(IDI_BRAIN)));
 
 	if (dropsSpecialTreasure && !UseMultiplayerQuests()) {
 		Item *uniqueItem = SpawnUnique(static_cast<_unique_items>(monster.data().treasure & T_MASK), position, std::nullopt, false);
