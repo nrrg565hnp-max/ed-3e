@@ -589,13 +589,16 @@ bool PlrHitMonst(Player &player, Monster &monster, bool adjacentDamage = false)
 	}
 
 	switch (monster.data().monsterClass) {
-	case MonsterClass::Undead:
+	case MonsterClass::Undead: {
+		// ed-3e: the blunt weapon bonus and the socketed diamonds add up instead of multiplying.
+		int percent = player._pIDamVsUndead;
 		if (phanditype == ItemType::Sword) {
-			dam -= dam / 2;
+			percent -= 50;
 		} else if (phanditype == ItemType::Mace) {
-			dam += dam / 2;
+			percent += 50;
 		}
-		break;
+		dam += dam * percent / 100;
+	} break;
 	case MonsterClass::Animal:
 		if (phanditype == ItemType::Mace) {
 			dam -= dam / 2;

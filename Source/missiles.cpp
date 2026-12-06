@@ -342,6 +342,9 @@ bool MonsterMHit(const Player &player, Monster &monster, int mindam, int maxdam,
 			dam += player._pDamageMod / 2;
 		if (monster.data().monsterClass == MonsterClass::Demon && HasAnyOf(player._pIFlags, ItemSpecialEffect::TripleDemonDamage))
 			dam *= 3;
+		// ed-3e: socketed diamonds raise physical damage against the undead.
+		if (monster.data().monsterClass == MonsterClass::Undead && player._pIDamVsUndead > 0)
+			dam += dam * player._pIDamVsUndead / 100;
 	}
 	const bool resist = monster.isResistant(t, damageType);
 	if (!shift)

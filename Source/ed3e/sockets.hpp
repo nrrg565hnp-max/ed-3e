@@ -53,6 +53,9 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff);
 /** @brief Encodes the inserted gems into a dwBuff value, keeping the unrelated bits. */
 uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff);
 
+/** @brief Damage percent against undead granted by the diamonds socketed into this item. */
+int Ed3eSocketUndeadDamagePercent(const Item &item);
+
 /** @brief Applies the bonuses of the inserted gems to the item's stat bonuses. */
 void Ed3eApplySocketBonuses(Item &item);
 

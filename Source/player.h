@@ -261,6 +261,8 @@ struct Player {
 	int _pIBonusToHit;
 	int _pIBonusAC;
 	int _pIBonusDamMod;
+	/** ed-3e: extra damage percent against undead (socketed diamonds), recomputed with the items. */
+	int _pIDamVsUndead = 0;
 	int _pIGetHit;
 	int _pIEnAc;
 	int _pIFMinDam;

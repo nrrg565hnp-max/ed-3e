@@ -61,6 +61,8 @@ struct GemFamily {
 	int weaponFlat;
 	int weaponToHit;
 	int weaponDamagePercent;
+	/** Weapon: damage percent against undead only (the diamond). */
+	int weaponUndeadPercent;
 	/** Weapon: percent life and mana steal. */
 	int stealLife;
 	int stealMana;
@@ -76,17 +78,19 @@ struct GemFamily {
 	int magic;
 };
 
+// The member order has to match GemFamily exactly, so a trailing zero is added everywhere and the
+// per tier values are filled in by GemEffect below.
 constexpr GemFamily GemFamilies[GemKindCount] = {
 	// Ruby: fire damage, life, fire resistance
-	{ 2, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0 },
+	{ 2, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0, 0 , 0 },
 	// Topaz: lightning damage, mana, lightning resistance
-	{ 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0 },
+	{ 2, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0, 0 , 0 },
 	// Amethyst: to hit, strength, armour class
-	{ 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0 },
+	{ 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0 , 0 },
 	// Diamond: damage percent, dexterity, magic resistance
-	{ 0, 0, 20, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0 },
+	{ 0, 0, 20, 0, 0, 1, 0, 0, 0, 0, 0, 5, 0 , 0 },
 	// Skull: life and mana steal, vitality, magic
-	{ 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1 },
+	{ 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1 , 0 },
 };
 
 /** Per tier multiplier for the values above (the tables in the design document). */
@@ -113,7 +117,8 @@ GemFamily GemEffect(int gemIndex)
 		family.ac = (tier == 0) ? 5 : (tier == 1 ? 8 : (tier == 2 ? 13 : (tier == 3 ? 17 : 25)));
 		break;
 	case 3: // diamond: damage against undead; dexterity; magic resistance
-		family.weaponDamagePercent = 20 * TierScale[tier];
+		family.weaponDamagePercent = 0;
+		family.weaponUndeadPercent = 20 * TierScale[tier];
 		family.attribute = (tier == 0) ? 1 : (tier == 1 ? 3 : (tier == 2 ? 5 : (tier == 3 ? 7 : 10)));
 		family.resistMagic = 5 * TierScale[tier];
 		break;
@@ -249,6 +254,20 @@ uint32_t Ed3eSaveSockets(const Item &item, uint32_t dwBuff)
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[1]) & GemMask) << (GemShift + 5);
 	dwBuff |= (static_cast<uint32_t>(item._iSockGems[2]) & GemMask) << (GemShift + 10);
 	return dwBuff;
+}
+
+int Ed3eSocketUndeadDamagePercent(const Item &item)
+{
+	int percent = 0;
+	for (int socket = 0; socket < item._iSockets; socket++) {
+		const int gemIndex = Ed3eSocketGem(item, socket);
+		if (gemIndex < 0)
+			continue;
+		if (GemKind(gemIndex) != 3) // diamond
+			continue;
+		percent += GemEffect(gemIndex).weaponUndeadPercent;
+	}
+	return percent;
 }
 
 void Ed3eApplySocketBonuses(Item &item)
@@ -417,6 +436,8 @@ std::string Ed3eSocketBonusLines(const Item &item)
 				text = StrCat(text, "\n", FormatRuntime(_("+{:d} To Hit"), gem.weaponToHit));
 			if (gem.weaponDamagePercent > 0)
 				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage"), gem.weaponDamagePercent));
+			if (gem.weaponUndeadPercent > 0)
+				text = StrCat(text, "\n", FormatRuntime(_("+{:d}% Damage vs undead"), gem.weaponUndeadPercent));
 			if (gem.stealLife > 0)
 				text = StrCat(text, "\n", FormatRuntime(_("{:d}% Life Steal"), gem.stealLife));
 			if (gem.stealMana > 0)

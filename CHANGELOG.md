@@ -218,6 +218,23 @@
   - 法术数据：50 蓝 / 每级 -2 / 下限 30、书 11 层起、法杖 9 级、需求 80 智力；法术书第 4 页第 4 格由天启换成闪电墙
 - **翻译合并脚本的上下文 bug**（`Translations/build_zh.py`）：原来用 `base.find(entry.msgid)` 匹配，而 **polib 的 `find()` 忽略 msgctxt**。`Golem` 在字典里存在两条（物品/怪物名一条，`msgctxt "spell"` 一条），于是"召唤血骑士"被写进了物品名，法术名永远是旧的 —— 这也解释了为什么 `Warp`/`火环`/`闪电墙` 能生效而 `Golem` 不行。现在按 `(msgctxt, msgid)` 双键匹配，新增条目也带 context
 
+### 2026-12-06 上午（宝石第一步：钻石改成对亡灵加伤）
+
+- 设计文档（`用户提供的文件/宝石.xlsx`）里钻石的武器列是 **+20% / +40% / +60% / +80% / +100% 对亡灵伤害**，代码里却写成了 `_iPLDamMod += 20 * TierScale[tier]` —— 那是无差别的"伤害百分比"，对任何怪都生效
+- 引擎里其实已经有两套"按怪种修正伤害"的机制：
+  - **近战**（`player.cpp` `CalcPlrDamage` 附近）：`switch (monster.data().monsterClass)` 里，剑打亡灵 **−50%**、钉头锤（`ItemType::Mace`）打亡灵 **+50%**，反过来对动物则剑 +50% / 锤 −50%（**斧头不参与**，`ItemType::Axe` 不在这段里）
+  - **物理弹道**（`missiles.cpp` 的 arrow/physical 分支）：`ItemSpecialEffect::TripleDemonDamage` 对恶魔 **×3**
+- 做法（方案 A）：不新建系统，照 `TripleDemonDamage` 的模式加"对亡灵百分比"：
+  - `Player` 新增 `int _pIDamVsUndead = 0`（**派生值**，不写存档：读档后 `CalcPlrItemVals` 会重算，所以存档格式不用动）
+  - `ed3e/sockets.cpp` 新增 `Ed3eSocketUndeadDamagePercent(item)`：遍历孔里的宝石，钻石（Family 3）按品级返回 20/40/60/80/100
+  - `CalcPlrItemVals` 遍历已装备物品累加进 `_pIDamVsUndead`；`GemFamily` 加了 `weaponUndeadPercent`，钻石不再写 `weaponDamagePercent`
+  - **近战结算**：改成按百分比相加 —— `percent = _pIDamVsUndead，剑 −50，锤 +50`，再 `dam += dam * percent / 100`（与钝器加成**相加**，不是相乘）
+  - **物理弹道结算**：`monsterClass == Undead && _pIDamVsUndead > 0` → `dam += dam * _pIDamVsUndead / 100`
+  - 只影响**物理**（近战、弓箭、投掷）；法术走 `MissileDamageSource`/`ScaleSpellEffect`，不看 `_pIFlags`，所以法术不吃钻石加成
+  - 斧头**不加**成（保持与引擎原有的"只有 Mace/Sword 参与怪种修正"一致）
+  - 提示文字：`+{:d}% Damage vs undead` → 「+{:d}% 对亡灵伤害」（`Translations/ed3e-zh_CN-extra.po`）
+- 因为改了 `Player` 结构，做了一次 **`--clean-first` 全量重编**（本工程头文件依赖追踪不可靠，混合编译会读到错误的字段偏移）
+
 ## v0.2 —「存档更新」
 
 - 单人模式与多人模式共用同一个存档（`single_#.e3s`），同一个角色可以在两边继续玩

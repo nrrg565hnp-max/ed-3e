@@ -857,3 +857,7 @@ msgstr "召唤血骑士"
 msgctxt "spell"
 msgid "Warp"
 msgstr "扭曲"
+
+msgid "+{:d}% Damage vs undead"
+msgstr "+{:d}% 对亡灵伤害"
+

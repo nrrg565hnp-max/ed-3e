@@ -2853,6 +2853,7 @@ void CalcPlrItemVals(Player &player, bool loadgfx)
 
 	int damMod = 0;
 	int getHit = 0;
+	int undeadDamPercent = 0;
 
 	int lightRadius = 10;
 
@@ -2892,6 +2893,7 @@ void CalcPlrItemVals(Player &player, bool loadgfx)
 				lightRes += item._iPLLR;
 				magicRes += item._iPLMR;
 				damMod += item._iPLDamMod;
+				undeadDamPercent += Ed3eSocketUndeadDamagePercent(item);
 				getHit += item._iPLGetHit;
 				lightRadius += item._iPLLight;
 				life += item._iPLHP;
@@ -2915,6 +2917,7 @@ void CalcPlrItemVals(Player &player, bool loadgfx)
 	player._pIFlags = flags;
 	player.pDamAcFlags = damAcFlags;
 	player._pIBonusDamMod = damMod;
+	player._pIDamVsUndead = undeadDamPercent;
 	player._pIGetHit = getHit;
 	CalcPlrLightRadius(player, lightRadius);
 	CalcPlrDamageMod(player);
