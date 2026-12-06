@@ -485,7 +485,7 @@ void RunSelfCheck()
 	const bool cubeOk = Ed3eCubeSelfCheck();
 	LogInfo(StrCat("ed3e self-check: ", cubeOk ? "PASS" : "FAIL", " combine window (cells, a ",
 	    cubeSwordSize.width, "x", cubeSwordSize.height, " sword, a ", cubeArmourSize.width, "x", cubeArmourSize.height,
-	    " armour, the three gem recipe)"));
+	    " armour, three gems, three runes)"));
 	if (!cubeOk)
 		failures++;
 

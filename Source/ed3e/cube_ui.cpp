@@ -28,6 +28,7 @@
 #include "diablo_msg.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/sockets.hpp"
+#include "ed3e/runes.hpp"
 #include "effects.h"
 #include "engine/backbuffer_state.hpp"
 #include "engine/clx_sprite.hpp"
@@ -253,33 +254,42 @@ void PutInCubeAt(Point cell)
 }
 
 /**
- * @brief The only recipe so far: three identical gems become one gem of the next tier.
+ * @brief The combine recipes.
  *
- * TODO(ed-3e): replace this with the design table once it exists.
+ * Both are "three identical things become the next one up":
+ *   - three gems of the same colour and quality -> the next quality (perfect gems are the end),
+ *   - three runes of the same level -> the next level (Myrren, level 12, is the end).
  */
 bool TryCraft()
 {
 	if (CubeItems.size() != 3)
 		return false;
-	int gemIndex = -1;
+	const Item &first = CubeItems.front();
 	for (const Item &item : CubeItems) {
-		if (!IsEd3eGemItem(item))
-			return false;
-		const int index = static_cast<int>(item.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
-		if (gemIndex == -1)
-			gemIndex = index;
-		else if (gemIndex != index)
+		if (item.isEmpty() || item.IDidx != first.IDidx)
 			return false;
 	}
-	constexpr int GemsPerTier = 5;
-	const int tier = gemIndex / GemsPerTier;
-	if (tier >= 4)
-		return false;
-
-	CubeItems.clear();
 
 	Item result;
-	InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + gemIndex + GemsPerTier));
+	if (IsEd3eGemItem(first)) {
+		constexpr int GemsPerTier = 5;
+		constexpr int GemTiers = 5;
+		const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+		if (index < 0 || index >= GemsPerTier * GemTiers)
+			return false;
+		if (index / GemsPerTier >= GemTiers - 1)
+			return false; // perfect gems cannot be combined any further
+		InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
+	} else if (Ed3eIsRuneItem(first)) {
+		const int runeIndex = Ed3eRuneIndex(first);
+		if (runeIndex < 0 || runeIndex >= RuneCount - 1)
+			return false; // the last rune cannot be combined any further
+		InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
+	} else {
+		return false;
+	}
+
+	CubeItems.clear();
 	result._iIdentified = true;
 	result.updateRequiredStatsCacheForPlayer(*MyPlayer);
 	result.position = { 0, 0 };
@@ -449,7 +459,7 @@ bool Ed3eCubeSelfCheck()
 	const std::optional<Point> blockedClick = PlacementFor(armour, { 0, 0 });
 	const bool blockedOk = blockedClick.has_value() && blockedClick->x == 1 && blockedClick->y == 0;
 
-	// Three identical gems make one of the next tier and leave nothing behind.
+	// Three identical gems make one of the next quality and leave nothing behind.
 	CubeItems.clear();
 	Item gem;
 	InitializeItem(gem, IDI_GEM_CHIPPED_RUBY);
@@ -459,19 +469,53 @@ bool Ed3eCubeSelfCheck()
 		CubeItems.push_back(gem);
 	}
 	const bool crafted = TryCraft();
-	const bool resultOk = crafted && CubeItems.size() == 1 && CubeItems[0].IDidx == IDI_GEM_CRACKED_RUBY
+	const bool gemOk = crafted && CubeItems.size() == 1 && CubeItems[0].IDidx == IDI_GEM_CRACKED_RUBY
 	    && CubeItems[0]._iIdentified;
 
-	// Three different gems are not a recipe.
+	// Perfect gems and mixed gems are not a recipe.
 	CubeItems.clear();
-	CubeItems.push_back(gem);
-	CubeItems.push_back(gem);
-	CubeItems.push_back(gem);
-	CubeItems[2].IDidx = IDI_GEM_CHIPPED_TOPAZ;
-	const bool rejected = !TryCraft();
+	Item perfectGem;
+	InitializeItem(perfectGem, IDI_GEM_PERFECT_RUBY);
+	perfectGem._iIdentified = true;
+	for (int i = 0; i < 3; i++)
+		CubeItems.push_back(perfectGem);
+	const bool perfectRejected = !TryCraft();
+
+	// Three runes of the same level make the next rune; the last rune is the end of the line.
+	CubeItems.clear();
+	Item rune;
+	InitializeItem(rune, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(0))); // Ar
+	rune._iIdentified = true;
+	for (int i = 0; i < 3; i++)
+		CubeItems.push_back(rune);
+	const bool runeCrafted = TryCraft();
+	const bool runeOk = runeCrafted && CubeItems.size() == 1 && Ed3eRuneIndex(CubeItems[0]) == 1;
 
 	CubeItems.clear();
-	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && resultOk && rejected;
+	Item lastRune;
+	InitializeItem(lastRune, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(RuneCount - 1))); // Myrren
+	lastRune._iIdentified = true;
+	for (int i = 0; i < 3; i++)
+		CubeItems.push_back(lastRune);
+	const bool lastRuneRejected = !TryCraft();
+
+	// Mixed runes and a gem mixed with runes are not a recipe either.
+	CubeItems.clear();
+	CubeItems.push_back(rune);
+	CubeItems.push_back(rune);
+	Item otherRune;
+	InitializeItem(otherRune, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(1))); // En
+	CubeItems.push_back(otherRune);
+	const bool mixedRunesRejected = !TryCraft();
+	CubeItems.clear();
+	CubeItems.push_back(rune);
+	CubeItems.push_back(gem);
+	CubeItems.push_back(gem);
+	const bool mixedKindsRejected = !TryCraft();
+
+	CubeItems.clear();
+	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
+	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected;
 }
 
 } // namespace devilution
