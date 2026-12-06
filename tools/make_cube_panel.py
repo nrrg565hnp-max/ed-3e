@@ -3,8 +3,11 @@
 The panel imitates the Horadric Cube window: a dark stone frame with gold trim and an inner
 3 columns x 4 rows grid of item cells, plus a button strip along the bottom.
 
-Colors are taken from the game's own panels (the stash panel uses the same stone/gold tones), so
-the result maps cleanly onto the town palette:
+The cells are 28 x 28 pixels on a 29 pixel pitch, exactly like the Diablo inventory, so an item
+drawn in the grid keeps its real inventory footprint (a dagger is 1 x 3, a suit of armour 2 x 3,
+and so on).
+
+Colors are taken from the game's own panels (the stash panel uses the same stone/gold tones):
 
     stone        89, 89, 89
     stone light 135,126, 84
@@ -28,18 +31,19 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT_DIR = os.path.join(HERE, '..', 'assets', 'data')
 PREVIEW = os.path.join(HERE, 'cube_preview.png')
 
-WIDTH = 176
-HEIGHT = 246
+WIDTH = 126
+HEIGHT = 172
 
-CELL = 40
-GAP = 6
+# Diablo inventory cells: 28 px, one pixel gap between them.
+CELL = 28
+PITCH = 29
 COLS = 3
 ROWS = 4
-GRID_LEFT = (WIDTH - (COLS * CELL + (COLS - 1) * GAP)) // 2
-GRID_TOP = 22
-BUTTON_W = 96
+GRID_LEFT = 20
+GRID_TOP = 14
+BUTTON_W = 86
 BUTTON_H = 22
-BUTTON_TOP = GRID_TOP + ROWS * CELL + (ROWS - 1) * GAP + 10
+BUTTON_TOP = GRID_TOP + ROWS * PITCH - 1 + 10
 
 STONE = (89, 89, 89)
 STONE_LIGHT = (135, 126, 84)
@@ -72,34 +76,34 @@ def draw_panel():
     fill(1, HEIGHT - 2, WIDTH - 2, 1, DARK)
     fill(WIDTH - 2, 1, 1, HEIGHT - 2, DARK)
     # gold trim line, 2 pixels, inside the stone frame
-    for x in range(5, WIDTH - 5):
+    for x in range(4, WIDTH - 4):
+        put(x, 4, GOLD)
         put(x, 5, GOLD)
-        put(x, 6, GOLD)
-        put(x, HEIGHT - 7, GOLD)
         put(x, HEIGHT - 6, GOLD)
-    for y in range(5, HEIGHT - 5):
+        put(x, HEIGHT - 5, GOLD)
+    for y in range(4, HEIGHT - 4):
+        put(4, y, GOLD)
         put(5, y, GOLD)
-        put(6, y, GOLD)
-        put(WIDTH - 7, y, GOLD)
         put(WIDTH - 6, y, GOLD)
+        put(WIDTH - 5, y, GOLD)
     # inner recessed area
-    fill(7, 7, WIDTH - 14, HEIGHT - 14, DARKEST)
-    fill(7, 7, WIDTH - 14, 1, DARK)  # recess shadow at the top
-    fill(7, 7, 1, HEIGHT - 14, DARK)
+    fill(6, 6, WIDTH - 12, HEIGHT - 12, DARKEST)
+    fill(6, 6, WIDTH - 12, 1, DARK)  # recess shadow at the top
+    fill(6, 6, 1, HEIGHT - 12, DARK)
 
     # corner studs
-    for (cx, cy) in [(3, 3), (WIDTH - 4, 3), (3, HEIGHT - 4), (WIDTH - 4, HEIGHT - 4)]:
+    for (cx, cy) in [(2, 2), (WIDTH - 3, 2), (2, HEIGHT - 3), (WIDTH - 3, HEIGHT - 3)]:
         put(cx, cy, GOLD)
         put(cx - 1, cy, GOLD)
         put(cx + 1, cy, GOLD)
         put(cx, cy - 1, GOLD)
         put(cx, cy + 1, GOLD)
 
-    # item cells
+    # item cells: 28 x 28 like the inventory, one pixel between them
     for row in range(ROWS):
         for col in range(COLS):
-            x = GRID_LEFT + col * (CELL + GAP)
-            y = GRID_TOP + row * (CELL + GAP)
+            x = GRID_LEFT + col * PITCH
+            y = GRID_TOP + row * PITCH
             fill(x, y, CELL, CELL, DARKEST)
             fill(x, y, CELL, 1, STONE)  # top highlight
             fill(x, y, 1, CELL, STONE)  # left highlight
@@ -109,7 +113,7 @@ def draw_panel():
             fill(x + 1, y + 1, 1, CELL - 2, DARK)
 
     # button
-    bx = (WIDTH - BUTTON_W) // 2
+    bx = GRID_LEFT
     fill(bx, BUTTON_TOP, BUTTON_W, BUTTON_H, STONE)
     fill(bx, BUTTON_TOP, BUTTON_W, 1, STONE_LIGHT)
     fill(bx, BUTTON_TOP, 1, BUTTON_H, STONE_LIGHT)

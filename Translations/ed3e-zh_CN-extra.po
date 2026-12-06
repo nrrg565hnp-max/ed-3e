@@ -953,3 +953,6 @@ msgstr "这些物品无法合成。"
 
 msgid "The backpack has no room for the items in the slots."
 msgstr "背包放不下格子里的物品。"
+
+msgid "There is no room in the slots."
+msgstr "格子里没有空位了。"

@@ -7,23 +7,27 @@
  * 3 x 4 grid of cells and a button strip) and shipped as `data/cube.clx`. The grid geometry below
  * has to match that artwork.
  *
- * Items are moved with the mouse exactly like in the stash: click a filled slot to pick the item
- * up, click an empty slot to put it down. The slots live in this module only - they are not part
- * of the save file - so closing the panel hands the items back to the player.
+ * The cells follow the Diablo inventory rules: 28 x 28 pixels on a 29 pixel pitch, and every item
+ * keeps its real footprint (`GetInventorySize()`), so a dagger takes a column of three cells and a
+ * suit of armour a 2 x 3 block. Items are moved with the mouse exactly like in the stash: click a
+ * filled cell to pick the item up, click an empty spot to put it down.
+ *
+ * The slots live in this module only - they are not part of the save file - so closing the panel
+ * hands the items back to the player.
  */
 #include "ed3e/cube_ui.hpp"
 
 #include <cstddef>
 #include <optional>
+#include <vector>
 
 #include "control/control.hpp"
-#include "engine/backbuffer_state.hpp"
-#include "ed3e/sockets.hpp"
 #include "cursor.h"
 #include "diablo_msg.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/sockets.hpp"
 #include "effects.h"
-#include "minitext.h"
+#include "engine/backbuffer_state.hpp"
 #include "engine/clx_sprite.hpp"
 #include "engine/load_clx.hpp"
 #include "engine/render/clx_render.hpp"
@@ -31,6 +35,7 @@
 #include "engine/surface.hpp"
 #include "inv.h"
 #include "items.h"
+#include "minitext.h"
 #include "panels/quest_log.hpp"
 #include "player.h"
 #include "qol/stash.h"
@@ -46,22 +51,20 @@ bool IsCubeOpen;
 namespace {
 
 /** @brief Size of the artwork in `data/cube.clx`. */
-constexpr int CubePanelWidth = 176;
-constexpr int CubePanelHeight = 246;
+constexpr int CubePanelWidth = 126;
+constexpr int CubePanelHeight = 172;
 
-/** @brief The grid inside the artwork: 3 columns x 4 rows of 40 px cells with 6 px gaps. */
+/** @brief The grid inside the artwork: 3 columns x 4 rows of inventory cells. */
 constexpr int CubeColumns = 3;
 constexpr int CubeRows = 4;
-constexpr int CubeSlotCount = CubeColumns * CubeRows;
-constexpr int CellSize = 40;
-constexpr int CellGap = 6;
-constexpr Point GridOrigin { 22, 26 };
+constexpr int CellPitch = 29; // 28 px cell + 1 px separator, like the inventory
+constexpr Point GridOrigin { 20, 14 };
 
 /** @brief The combine button inside the artwork. */
-constexpr Rectangle CubeButtonRect { { 40, 210 }, { 96, 22 } };
+constexpr Rectangle CubeButtonRect { { 20, 139 }, { 86, 22 } };
 
-/** @brief What is currently lying in the slots. Not saved - see CloseCubePanel(). */
-Item CubeItems[CubeSlotCount];
+/** @brief What is currently lying in the slots (item.position is the top left cell). Not saved. */
+std::vector<Item> CubeItems;
 
 OptionalOwnedClxSpriteList CubePanelArt;
 
@@ -75,71 +78,153 @@ void CloseOtherPanels()
 	CloseMercenaryPanels();
 }
 
-Point SlotPosition(const Rectangle &panel, int slot)
+Point CellPosition(const Rectangle &panel, Point cell)
 {
-	const int column = slot % CubeColumns;
-	const int row = slot / CubeColumns;
-	return { panel.position.x + GridOrigin.x + column * (CellSize + CellGap),
-		panel.position.y + GridOrigin.y + row * (CellSize + CellGap) };
+	return { panel.position.x + GridOrigin.x + cell.x * CellPitch,
+		panel.position.y + GridOrigin.y + cell.y * CellPitch };
 }
 
-/** @brief The slot under the mouse, or -1 when the mouse is not over a cell. */
-int SlotAt(Point mouse)
+/** @brief The footprint of an item in cells. */
+Size Footprint(const Item &item)
+{
+	return GetInventorySize(item);
+}
+
+bool IsCellFree(Point cell)
+{
+	for (const Item &item : CubeItems) {
+		const Size size = Footprint(item);
+		if (cell.x >= item.position.x && cell.x < item.position.x + size.width
+		    && cell.y >= item.position.y && cell.y < item.position.y + size.height)
+			return false;
+	}
+	return true;
+}
+
+/** @brief True when the item fits with its top left corner on `at`. */
+bool FitsAt(const Item &item, Point at)
+{
+	const Size size = Footprint(item);
+	if (at.x < 0 || at.y < 0 || at.x + size.width > CubeColumns || at.y + size.height > CubeRows)
+		return false;
+	for (int row = at.y; row < at.y + size.height; row++) {
+		for (int column = at.x; column < at.x + size.width; column++) {
+			if (!IsCellFree({ column, row }))
+				return false;
+		}
+	}
+	return true;
+}
+
+std::optional<Point> FindFreeSpace(const Item &item)
+{
+	const Size size = Footprint(item);
+	for (int row = 0; row <= CubeRows - size.height; row++) {
+		for (int column = 0; column <= CubeColumns - size.width; column++) {
+			const Point at { column, row };
+			if (FitsAt(item, at))
+				return at;
+		}
+	}
+	return std::nullopt;
+}
+
+/** @brief The item lying over the given cell, or nullptr. */
+Item *ItemAtCell(Point cell)
+{
+	for (Item &item : CubeItems) {
+		const Size size = Footprint(item);
+		if (cell.x >= item.position.x && cell.x < item.position.x + size.width
+		    && cell.y >= item.position.y && cell.y < item.position.y + size.height)
+			return &item;
+	}
+	return nullptr;
+}
+
+/** @brief The cell under the mouse, or nullopt when the mouse is not over the grid. */
+std::optional<Point> CellAt(Point mouse)
 {
 	const Rectangle panel = GetCubePanelRect();
-	for (int slot = 0; slot < CubeSlotCount; slot++) {
-		if (Rectangle { SlotPosition(panel, slot), { CellSize, CellSize } }.contains(mouse))
-			return slot;
+	for (int row = 0; row < CubeRows; row++) {
+		for (int column = 0; column < CubeColumns; column++) {
+			const Point at { column, row };
+			if (Rectangle { CellPosition(panel, at), { INV_SLOT_SIZE_PX, INV_SLOT_SIZE_PX } }.contains(mouse))
+				return at;
+		}
 	}
-	return -1;
+	return std::nullopt;
 }
 
 bool HasItemsInSlots()
 {
-	for (const Item &item : CubeItems) {
-		if (!item.isEmpty())
-			return true;
-	}
-	return false;
+	return !CubeItems.empty();
 }
 
 void DrawCubeItems(const Surface &out, const Rectangle &panel)
 {
-	for (int slot = 0; slot < CubeSlotCount; slot++) {
-		const Item &item = CubeItems[slot];
-		if (item.isEmpty())
-			continue;
+	for (const Item &item : CubeItems) {
+		const Size size = Footprint(item);
+		// Every occupied cell gets the inventory slot background, so the item's footprint is
+		// visible (the stash does the same).
+		for (int row = 0; row < size.height; row++) {
+			for (int column = 0; column < size.width; column++) {
+				const Point cell = CellPosition(panel, { item.position.x + column, item.position.y + row });
+				InvDrawSlotBack(out, cell + Displacement { 0, INV_SLOT_SIZE_PX - 1 }, InventorySlotSizeInPixels, item._iMagical);
+			}
+		}
+		const Point origin = CellPosition(panel, item.position);
+		const int footprintHeight = size.height * CellPitch - 1;
 		const ClxSprite sprite = GetInvItemSprite(item._iCurs + CURSOR_FIRSTITEM);
-		const Point cell = SlotPosition(panel, slot);
-		// Centre the 28x28 item sprite inside the 40x40 cell (ClxDraw anchors at the bottom left).
-		const Point position { cell.x + (CellSize - sprite.width()) / 2, cell.y + (CellSize + sprite.height()) / 2 - 1 };
+		// The sprite is 28 px per cell wide/high; centre it horizontally and keep it on the
+		// bottom edge of the footprint (ClxDraw anchors at the bottom left).
+		const int footprintWidth = size.width * CellPitch - 1;
+		const Point position { origin.x + (footprintWidth - sprite.width()) / 2, origin.y + footprintHeight - 1 };
 		DrawItem(item, out, position, sprite);
 	}
 }
 
-/** @brief Moves the item of a slot into the player's hand. */
-void TakeFromSlot(int slot)
+/** @brief Moves the item under the given cell into the player's hand. */
+void TakeFromCell(Point cell)
 {
 	Player &player = *MyPlayer;
-	if (CubeItems[slot].isEmpty())
+	for (size_t index = 0; index < CubeItems.size(); index++) {
+		Item &item = CubeItems[index];
+		const Size size = Footprint(item);
+		if (cell.x < item.position.x || cell.x >= item.position.x + size.width)
+			continue;
+		if (cell.y < item.position.y || cell.y >= item.position.y + size.height)
+			continue;
+		player.HoldItem = item;
+		CubeItems.erase(CubeItems.begin() + static_cast<std::ptrdiff_t>(index));
+		NewCursor(player.HoldItem);
+		PlaySFX(ItemInvSnds[ItemCAnimTbl[player.HoldItem._iCurs]]);
 		return;
-	player.HoldItem = CubeItems[slot];
-	CubeItems[slot].clear();
-	NewCursor(player.HoldItem);
-	PlaySFX(ItemInvSnds[ItemCAnimTbl[player.HoldItem._iCurs]]);
+	}
 }
 
-/** @brief Puts the held item into a slot, swapping with what is already there. */
-void PutInSlot(int slot)
+/** @brief Puts the held item down at the clicked cell, or in the first free spot if it does not fit there. */
+void PutInCubeAt(Point cell)
 {
 	Player &player = *MyPlayer;
 	if (player.HoldItem.isEmpty())
 		return;
-	Item swapped = CubeItems[slot];
-	CubeItems[slot] = player.HoldItem;
-	player.HoldItem = swapped;
-	NewCursor(player.HoldItem);
-	PlaySFX(ItemInvSnds[ItemCAnimTbl[CubeItems[slot]._iCurs]]);
+
+	std::optional<Point> at;
+	if (FitsAt(player.HoldItem, cell))
+		at = cell;
+	else
+		at = FindFreeSpace(player.HoldItem);
+	if (!at) {
+		InitDiabloMsg(_("There is no room in the slots."));
+		return;
+	}
+
+	Item placed = player.HoldItem;
+	placed.position = *at;
+	player.HoldItem.clear();
+	CubeItems.push_back(placed);
+	NewCursor(CURSOR_HAND);
+	PlaySFX(ItemInvSnds[ItemCAnimTbl[placed._iCurs]]);
 }
 
 /**
@@ -149,12 +234,10 @@ void PutInSlot(int slot)
  */
 bool TryCraft()
 {
-	int filled = 0;
+	if (CubeItems.size() != 3)
+		return false;
 	int gemIndex = -1;
 	for (const Item &item : CubeItems) {
-		if (item.isEmpty())
-			continue;
-		filled++;
 		if (!IsEd3eGemItem(item))
 			return false;
 		const int index = static_cast<int>(item.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
@@ -163,21 +246,19 @@ bool TryCraft()
 		else if (gemIndex != index)
 			return false;
 	}
-	if (filled != 3 || gemIndex < 0)
-		return false;
 	constexpr int GemsPerTier = 5;
 	const int tier = gemIndex / GemsPerTier;
 	if (tier >= 4)
 		return false;
 
-	for (Item &item : CubeItems)
-		item.clear();
+	CubeItems.clear();
 
 	Item result;
 	InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + gemIndex + GemsPerTier));
 	result._iIdentified = true;
 	result.updateRequiredStatsCacheForPlayer(*MyPlayer);
-	CubeItems[0] = result;
+	result.position = { 0, 0 };
+	CubeItems.push_back(result);
 	PlaySFX(SfxID::SpellRepair);
 	return true;
 }
@@ -216,14 +297,13 @@ void CloseCubePanel()
 	// fit stays in its slot and keeps the panel open - dropping it somewhere would be a surprise.
 	if (HasItemsInSlots() && MyPlayer != nullptr) {
 		bool allMoved = true;
-		for (Item &item : CubeItems) {
-			if (item.isEmpty())
-				continue;
+		for (const Item &item : CubeItems) {
 			if (AutoPlaceItemInInventory(*MyPlayer, item, true))
-				item.clear();
-			else
-				allMoved = false;
+				continue;
+			allMoved = false;
 		}
+		if (allMoved)
+			CubeItems.clear();
 		CalcPlrInv(*MyPlayer, true);
 		RedrawEverything();
 		if (!allMoved) {
@@ -253,20 +333,20 @@ void CubePanelHover(Point mouse)
 {
 	if (!IsCubeOpen)
 		return;
-	const int slot = SlotAt(mouse);
-	if (slot < 0)
+	const std::optional<Point> cell = CellAt(mouse);
+	if (!cell)
 		return;
-	const Item &item = CubeItems[slot];
-	if (item.isEmpty())
+	const Item *item = ItemAtCell(*cell);
+	if (item == nullptr || item->isEmpty())
 		return;
 
-	InfoColor = item.getTextColor();
-	InfoString = Ed3eItemTooltip(item);
+	InfoColor = item->getTextColor();
+	InfoString = Ed3eItemTooltip(*item);
 	FloatingInfoString = InfoString.str();
-	if (item._iIdentified) {
-		PrintItemDetails(item);
+	if (item->_iIdentified) {
+		PrintItemDetails(*item);
 	} else {
-		PrintItemDur(item);
+		PrintItemDur(*item);
 	}
 }
 
@@ -290,52 +370,73 @@ bool CubePanelHandleClick(Point mouse)
 		return true;
 	}
 
-	const int slot = SlotAt(mouse);
-	if (slot < 0)
+	const std::optional<Point> cell = CellAt(mouse);
+	if (!cell)
 		return true;
 	if (MyPlayer->HoldItem.isEmpty())
-		TakeFromSlot(slot);
+		TakeFromCell(*cell);
 	else
-		PutInSlot(slot);
+		PutInCubeAt(*cell);
 	return true;
 }
 
 bool Ed3eCubeSelfCheck()
 {
-	// The slot geometry has to round trip: the centre of every cell must resolve to that cell.
-	bool slotsOk = true;
+	// The cell geometry has to round trip: the centre of every cell must resolve to that cell.
+	bool cellsOk = true;
 	const Rectangle panel = GetCubePanelRect();
-	for (int slot = 0; slot < CubeSlotCount; slot++) {
-		const Point cell = SlotPosition(panel, slot);
-		const Point centre { cell.x + CellSize / 2, cell.y + CellSize / 2 };
-		if (SlotAt(centre) != slot)
-			slotsOk = false;
+	for (int row = 0; row < CubeRows; row++) {
+		for (int column = 0; column < CubeColumns; column++) {
+			const Point cell { column, row };
+			const Point origin = CellPosition(panel, cell);
+			const Point centre { origin.x + INV_SLOT_SIZE_PX / 2, origin.y + INV_SLOT_SIZE_PX / 2 };
+			const std::optional<Point> hit = CellAt(centre);
+			if (!hit || hit->x != column || hit->y != row)
+				cellsOk = false;
+		}
 	}
 
+	CubeItems.clear();
+
+	// A 1 x 3 sword takes a whole column, and then nothing else fits in it.
+	Item sword;
+	InitializeItem(sword, IDI_WARRIOR);
+	const Size swordSize = Footprint(sword);
+	const bool swordFits = swordSize.width == 1 && swordSize.height == 3 && FitsAt(sword, { 0, 0 });
+	sword.position = { 0, 0 };
+	CubeItems.push_back(sword);
+	const bool swordBlocks = !FitsAt(sword, { 0, 1 }) && !IsCellFree({ 0, 2 }) && IsCellFree({ 1, 0 });
+
+	// A 2 x 3 suit of armour only fits where two free columns remain.
+	Item armour;
+	InitializeItem(armour, IDI_ARMOFVAL);
+	const Size armourSize = Footprint(armour);
+	const bool armourFits = armourSize.width == 2 && armourSize.height == 3
+	    && !FitsAt(armour, { 0, 0 }) && FitsAt(armour, { 1, 0 });
+
 	// Three identical gems make one of the next tier and leave nothing behind.
-	for (Item &item : CubeItems)
-		item.clear();
+	CubeItems.clear();
 	Item gem;
 	InitializeItem(gem, IDI_GEM_CHIPPED_RUBY);
 	gem._iIdentified = true;
-	for (int i = 0; i < 3; i++)
-		CubeItems[i] = gem;
+	for (int i = 0; i < 3; i++) {
+		gem.position = { i, 0 };
+		CubeItems.push_back(gem);
+	}
 	const bool crafted = TryCraft();
-	const bool resultOk = crafted && CubeItems[0].IDidx == IDI_GEM_CRACKED_RUBY
-	    && CubeItems[0]._iIdentified && CubeItems[1].isEmpty() && CubeItems[2].isEmpty();
+	const bool resultOk = crafted && CubeItems.size() == 1 && CubeItems[0].IDidx == IDI_GEM_CRACKED_RUBY
+	    && CubeItems[0]._iIdentified;
 
 	// Three different gems are not a recipe.
-	for (Item &item : CubeItems)
-		item.clear();
-	CubeItems[0] = gem;
-	CubeItems[1] = gem;
-	CubeItems[2] = gem;
+	CubeItems.clear();
+	CubeItems.push_back(gem);
+	CubeItems.push_back(gem);
+	CubeItems.push_back(gem);
 	CubeItems[2].IDidx = IDI_GEM_CHIPPED_TOPAZ;
 	const bool rejected = !TryCraft();
 
-	for (Item &item : CubeItems)
-		item.clear();
-	return slotsOk && resultOk && rejected;
+	CubeItems.clear();
+	return cellsOk && swordFits && swordBlocks && armourFits && resultOk && rejected;
 }
 
 } // namespace devilution

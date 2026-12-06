@@ -474,9 +474,18 @@ void RunSelfCheck()
 	if (!maceSocketable)
 		failures++;
 
-	// 14. The combine window: the cell geometry round trips and the provisional gem recipe works.
+	// 14. The combine window: the cell geometry round trips, items keep their inventory footprint
+	// and the provisional gem recipe works.
+	Item cubeSword;
+	InitializeItem(cubeSword, IDI_WARRIOR);
+	Item cubeArmour;
+	InitializeItem(cubeArmour, IDI_ARMOFVAL);
+	const Size cubeSwordSize = GetInventorySize(cubeSword);
+	const Size cubeArmourSize = GetInventorySize(cubeArmour);
 	const bool cubeOk = Ed3eCubeSelfCheck();
-	LogInfo(StrCat("ed3e self-check: ", cubeOk ? "PASS" : "FAIL", " combine window (slots and the three gem recipe)"));
+	LogInfo(StrCat("ed3e self-check: ", cubeOk ? "PASS" : "FAIL", " combine window (cells, a ",
+	    cubeSwordSize.width, "x", cubeSwordSize.height, " sword, a ", cubeArmourSize.width, "x", cubeArmourSize.height,
+	    " armour, the three gem recipe)"));
 	if (!cubeOk)
 		failures++;
 
