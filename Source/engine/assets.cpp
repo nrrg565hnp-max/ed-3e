@@ -564,11 +564,9 @@ void LoadGameArchives()
 #endif
 	}
 
-#ifndef UNPACKED_MPQS
-	// In unpacked mode, all the hellfire data is in the hellfire directory.
-	LoadMPQ(paths, "hfbard", 8110);
-	LoadMPQ(paths, "hfbarb", 8120);
-#endif
+	// ed-3e: hfbard.mpq/hfbarb.mpq (the Hellfire Bard and Barbarian classes) are not loaded at
+	// all. Hellfire is disabled in this build, so nothing can use them; the files may stay in the
+	// game folder, they are simply never opened.
 }
 
 void LoadHellfireArchives()

@@ -5,6 +5,19 @@
 
 ## v1.0
 
+### 2026-12-07（不再探测 hfbard.mpq / hfbarb.mpq）
+
+- 用户要求：`LoadGameArchives()` 里对 `hfbard.mpq`（8110）和 `hfbarb.mpq`（8120）的**无条件尝试加载**去掉
+- 改动：`Source/engine/assets.cpp` 里删除这两行 `LoadMPQ(...)`，只留注释说明"地狱火职业包本构建不使用，
+  文件可以留在游戏目录，但永远不会被打开"
+- 影响核查：
+  - 全仓库再没有别处引用 `hfbard`/`hfbarb`（grep 0 处）
+  - 这两个包只装地狱火吟游诗人/野蛮人的角色图形与音效，本构建的 `gbIsHellfire` 恒为 false、地狱火探测被硬关，
+    没有任何代码路径会去读它们
+  - 测试版实跑：正常进城镇、`0 failure(s)`，日志里没有 Missing/ERROR 行，唯一的 hellfire 相关日志仍是
+    `ed-3e: spell icons come from ...hellfire.mpq`（技能图标那套独立读取不受影响）
+- 资源文件一个没动（用户的正版资源，发布时另给目录）
+
 ### 2026-12-07（怪物强度：普通 ×1，噩梦 ×4，地狱 ×6；经验补偿）
 
 - 用户反馈"怪太弱"，核查后确认：**单机模式下怪物血量被减半**（`InitMonster` 里 `if (!gbIsMultiplayer) HP /= 2`），
