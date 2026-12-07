@@ -136,6 +136,7 @@ enum _unique_items : int32_t {
 	UITEM_BLEEDER,
 	UITEM_CONSTRICT,
 	UITEM_ENGAGE,
+	UITEM_LIGHTFORGE,
 	UITEM_INVALID = -1,
 };
 

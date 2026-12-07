@@ -5,6 +5,24 @@
 
 ## v1.0
 
+### 2026-12-07（棍棒核对：补回 Bovine Plate、加回 Lightforge、舍费尔之锤电抗 80 → 75）
+
+- 用户拿来 wiki 的 10 把棍棒对照，并怀疑“闪电抗性多了 5%”——确认属实
+- **发现一个更严重的数据错位**：`unique_itemdat.tsv` 的第 9 行本该是 **Bovine Plate**（`UITEM_BOVINE`，牛场
+  农夫任务 `towners.cpp:601 SpawnUnique(UITEM_BOVINE, ...)` 要用它），可这一行却是 Lightforge 的数据、
+  而且基础物品写着没人使用的 `LGTFORGE`。之前那条“孤儿暗金”就是它，删掉后所有第 9 行之后的暗金**整体前移一位**，
+  枚举 `_unique_items` 与表就对不上了（`SpawnUnique(UITEM_BOVINE)` 会生成别的暗金，怪物宝藏掩码也错位）
+- **修复**（脚本 `tools/restore_unique_maces.py`）：
+  - 第 9 行补回 **Bovine Plate**（base `BOVINE`，数值取自仓库里的地狱火数据副本：
+    `SETAC 150 / INDESTRUCTIBLE / LIGHT 5 / ALLRES 30 / MANA_CURSE 50 / SPLLVLADD -2`），枚举对齐恢复
+  - **Lightforge 作为真正的钉头锤（Mace）加回**：base `MACE`，wiki 数值 `ATTRIBS 8 / TOHIT 25 / DAMP 150 /
+    FIREDAM 10-20 / LIGHT 4 / INDESTRUCTIBLE`；追加在表尾 + `items.h` 末尾加 `UITEM_LIGHTFORGE`，既有索引全部不动
+  - **舍费尔之锤**：`LIGHTRES 80` → **75**（wiki 值）
+  - 重新生成 `translation_dummy.cpp`（第 9 号名字变回 Bovine Plate，末尾多一条 Lightforge）
+- 验证：测试版自检 `PASS every unique has a base item (91 uniques, orphans 0)`、`done, 0 failure(s)`；
+  归档里 91 行，第 9 行 Bovine Plate、末行 Lightforge、舍费尔之锤 LIGHTRES 75
+- 用户明确**不改**的两处：暗金剑的攻击速度档位（wiki 译法问题）、Griswold's Edge 的类型行（有 bug 风险）
+
 ### 2026-12-06 深夜（17 把暗金剑去掉负面效果，地狱火火抗 80 → 75）
 
 - 用户要求：暗金剑的负面效果全删；**地狱火**这把的火抗按 wiki 改成 **75**；其余正面效果一个不动
