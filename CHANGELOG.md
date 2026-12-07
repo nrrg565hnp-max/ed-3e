@@ -5,6 +5,18 @@
 
 ## v1.0
 
+### 2026-12-07（隐藏“异常的物品损坏”这行提示）
+
+- 用户反馈：`SETDAM` 那句中文“异常的物品损坏”翻译得不像人话，**属性要留、字不要显示**
+  - 属性本身是武器的固定伤害区间，创建时已经写进 `_iMinDam/_iMaxDam`，物品卡上的 `damage: X-Y Dur: …` 那行照样显示
+- 改动：
+  - `Source/items.cpp` 的 `PrintItemPower()`：`IPL_SETDAM` 从返回 `_("unusual item damage")` 改成返回空串
+  - `Source/control/control_infobox.cpp`：`AddInfoBoxString()`（两个重载）遇到空串直接返回，避免提示框里多出一行空白
+  - 商店列表走 `stores.cpp` 的 `productLine.append(...)`，空串追加无副作用（`productLine.empty()` 的分隔符判断本来就是对的）
+- 现在用到 `SETDAM` 的只剩 **霍尔姆之锤**（Maul，4-10）和 **刺者之弓 The Needler**（弓，4-5），两件都会隐藏那行字
+- 自检新增：`PASS the SETDAM line stays hidden`（`PrintItemPower(IPL_SETDAM, …)` 必须为空）
+- 备注：`SETDUR`（“改变耐久度”）的翻译也很差，但这轮只按用户要求改了 `SETDAM`，要一起隐藏随时可做
+
 ### 2026-12-07（10 把暗金棍棒去掉负面效果）
 
 - 规则与斧、剑一致（脚本 `tools/strip_negative_unique_maces.py`）：

@@ -621,6 +621,14 @@ void RunSelfCheck()
 	if (!uniquesOk)
 		failures++;
 
+	// 18. SETDAM (the weapon's fixed damage range) must not print its misleading line.
+	Item damageRangeWeapon;
+	InitializeItem(damageRangeWeapon, IDI_WARRIOR);
+	const bool hiddenLineOk = PrintItemPower(IPL_SETDAM, damageRangeWeapon).empty();
+	LogInfo(StrCat("ed3e self-check: ", hiddenLineOk ? "PASS" : "FAIL", " the SETDAM line stays hidden"));
+	if (!hiddenLineOk)
+		failures++;
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

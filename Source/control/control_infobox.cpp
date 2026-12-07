@@ -331,6 +331,9 @@ void PrintFloatingInfo(const Surface &out)
 
 void AddInfoBoxString(std::string_view str, bool floatingBox /*= false*/)
 {
+	if (str.empty())
+		return; // ed-3e: a hidden power line must not leave a blank row in the tooltip
+
 	StringOrView &infoString = floatingBox ? FloatingInfoString : InfoString;
 
 	if (infoString.empty())
@@ -341,6 +344,9 @@ void AddInfoBoxString(std::string_view str, bool floatingBox /*= false*/)
 
 void AddInfoBoxString(std::string &&str, bool floatingBox /*= false*/)
 {
+	if (str.empty())
+		return; // ed-3e: a hidden power line must not leave a blank row in the tooltip
+
 	StringOrView &infoString = floatingBox ? FloatingInfoString : InfoString;
 
 	if (infoString.empty())

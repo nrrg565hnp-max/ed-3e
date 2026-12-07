@@ -4173,7 +4173,10 @@ bool DoOil(Player &player, int cii)
 	case IPL_RNDARROWVEL:
 		return _("fires random speed arrows");
 	case IPL_SETDAM:
-		return _("unusual item damage");
+		// ed-3e: the Chinese name for this line ("异常的物品损坏") reads like durability damage
+		// and only confuses players. The effect itself is the weapon's damage range, which is
+		// baked into the item and shown on the "damage: ..." line, so the text line is dropped.
+		return {};
 	case IPL_SETDUR:
 		return _("altered durability");
 	case IPL_ONEHAND:
