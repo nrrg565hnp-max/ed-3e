@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 #include <expected>
 #include <memory>
@@ -43,18 +44,6 @@ constexpr const char *RuneArtName[12] = {
 	"invrEl", "invrEld", "invrTir", "invrNef", "invrEth", "invrIth",
 	"invrTal", "invrRal", "invrOrt", "invrThul", "invrAmn", "invrSol",
 };
-
-/** @brief The mod's own colour for each gem, in `GemCursorGraphics` order: ruby, topaz, amethyst, diamond, skull. */
-constexpr uint8_t GemBaseColor[5][3] = {
-	{ 200, 32, 32 },
-	{ 226, 190, 52 },
-	{ 152, 70, 200 },
-	{ 226, 230, 240 },
-	{ 198, 190, 168 },
-};
-
-/** @brief Runes are drawn in a silver tone. */
-constexpr uint8_t RuneBaseColor[3] = { 205, 205, 215 };
 
 constexpr int GemCount = 25;
 constexpr int RuneCountArt = 12;
@@ -207,24 +196,82 @@ bool DecodeDc6(const std::vector<uint8_t> &data, Dc6Frame &frame)
 	return true;
 }
 
-/** @brief Nearest Diablo 1 colour for a shading level of one base colour. */
-uint8_t ShadeColor(const uint8_t base[3], int level)
+/** @brief Target hue (degrees) and minimum saturation of each gem, in `GemCursorGraphics` order. */
+constexpr float GemTargetHue[5] = { 0.0F, 48.0F, 277.0F, 220.0F, 40.0F };
+constexpr float GemTargetSaturation[5] = { 0.62F, 0.62F, 0.55F, 0.10F, 0.20F };
+constexpr float RuneTargetHue = 220.0F;
+constexpr float RuneTargetSaturation = 0.12F;
+
+/** @brief The Diablo II palette the icons were painted with (`units/pal.dat`). */
+const std::array<std::array<uint8_t, 3>, 256> &D2Palette()
 {
-	const int value = 35 + 65 * level / 255;
-	int red = base[0] * value / 100;
-	int green = base[1] * value / 100;
-	int blue = base[2] * value / 100;
-	if (level > 190) {
-		// Specular highlight fades towards white, like the mod's own gem sprites.
-		const int mix = (level - 190) * 3 / 2;
-		red += (255 - red) * mix / 100;
-		green += (255 - green) * mix / 100;
-		blue += (255 - blue) * mix / 100;
+	static std::array<std::array<uint8_t, 3>, 256> palette {};
+	static bool loaded;
+	if (!loaded) {
+		loaded = true;
+		std::vector<uint8_t> raw;
+		if (D2DataArchive.has_value() && ReadFile(*D2DataArchive, "data\\global\\palette\\units\\pal.dat", raw) && raw.size() >= 768) {
+			for (size_t i = 0; i < 256; i++)
+				palette[i] = { raw[i * 3], raw[i * 3 + 1], raw[i * 3 + 2] };
+		} else {
+			LogError("ed-3e: Diablo II palette missing");
+		}
+	}
+	return palette;
+}
+
+/**
+ * @brief Re-colours one icon pixel: the Diablo II shading is kept, the hue becomes the gem's colour.
+ *
+ * The icons are painted with a palette the game colour transforms per gem type, so their own hue is
+ * meaningless; the value (brightness) and saturation carry the shading, which is what we keep.
+ */
+uint8_t RecolorPixel(uint8_t index, float targetHue, float targetSaturation)
+{
+	if (index == 0)
+		return 0;
+	const std::array<uint8_t, 3> &source = D2Palette()[index];
+	const int red = source[0];
+	const int green = source[1];
+	const int blue = source[2];
+	const int maxChannel = std::max({ red, green, blue });
+	const int minChannel = std::min({ red, green, blue });
+	if (maxChannel == 0)
+		return 0;
+	const float value = 0.35F + 0.65F * static_cast<float>(maxChannel) / 255.0F;
+	const float saturation = std::max(targetSaturation,
+	    static_cast<float>(maxChannel - minChannel) / static_cast<float>(maxChannel));
+
+	const float chroma = value * saturation;
+	const float hueSection = targetHue / 60.0F;
+	const float second = chroma * (1.0F - std::abs(std::fmod(hueSection, 2.0F) - 1.0F));
+	const float match = value - chroma;
+	float outRed = 0;
+	float outGreen = 0;
+	float outBlue = 0;
+	if (hueSection < 1.0F) {
+		outRed = chroma;
+		outGreen = second;
+	} else if (hueSection < 2.0F) {
+		outRed = second;
+		outGreen = chroma;
+	} else if (hueSection < 3.0F) {
+		outGreen = chroma;
+		outBlue = second;
+	} else if (hueSection < 4.0F) {
+		outGreen = second;
+		outBlue = chroma;
+	} else if (hueSection < 5.0F) {
+		outRed = second;
+		outBlue = chroma;
+	} else {
+		outRed = chroma;
+		outBlue = second;
 	}
 	const SDL_Color color {
-		static_cast<uint8_t>(std::min(red, 255)),
-		static_cast<uint8_t>(std::min(green, 255)),
-		static_cast<uint8_t>(std::min(blue, 255)),
+		static_cast<uint8_t>(std::clamp(static_cast<int>((outRed + match) * 255.0F), 0, 255)),
+		static_cast<uint8_t>(std::clamp(static_cast<int>((outGreen + match) * 255.0F), 0, 255)),
+		static_cast<uint8_t>(std::clamp(static_cast<int>((outBlue + match) * 255.0F), 0, 255)),
 		255
 	};
 	return QuantizeColor(color);
@@ -237,17 +284,10 @@ uint8_t ShadeColor(const uint8_t base[3], int level)
  * per gem type), so the shape of the icon is kept and its shading is re-coloured with the mod's own
  * gem colours.
  */
-void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, const uint8_t base[3])
+void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, int colorIndex)
 {
-	uint8_t minIndex = 255;
-	uint8_t maxIndex = 1;
-	for (uint8_t index : frame.pixels) {
-		if (index == 0)
-			continue;
-		minIndex = std::min(minIndex, index);
-		maxIndex = std::max(maxIndex, index);
-	}
-	const int span = maxIndex > minIndex ? maxIndex - minIndex : 0;
+	const float hue = colorIndex < 0 ? RuneTargetHue : GemTargetHue[colorIndex];
+	const float saturation = colorIndex < 0 ? RuneTargetSaturation : GemTargetSaturation[colorIndex];
 
 	const auto offset = static_cast<uint32_t>(out.size());
 	out.resize(out.size() + 6);
@@ -275,8 +315,7 @@ void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, const uint
 					run++;
 				out.push_back(static_cast<uint8_t>(256 - run));
 				for (int i = 0; i < run; i++) {
-					const int level = span == 0 ? 128 : (src[i] - minIndex) * 255 / span;
-					out.push_back(ShadeColor(base, level));
+					out.push_back(RecolorPixel(src[i], hue, saturation));
 				}
 				src += run;
 				remaining -= run;
@@ -331,7 +370,7 @@ bool BuildSheet()
 		buffer[4 + i * 4 + 1] = static_cast<uint8_t>((offset >> 8) & 0xFF);
 		buffer[4 + i * 4 + 2] = static_cast<uint8_t>((offset >> 16) & 0xFF);
 		buffer[4 + i * 4 + 3] = static_cast<uint8_t>((offset >> 24) & 0xFF);
-		AppendClxFrame(buffer, frames[i], i < GemCount ? GemBaseColor[i % 5] : RuneBaseColor);
+		AppendClxFrame(buffer, frames[i], static_cast<int>(i) < GemCount ? static_cast<int>(i) % 5 : -1);
 	}
 	const auto endOffset = static_cast<uint32_t>(buffer.size());
 	buffer[4 + frames.size() * 4 + 0] = static_cast<uint8_t>(endOffset & 0xFF);
