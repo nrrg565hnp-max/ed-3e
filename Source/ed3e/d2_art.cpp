@@ -146,37 +146,24 @@ uint32_t ReadLE32(const uint8_t *data)
 }
 
 /**
- * @brief Decodes the first frame of a Diablo II DC6 image.
+ * @brief Decodes the single frame of a Diablo II inventory icon.
  *
- * Layout: a 16 byte header (version, flags, directions, frames per direction), one 32 bit offset per
- * direction, `framesPerDir` 32 bit frame offsets per direction, then the frame header (flip, width,
- * height, offsetX, offsetY and 12 more bytes) followed by the row RLE.
+ * The inventory icons use a compact variant of DC6: a 60 byte header (version, flags, frame
+ * dimensions at offsets 24 and 36, the file size and the RLE size), followed by the row RLE.
+ * In the RLE `0x80` terminates a row, a control byte with the high bit set is a transparent run of
+ * `control & 0x7F` pixels and anything else is a literal run of `control` palette indices.
+ * Rows may end before the sprite width; the remaining pixels are transparent.
  */
 bool DecodeDc6(const std::vector<uint8_t> &data, Dc6Frame &frame)
 {
-	if (data.size() < 32)
+	if (data.size() < 64)
 		return false;
-	const uint32_t directions = ReadLE32(&data[8]);
-	const uint32_t framesPerDirection = ReadLE32(&data[12]);
-	if (directions == 0 || directions > 8 || framesPerDirection == 0 || framesPerDirection > 64)
-		return false;
-	const size_t directionOffsetPos = 16;
-	if (directionOffsetPos + 4 > data.size())
-		return false;
-	const uint32_t directionOffset = ReadLE32(&data[directionOffsetPos]);
-	if (directionOffset + 4 > data.size())
-		return false;
-	const uint32_t frameOffset = ReadLE32(&data[directionOffset]);
-	if (frameOffset + 32 > data.size())
-		return false;
-
-	const uint8_t *header = &data[frameOffset];
-	const uint32_t width = ReadLE32(header + 4);
-	const uint32_t height = ReadLE32(header + 8);
+	const uint32_t width = ReadLE32(&data[24]);
+	const uint32_t height = ReadLE32(&data[36]);
 	if (width == 0 || height == 0 || width > 300 || height > 300)
 		return false;
 
-	const uint8_t *src = header + 32;
+	const uint8_t *src = &data[60];
 	const uint8_t *end = data.data() + data.size();
 	frame.width = static_cast<int>(width);
 	frame.height = static_cast<int>(height);
@@ -184,25 +171,24 @@ bool DecodeDc6(const std::vector<uint8_t> &data, Dc6Frame &frame)
 
 	for (uint32_t row = 0; row < height; row++) {
 		uint8_t *dst = &frame.pixels[static_cast<size_t>(row) * width];
-		uint32_t remaining = width;
-		while (remaining > 0) {
+		uint32_t x = 0;
+		while (true) {
 			if (src >= end)
 				return false;
 			const uint8_t control = *src++;
+			if (control == 0x80)
+				break;
 			if ((control & 0x80) != 0) {
-				const uint32_t run = control & 0x7F;
-				if (run == 0 || run > remaining)
+				x += control & 0x7F;
+				if (x > width)
 					return false;
-				dst += run;
-				remaining -= run;
 			} else {
 				const uint32_t run = control;
-				if (run == 0 || run > remaining || static_cast<size_t>(end - src) < run)
+				if (run == 0 || x + run > width || static_cast<size_t>(end - src) < run)
 					return false;
-				std::memcpy(dst, src, run);
+				std::memcpy(dst + x, src, run);
 				src += run;
-				dst += run;
-				remaining -= run;
+				x += run;
 			}
 		}
 	}
@@ -364,13 +350,14 @@ std::optional<ClxSprite> Ed3eD2ItemSprite(int cursId)
 	if (!EnsureSheet())
 		return std::nullopt;
 
-	// Gems: `GemCursorGraphics` order is five qualities of ruby, topaz, amethyst, diamond, skull.
+	// `GetInvItemSprite` receives `_iCurs + CURSOR_FIRSTITEM`, so the cursor graphics are offset by
+	// `CURSOR_FIRSTITEM` here. Gems are five qualities of ruby, topaz, amethyst, diamond and skull.
 	for (int i = 0; i < GemCount; i++) {
-		if (static_cast<int>(GemCursorGraphics[i]) == cursId)
+		if (static_cast<int>(GemCursorGraphics[i]) + CURSOR_FIRSTITEM == cursId)
 			return ClxSpriteList { *Sheet }[static_cast<size_t>(i)];
 	}
 	for (int i = 0; i < RuneCountArt; i++) {
-		if (static_cast<int>(RuneCursorGraphics[i]) == cursId)
+		if (static_cast<int>(RuneCursorGraphics[i]) + CURSOR_FIRSTITEM == cursId)
 			return ClxSpriteList { *Sheet }[static_cast<size_t>(GemCount + i)];
 	}
 	return std::nullopt;
