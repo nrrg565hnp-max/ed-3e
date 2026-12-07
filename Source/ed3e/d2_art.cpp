@@ -44,6 +44,18 @@ constexpr const char *RuneArtName[12] = {
 	"invrTal", "invrRal", "invrOrt", "invrThul", "invrAmn", "invrSol",
 };
 
+/** @brief The mod's own colour for each gem, in `GemCursorGraphics` order: ruby, topaz, amethyst, diamond, skull. */
+constexpr uint8_t GemBaseColor[5][3] = {
+	{ 200, 32, 32 },
+	{ 226, 190, 52 },
+	{ 152, 70, 200 },
+	{ 226, 230, 240 },
+	{ 198, 190, 168 },
+};
+
+/** @brief Runes are drawn in a silver tone. */
+constexpr uint8_t RuneBaseColor[3] = { 205, 205, 215 };
+
 constexpr int GemCount = 25;
 constexpr int RuneCountArt = 12;
 
@@ -195,9 +207,48 @@ bool DecodeDc6(const std::vector<uint8_t> &data, Dc6Frame &frame)
 	return true;
 }
 
-/** @brief Appends one frame to the growing CLX buffer (header and RLE rows). */
-void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, const std::array<uint8_t, 256> &map)
+/** @brief Nearest Diablo 1 colour for a shading level of one base colour. */
+uint8_t ShadeColor(const uint8_t base[3], int level)
 {
+	const int value = 35 + 65 * level / 255;
+	int red = base[0] * value / 100;
+	int green = base[1] * value / 100;
+	int blue = base[2] * value / 100;
+	if (level > 190) {
+		// Specular highlight fades towards white, like the mod's own gem sprites.
+		const int mix = (level - 190) * 3 / 2;
+		red += (255 - red) * mix / 100;
+		green += (255 - green) * mix / 100;
+		blue += (255 - blue) * mix / 100;
+	}
+	const SDL_Color color {
+		static_cast<uint8_t>(std::min(red, 255)),
+		static_cast<uint8_t>(std::min(green, 255)),
+		static_cast<uint8_t>(std::min(blue, 255)),
+		255
+	};
+	return QuantizeColor(color);
+}
+
+/**
+ * @brief Appends one frame to the growing CLX buffer (header and RLE rows).
+ *
+ * The Diablo II icon palette is not usable on its own (the icons are meant to be colour transformed
+ * per gem type), so the shape of the icon is kept and its shading is re-coloured with the mod's own
+ * gem colours.
+ */
+void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, const uint8_t base[3])
+{
+	uint8_t minIndex = 255;
+	uint8_t maxIndex = 1;
+	for (uint8_t index : frame.pixels) {
+		if (index == 0)
+			continue;
+		minIndex = std::min(minIndex, index);
+		maxIndex = std::max(maxIndex, index);
+	}
+	const int span = maxIndex > minIndex ? maxIndex - minIndex : 0;
+
 	const auto offset = static_cast<uint32_t>(out.size());
 	out.resize(out.size() + 6);
 	out[offset] = 6;
@@ -223,8 +274,10 @@ void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, const std:
 				while (run < remaining && run < 65 && src[run] != 0)
 					run++;
 				out.push_back(static_cast<uint8_t>(256 - run));
-				for (int i = 0; i < run; i++)
-					out.push_back(map[src[i]]);
+				for (int i = 0; i < run; i++) {
+					const int level = span == 0 ? 128 : (src[i] - minIndex) * 255 / span;
+					out.push_back(ShadeColor(base, level));
+				}
 				src += run;
 				remaining -= run;
 			}
@@ -254,7 +307,6 @@ bool BuildSheet()
 		}
 	}
 
-	const std::array<uint8_t, 256> &map = PaletteMap();
 	std::vector<Dc6Frame> frames(files.size());
 	for (size_t i = 0; i < files.size(); i++) {
 		if (!DecodeDc6(files[i], frames[i])) {
@@ -279,7 +331,7 @@ bool BuildSheet()
 		buffer[4 + i * 4 + 1] = static_cast<uint8_t>((offset >> 8) & 0xFF);
 		buffer[4 + i * 4 + 2] = static_cast<uint8_t>((offset >> 16) & 0xFF);
 		buffer[4 + i * 4 + 3] = static_cast<uint8_t>((offset >> 24) & 0xFF);
-		AppendClxFrame(buffer, frames[i], map);
+		AppendClxFrame(buffer, frames[i], i < GemCount ? GemBaseColor[i % 5] : RuneBaseColor);
 	}
 	const auto endOffset = static_cast<uint32_t>(buffer.size());
 	buffer[4 + frames.size() * 4 + 0] = static_cast<uint8_t>(endOffset & 0xFF);
