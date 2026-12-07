@@ -5,6 +5,22 @@
 
 ## v1.0
 
+### 2026-12-07（D2 宝石/符文美术：检测已接入，图标格式待解）
+
+- 用户把 `d2data.mpq` + `d2exp.mpq` 放进游戏目录，要求"两个都在就用 D2 的宝石/符文模型，否则用我们的"
+- **已实现并验证**：
+  - `Source/ed3e/d2_art.hpp/.cpp`：启动后检测两个 MPQ（BasePath/PrefPath/ConfigPath），都用 `MpqArchive` 独立打开
+  - 引擎的 mpqfs **能解 D2 的 PKWARE 压缩**（实测 `data\global\excel\gems.txt` 解出正确的表头
+    `name transform code nummods ...`，4239 字节）
+  - 已确认美术文件清单：宝石 `data\global\items\invgs<颜色><品质>.dc6`（颜色 r/g/b/v/w/y，品质 a~e 五档，全部存在）；
+    骷髅单独：`invskc / invskf / invskl / invsku / invskz`；符文 `data\global\items\invr<名字>.dc6`（`invrEl`…`invrZod`）
+  - 调色板 `data\global\palette\units\pal.dat` 已定位
+  - `GetInvItemSprite()` 已接入覆盖逻辑，自带 CLX 编码器与 D1 调色板最近色量化
+- **卡住的地方**：D2 1.14 的物品图标 DC6 头部不符合经典 DC6 布局（`06 00 00 00 01 00 00 00 00 00 00 00 ee ee ee ee …`，
+  帧头/偏移表和怪物 DC6 不同），目前解不出帧 → **自动回退用我们自己的图**（已验证不崩、进游戏正常、自检 0 失败）
+- 日志会打印 `ed-3e: Diablo II item art found …`，转换未完成时打印 `item icons found but not convertible yet, using the mod's artwork`
+- 下一步：拿到 D2 1.14 物品图标的准确格式（或参考 D2 工具的读取实现）再补 DC6 解析；其余管线（读取、调色板、CLX、覆盖）都已就绪
+
 ### 2026-12-07（不再探测 hfbard.mpq / hfbarb.mpq）
 
 - 用户要求：`LoadGameArchives()` 里对 `hfbard.mpq`（8110）和 `hfbarb.mpq`（8120）的**无条件尝试加载**去掉

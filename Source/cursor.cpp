@@ -27,6 +27,7 @@
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/cube_ui.hpp"
+#include "ed3e/d2_art.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/demomode.h"
 #include "engine/point.hpp"
@@ -499,6 +500,10 @@ void FreeCursor()
 ClxSprite GetInvItemSprite(int cursId)
 {
 	assert(cursId > 0);
+	// ed-3e: when d2data.mpq and d2exp.mpq are both present the gems and runes use the Diablo II
+	// artwork, converted to CLX at runtime; otherwise the mod's own sheet is used.
+	if (const std::optional<ClxSprite> d2Sprite = Ed3eD2ItemSprite(cursId))
+		return *d2Sprite;
 	const size_t numSprites = pCursCels->numSprites();
 	if (static_cast<size_t>(cursId) <= numSprites) {
 		return (*pCursCels)[cursId - 1];

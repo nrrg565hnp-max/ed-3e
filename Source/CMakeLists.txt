@@ -19,6 +19,7 @@ set(libdevilutionx_SRCS
   doom.cpp
   ed3e/difficulty_ui.cpp
 ed3e/cube_ui.cpp
+  ed3e/d2_art.cpp
 ed3e/hf_icons.cpp
   ed3e/elemental.cpp
   ed3e/ending.cpp
