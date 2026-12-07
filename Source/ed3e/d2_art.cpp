@@ -238,7 +238,7 @@ uint8_t RecolorPixel(uint8_t index, float targetHue, float targetSaturation)
 	const int minChannel = std::min({ red, green, blue });
 	if (maxChannel == 0)
 		return 0;
-	const float value = 0.35F + 0.65F * static_cast<float>(maxChannel) / 255.0F;
+	const float value = std::min(1.0F, 0.10F + 0.90F * static_cast<float>(maxChannel) / 255.0F);
 	const float saturation = std::max(targetSaturation,
 	    static_cast<float>(maxChannel - minChannel) / static_cast<float>(maxChannel));
 
@@ -378,6 +378,39 @@ bool BuildSheet()
 	buffer[4 + frames.size() * 4 + 2] = static_cast<uint8_t>((endOffset >> 16) & 0xFF);
 	buffer[4 + frames.size() * 4 + 3] = static_cast<uint8_t>((endOffset >> 24) & 0xFF);
 
+	{
+		// Temporary: write the whole sheet as a PPM so the result can be inspected offline.
+		constexpr int kTile = 30;
+		constexpr int kColumns = 13;
+		constexpr int kRows = (GemCount + RuneCountArt + kColumns - 1) / kColumns;
+		std::vector<uint8_t> ppm(static_cast<size_t>(kColumns * kTile) * (kRows * kTile) * 3, 0);
+		for (size_t index = 0; index < frames.size(); index++) {
+			const Dc6Frame &frame = frames[index];
+			const int baseX = static_cast<int>(index % kColumns) * kTile;
+			const int baseY = static_cast<int>(index / kColumns) * kTile;
+			for (int y = 0; y < frame.height; y++) {
+				for (int x = 0; x < frame.width; x++) {
+					const uint8_t paletteIndex = frame.pixels[static_cast<size_t>(y) * frame.width + x];
+					if (paletteIndex == 0)
+						continue;
+					// Pixels are re-coloured below, so just dump the raw palette colour here.
+					const std::array<uint8_t, 3> &color = D2Palette()[paletteIndex];
+					const size_t target = (static_cast<size_t>(baseY + y) * (kColumns * kTile) + baseX + x) * 3;
+					ppm[target] = color[0];
+					ppm[target + 1] = color[1];
+					ppm[target + 2] = color[2];
+				}
+			}
+		}
+		const std::string target = StrCat(paths::BasePath(), "d2sheet_preview.ppm");
+		FILE *file = fopen(target.c_str(), "wb");
+		if (file != nullptr) {
+			fprintf(file, "P6\n%d %d\n255\n", kColumns * kTile, kRows * kTile);
+			fwrite(ppm.data(), 1, ppm.size(), file);
+			fclose(file);
+			LogInfo(StrCat("ed-3e: wrote ", target));
+		}
+	}
 	auto owned = std::make_unique<uint8_t[]>(buffer.size());
 	std::memcpy(owned.get(), buffer.data(), buffer.size());
 	Sheet.emplace(std::move(owned));
