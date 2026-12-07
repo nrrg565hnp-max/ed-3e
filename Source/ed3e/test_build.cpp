@@ -629,6 +629,29 @@ void RunSelfCheck()
 	if (!hiddenLineOk)
 		failures++;
 
+	// 19. ed-3e monster balance: normal keeps the table HP, nightmare x4 and hell x6.
+	const Fixed26_6 baseHp = Fixed26_6::fromInt(100);
+	const bool monsterHpOk = ScaledMonsterHitPoints(baseHp, DIFF_NORMAL) == baseHp
+	    && ScaledMonsterHitPoints(baseHp, DIFF_NIGHTMARE) == Fixed26_6::fromInt(400)
+	    && ScaledMonsterHitPoints(baseHp, DIFF_HELL) == Fixed26_6::fromInt(600);
+	LogInfo(StrCat("ed3e self-check: ", monsterHpOk ? "PASS" : "FAIL", " monster HP scaling (100 -> normal ",
+	    ScaledMonsterHitPoints(baseHp, DIFF_NORMAL).whole(), ", nightmare ",
+	    ScaledMonsterHitPoints(baseHp, DIFF_NIGHTMARE).whole(), ", hell ",
+	    ScaledMonsterHitPoints(baseHp, DIFF_HELL).whole(), ")"));
+	if (!monsterHpOk)
+		failures++;
+
+	// 20. ed-3e monster experience: nightmare x1.5 and hell x2 on the vanilla difficulty value.
+	const bool monsterXpOk = ScaledMonsterExperience(1000, false, DIFF_NORMAL) == 1000
+	    && ScaledMonsterExperience(1000, false, DIFF_NIGHTMARE) == 6000
+	    && ScaledMonsterExperience(1000, false, DIFF_HELL) == 16000;
+	LogInfo(StrCat("ed3e self-check: ", monsterXpOk ? "PASS" : "FAIL", " monster experience scaling (1000 -> normal ",
+	    ScaledMonsterExperience(1000, false, DIFF_NORMAL), ", nightmare ",
+	    ScaledMonsterExperience(1000, false, DIFF_NIGHTMARE), ", hell ",
+	    ScaledMonsterExperience(1000, false, DIFF_HELL), ")"));
+	if (!monsterXpOk)
+		failures++;
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

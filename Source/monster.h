@@ -33,6 +33,21 @@
 
 namespace devilution {
 
+/**
+ * @brief ed-3e: the hit points a monster gets on a difficulty.
+ *
+ * The single player half has been removed (normal keeps the table value) and the flat bonuses are
+ * gone, so the difficulty multiplier is the only scaling: normal x1, nightmare x4, hell x6.
+ */
+Fixed26_6 ScaledMonsterHitPoints(Fixed26_6 tableHitPoints, _difficulty difficulty);
+
+/**
+ * @brief ed-3e: the experience a monster grants on a difficulty.
+ *
+ * Nightmare and hell fights take much longer than before, so their experience is lifted as well.
+ */
+unsigned int ScaledMonsterExperience(unsigned int tableExp, bool unique, _difficulty difficulty);
+
 struct Missile;
 struct Player;
 
@@ -378,19 +393,7 @@ struct Monster { // note: missing field _mAFNum
 	 */
 	unsigned int exp(_difficulty difficulty) const
 	{
-		unsigned int monsterExp = data().exp;
-
-		if (difficulty == DIFF_NIGHTMARE) {
-			monsterExp = 2 * (monsterExp + 1000);
-		} else if (difficulty == DIFF_HELL) {
-			monsterExp = 4 * (monsterExp + 1000);
-		}
-
-		if (isUnique()) {
-			monsterExp *= 2;
-		}
-
-		return monsterExp;
+		return ScaledMonsterExperience(data().exp, isUnique(), difficulty);
 	}
 
 	/**

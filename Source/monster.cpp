@@ -215,11 +215,9 @@ void InitMonster(Monster &monster, Direction rd, size_t typeIndex, Point positio
 	monster.animInfo.currentFrame = GenerateRnd(monster.animInfo.numberOfFrames - 1);
 
 	const int maxhp = RandomIntBetween(monster.data().hitPointsMinimum, monster.data().hitPointsMaximum);
-	monster.maxHitPoints = Fixed26_6::fromInt(maxhp);
-
-	if (!gbIsMultiplayer)
-		monster.maxHitPoints = std::max(monster.maxHitPoints / 2, Fixed26_6::fromInt(1));
-
+	// ed-3e: the difficulty multiplier is the only HP scaling. Vanilla halved the value in single
+	// player and then applied x3/x4 plus a flat bonus, which made the single player game trivial.
+	monster.maxHitPoints = ScaledMonsterHitPoints(Fixed26_6::fromInt(maxhp), sgGameInitInfo.nDifficulty);
 	monster.hitPoints = monster.maxHitPoints;
 	monster.ai = monster.data().ai;
 	monster.intelligence = monster.data().intelligence;
@@ -264,24 +262,12 @@ void InitMonster(Monster &monster, Direction rd, size_t typeIndex, Point positio
 	}
 
 	if (sgGameInitInfo.nDifficulty == DIFF_NIGHTMARE) {
-		monster.maxHitPoints = 3 * monster.maxHitPoints;
-		if (gbIsHellfire)
-			monster.maxHitPoints += Fixed26_6::fromInt(gbIsMultiplayer ? 100 : 50);
-		else
-			monster.maxHitPoints += Fixed26_6::fromInt(100);
-		monster.hitPoints = monster.maxHitPoints;
 		monster.minDamage = 2 * (monster.minDamage + 2);
 		monster.maxDamage = 2 * (monster.maxDamage + 2);
 		monster.minDamageSpecial = 2 * (monster.minDamageSpecial + 2);
 		monster.maxDamageSpecial = 2 * (monster.maxDamageSpecial + 2);
 		monster.armorClass += NightmareAcBonus;
 	} else if (sgGameInitInfo.nDifficulty == DIFF_HELL) {
-		monster.maxHitPoints = 4 * monster.maxHitPoints;
-		if (gbIsHellfire)
-			monster.maxHitPoints += Fixed26_6::fromInt(gbIsMultiplayer ? 200 : 100);
-		else
-			monster.maxHitPoints += Fixed26_6::fromInt(200);
-		monster.hitPoints = monster.maxHitPoints;
 		monster.minDamage = 4 * monster.minDamage + 6;
 		monster.maxDamage = 4 * monster.maxDamage + 6;
 		monster.minDamageSpecial = 4 * monster.minDamageSpecial + 6;
@@ -361,7 +347,15 @@ void PlaceGroup(size_t typeIndex, size_t num, Monster *leader = nullptr, bool le
 			PlaceMonster(ActiveMonsterCount, typeIndex, { xp, yp });
 			if (leader != nullptr) {
 				Monster &minion = Monsters[ActiveMonsterCount];
-				minion.maxHitPoints *= 2;
+				// ed-3e: nightmare/hell monsters already start from x4/x6, so their minions only
+				// get x1.5 there instead of the full doubling.
+				if (sgGameInitInfo.nDifficulty == DIFF_NORMAL) {
+					minion.maxHitPoints *= 2;
+				} else {
+					Fixed26_6 bonus = minion.maxHitPoints;
+					bonus /= 2;
+					minion.maxHitPoints += bonus;
+				}
 				minion.hitPoints = minion.maxHitPoints;
 				minion.intelligence = leader->intelligence;
 
@@ -3438,6 +3432,33 @@ bool PosOkMovingMissile(Point position)
 }
 
 } // namespace
+Fixed26_6 ScaledMonsterHitPoints(Fixed26_6 tableHitPoints, _difficulty difficulty)
+{
+	switch (difficulty) {
+	case DIFF_NIGHTMARE:
+		return 4 * tableHitPoints;
+	case DIFF_HELL:
+		return 6 * tableHitPoints;
+	default:
+		return tableHitPoints;
+	}
+}
+
+unsigned int ScaledMonsterExperience(unsigned int tableExp, bool unique, _difficulty difficulty)
+{
+	unsigned int monsterExp = tableExp;
+	if (difficulty == DIFF_NIGHTMARE) {
+		monsterExp = 2 * (monsterExp + 1000);
+		monsterExp = monsterExp * 3 / 2; // ed-3e: x1.5 on top of the vanilla nightmare value
+	} else if (difficulty == DIFF_HELL) {
+		monsterExp = 4 * (monsterExp + 1000);
+		monsterExp *= 2; // ed-3e: hell fights last about twice as long
+	}
+	if (unique)
+		monsterExp *= 2;
+	return monsterExp;
+}
+
 
 bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam)
 {
