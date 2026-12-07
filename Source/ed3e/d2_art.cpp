@@ -29,14 +29,19 @@ namespace devilution {
 namespace {
 
 /** @brief Diablo II inventory art: five quality letters per colour. */
-/** @brief Our five gem colours, in `GemCursorGraphics` order, and their Diablo II art names. */
+/**
+ * @brief Our five gem colours, in `GemCursorGraphics` order, and their Diablo II art names.
+ *
+ * The Diablo II icons are painted in the colour of the gem (`b` is the ruby art, `v` the amethyst,
+ * `w` the diamond), except topaz, whose icon is painted in a cold base colour and is turned gold
+ * when it is converted.
+ */
 constexpr const char *GemArtName[5][5] = {
-	// ruby, topaz, amethyst, diamond
-	{ "invgsra", "invgsrb", "invgsrc", "invgsrd", "invgsre" },
-	{ "invgsya", "invgsyb", "invgsyc", "invgsyd", "invgsye" },
-	{ "invgsva", "invgsvb", "invgsvc", "invgsvd", "invgsve" },
-	{ "invgswa", "invgswb", "invgswc", "invgswd", "invgswe" },
-	{ "invskc", "invskf", "invskl", "invsku", "invskz" },
+	{ "invgsba", "invgsbb", "invgsbc", "invgsbd", "invgsbe" }, // ruby
+	{ "invgsya", "invgsyb", "invgsyc", "invgsyd", "invgsye" }, // topaz (re-coloured gold)
+	{ "invgsva", "invgsvb", "invgsvc", "invgsvd", "invgsve" }, // amethyst
+	{ "invgswa", "invgswb", "invgswc", "invgswd", "invgswe" }, // diamond
+	{ "invskc", "invskf", "invskl", "invsku", "invskz" }, // skull
 };
 
 /** @brief The twelve runes in table order, matching the first twelve Diablo II runes. */
@@ -196,12 +201,6 @@ bool DecodeDc6(const std::vector<uint8_t> &data, Dc6Frame &frame)
 	return true;
 }
 
-/** @brief Target hue (degrees) and minimum saturation of each gem, in `GemCursorGraphics` order. */
-constexpr float GemTargetHue[5] = { 0.0F, 48.0F, 277.0F, 220.0F, 40.0F };
-constexpr float GemTargetSaturation[5] = { 0.62F, 0.62F, 0.55F, 0.10F, 0.20F };
-constexpr float RuneTargetHue = 220.0F;
-constexpr float RuneTargetSaturation = 0.12F;
-
 /** @brief The Diablo II palette the icons were painted with (`units/pal.dat`). */
 const std::array<std::array<uint8_t, 3>, 256> &D2Palette()
 {
@@ -221,59 +220,34 @@ const std::array<std::array<uint8_t, 3>, 256> &D2Palette()
 }
 
 /**
- * @brief Re-colours one icon pixel: the Diablo II shading is kept, the hue becomes the gem's colour.
+ * @brief One icon pixel as a Diablo 1 palette index.
  *
- * The icons are painted with a palette the game colour transforms per gem type, so their own hue is
- * meaningless; the value (brightness) and saturation carry the shading, which is what we keep.
+ * The Diablo II icons are already painted in the gem's colour, so their colour is kept as it is;
+ * only the topaz icon is painted in a cold base colour and is turned gold here.
  */
-uint8_t RecolorPixel(uint8_t index, float targetHue, float targetSaturation)
+uint8_t MapIconPixel(uint8_t index, bool gold)
 {
 	if (index == 0)
 		return 0;
 	const std::array<uint8_t, 3> &source = D2Palette()[index];
-	const int red = source[0];
-	const int green = source[1];
-	const int blue = source[2];
-	const int maxChannel = std::max({ red, green, blue });
-	const int minChannel = std::min({ red, green, blue });
-	if (maxChannel == 0)
-		return 0;
-	const float value = std::min(1.0F, 0.10F + 0.90F * static_cast<float>(maxChannel) / 255.0F);
-	const float saturation = std::max(targetSaturation,
-	    static_cast<float>(maxChannel - minChannel) / static_cast<float>(maxChannel));
-
-	const float chroma = value * saturation;
-	const float hueSection = targetHue / 60.0F;
-	const float second = chroma * (1.0F - std::abs(std::fmod(hueSection, 2.0F) - 1.0F));
-	const float match = value - chroma;
-	float outRed = 0;
-	float outGreen = 0;
-	float outBlue = 0;
-	if (hueSection < 1.0F) {
-		outRed = chroma;
-		outGreen = second;
-	} else if (hueSection < 2.0F) {
-		outRed = second;
-		outGreen = chroma;
-	} else if (hueSection < 3.0F) {
-		outGreen = chroma;
-		outBlue = second;
-	} else if (hueSection < 4.0F) {
-		outGreen = second;
-		outBlue = chroma;
-	} else if (hueSection < 5.0F) {
-		outRed = second;
-		outBlue = chroma;
-	} else {
-		outRed = chroma;
-		outBlue = second;
+	SDL_Color color { source[0], source[1], source[2], 255 };
+	if (gold) {
+		const float red = static_cast<float>(source[0]) / 255.0F;
+		const float green = static_cast<float>(source[1]) / 255.0F;
+		const float blue = static_cast<float>(source[2]) / 255.0F;
+		const float maxChannel = std::max({ red, green, blue });
+		const float minChannel = std::min({ red, green, blue });
+		const float value = maxChannel;
+		const float saturation = maxChannel == 0 ? 0.0F : std::max(0.72F, (maxChannel - minChannel) / maxChannel);
+		// Hue 46 degrees: gold.
+		const float chroma = value * saturation;
+		const float section = 46.0F / 60.0F;
+		const float second = chroma * (1.0F - std::abs(section - 1.0F));
+		const float match = value - chroma;
+		color.r = static_cast<uint8_t>(std::clamp(static_cast<int>((chroma + match) * 255.0F), 0, 255));
+		color.g = static_cast<uint8_t>(std::clamp(static_cast<int>((second + match) * 255.0F), 0, 255));
+		color.b = static_cast<uint8_t>(std::clamp(static_cast<int>(match * 255.0F), 0, 255));
 	}
-	const SDL_Color color {
-		static_cast<uint8_t>(std::clamp(static_cast<int>((outRed + match) * 255.0F), 0, 255)),
-		static_cast<uint8_t>(std::clamp(static_cast<int>((outGreen + match) * 255.0F), 0, 255)),
-		static_cast<uint8_t>(std::clamp(static_cast<int>((outBlue + match) * 255.0F), 0, 255)),
-		255
-	};
 	return QuantizeColor(color);
 }
 
@@ -284,10 +258,9 @@ uint8_t RecolorPixel(uint8_t index, float targetHue, float targetSaturation)
  * per gem type), so the shape of the icon is kept and its shading is re-coloured with the mod's own
  * gem colours.
  */
-void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, int colorIndex)
+void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, int gemColour)
 {
-	const float hue = colorIndex < 0 ? RuneTargetHue : GemTargetHue[colorIndex];
-	const float saturation = colorIndex < 0 ? RuneTargetSaturation : GemTargetSaturation[colorIndex];
+	const bool gold = gemColour == 1;
 
 	const auto offset = static_cast<uint32_t>(out.size());
 	out.resize(out.size() + 6);
@@ -315,7 +288,7 @@ void AppendClxFrame(std::vector<uint8_t> &out, const Dc6Frame &frame, int colorI
 					run++;
 				out.push_back(static_cast<uint8_t>(256 - run));
 				for (int i = 0; i < run; i++) {
-					out.push_back(RecolorPixel(src[i], hue, saturation));
+					out.push_back(MapIconPixel(src[i], gold));
 				}
 				src += run;
 				remaining -= run;
@@ -378,39 +351,6 @@ bool BuildSheet()
 	buffer[4 + frames.size() * 4 + 2] = static_cast<uint8_t>((endOffset >> 16) & 0xFF);
 	buffer[4 + frames.size() * 4 + 3] = static_cast<uint8_t>((endOffset >> 24) & 0xFF);
 
-	{
-		// Temporary: write the whole sheet as a PPM so the result can be inspected offline.
-		constexpr int kTile = 30;
-		constexpr int kColumns = 13;
-		constexpr int kRows = (GemCount + RuneCountArt + kColumns - 1) / kColumns;
-		std::vector<uint8_t> ppm(static_cast<size_t>(kColumns * kTile) * (kRows * kTile) * 3, 0);
-		for (size_t index = 0; index < frames.size(); index++) {
-			const Dc6Frame &frame = frames[index];
-			const int baseX = static_cast<int>(index % kColumns) * kTile;
-			const int baseY = static_cast<int>(index / kColumns) * kTile;
-			for (int y = 0; y < frame.height; y++) {
-				for (int x = 0; x < frame.width; x++) {
-					const uint8_t paletteIndex = frame.pixels[static_cast<size_t>(y) * frame.width + x];
-					if (paletteIndex == 0)
-						continue;
-					// Pixels are re-coloured below, so just dump the raw palette colour here.
-					const std::array<uint8_t, 3> &color = D2Palette()[paletteIndex];
-					const size_t target = (static_cast<size_t>(baseY + y) * (kColumns * kTile) + baseX + x) * 3;
-					ppm[target] = color[0];
-					ppm[target + 1] = color[1];
-					ppm[target + 2] = color[2];
-				}
-			}
-		}
-		const std::string target = StrCat(paths::BasePath(), "d2sheet_preview.ppm");
-		FILE *file = fopen(target.c_str(), "wb");
-		if (file != nullptr) {
-			fprintf(file, "P6\n%d %d\n255\n", kColumns * kTile, kRows * kTile);
-			fwrite(ppm.data(), 1, ppm.size(), file);
-			fclose(file);
-			LogInfo(StrCat("ed-3e: wrote ", target));
-		}
-	}
 	auto owned = std::make_unique<uint8_t[]>(buffer.size());
 	std::memcpy(owned.get(), buffer.data(), buffer.size());
 	Sheet.emplace(std::move(owned));

@@ -16,7 +16,7 @@ namespace devilution {
  *
  * Never ship a build with this enabled.
  */
-#define ED3E_TEST_BUILD 0
+#define ED3E_TEST_BUILD 1
 
 constexpr bool Ed3eTestBuild = ED3E_TEST_BUILD != 0;
 
