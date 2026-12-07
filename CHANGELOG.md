@@ -5,21 +5,20 @@
 
 ## v1.0
 
-### 2026-12-07（D2 宝石/符文美术：检测已接入，图标格式待解）
+### 2026-12-07（D2 宝石/符文美术：完成）
 
-- 用户把 `d2data.mpq` + `d2exp.mpq` 放进游戏目录，要求"两个都在就用 D2 的宝石/符文模型，否则用我们的"
-- **已实现并验证**：
-  - `Source/ed3e/d2_art.hpp/.cpp`：启动后检测两个 MPQ（BasePath/PrefPath/ConfigPath），都用 `MpqArchive` 独立打开
-  - 引擎的 mpqfs **能解 D2 的 PKWARE 压缩**（实测 `data\global\excel\gems.txt` 解出正确的表头
-    `name transform code nummods ...`，4239 字节）
-  - 已确认美术文件清单：宝石 `data\global\items\invgs<颜色><品质>.dc6`（颜色 r/g/b/v/w/y，品质 a~e 五档，全部存在）；
-    骷髅单独：`invskc / invskf / invskl / invsku / invskz`；符文 `data\global\items\invr<名字>.dc6`（`invrEl`…`invrZod`）
-  - 调色板 `data\global\palette\units\pal.dat` 已定位
-  - `GetInvItemSprite()` 已接入覆盖逻辑，自带 CLX 编码器与 D1 调色板最近色量化
-- **卡住的地方**：D2 1.14 的物品图标 DC6 头部不符合经典 DC6 布局（`06 00 00 00 01 00 00 00 00 00 00 00 ee ee ee ee …`，
-  帧头/偏移表和怪物 DC6 不同），目前解不出帧 → **自动回退用我们自己的图**（已验证不崩、进游戏正常、自检 0 失败）
-- 日志会打印 `ed-3e: Diablo II item art found …`，转换未完成时打印 `item icons found but not convertible yet, using the mod's artwork`
-- 下一步：拿到 D2 1.14 物品图标的准确格式（或参考 D2 工具的读取实现）再补 DC6 解析；其余管线（读取、调色板、CLX、覆盖）都已就绪
+- 玩家同时放了 `d2data.mpq` + `d2exp.mpq` 时，宝石和符文改用 D2 的图标；缺一个或都没放就用我们自己的图（两边都实跑验证过）
+- `Source/ed3e/d2_art.hpp/.cpp`：
+  - 三个搜索路径里找 `d2data.mpq` / `d2exp.mpq`，用 `MpqArchive` 独立打开（不注册进 `MpqArchives`）；引擎的 mpqfs 能解 D2 的 PKWARE 压缩
+  - 图标：`data\global\items\invgs<颜色><品质>.dc6`（颜色 r 红 / y 黄 / v 紫 / w 钻，品质 a~e 五档）；
+    骷髅 `invskc / invskf / invskl / invsku / invskz`；符文 `data\global\items\invr<名字>.dc6`（前 12 个：`invrEl`…`invrSol`）
+  - **本 mod 只有红/黄/紫/钻/骷髅五色，没有蓝宝石和绿宝石，所以只取 r/y/v/w + 骷髅**
+  - 解码：D2 物品图标是 DC6 的紧凑变体——60 字节头（版本、标志、偏移 24 的宽、偏移 36 的高、文件大小、RLE 大小），
+    之后按行 RLE：`0x80` 结束一行、高位为 1 是透明段（`control & 0x7F`）、否则是 `control` 个像素索引；行可以提前结束（余下透明）
+  - 调色板：`data\global\palette\units\pal.dat` → 最近色量化到 D1 `logical_palette`（索引 0 保持透明）→ 现场编码成 CLX
+  - `GetInvItemSprite()` 命中宝石/符文 cursor 时优先返回 D2 帧（入参是 `_iCurs + CURSOR_FIRSTITEM`，比较时要加这个偏移）
+- 自检 21：`Diablo II gem/rune art sprites (37, d2data.mpq + d2exp.mpq in use)`，缺包时 `(0, using the mod's own artwork)`
+- 已实跑：两包齐全 → 37 帧、自检 0 失败；只留一个包 → 0 帧、退回我们的图、自检 0 失败
 
 ### 2026-12-07（不再探测 hfbard.mpq / hfbarb.mpq）
 
