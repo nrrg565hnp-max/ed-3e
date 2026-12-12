@@ -120,6 +120,12 @@ void Ed3eCowLevelLoaded()
 	CowSpawned = false;
 	// The town portal used to get here is spent now: the town side loses its door.
 	DeactivatePortal(*MyPlayer);
+	// The level is daylight (see InitGlobals): mark every tile as lit so the whole herd is
+	// visible from the start instead of appearing as the hero walks around.
+	for (int x = 0; x < MAXDUNX; x++) {
+		for (int y = 0; y < MAXDUNY; y++)
+			dFlags[x][y] |= DungeonFlag::Lit;
+	}
 	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
 }
 
