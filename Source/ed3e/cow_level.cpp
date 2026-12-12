@@ -121,11 +121,11 @@ void Ed3eCowExitTick()
 	const int distance = std::max(deltaX, deltaY);
 	// Only arm once the hero is well clear of the portal, otherwise standing on the landing tile
 	// would send them straight back to town.
-	if (distance > 2) {
+	if (distance > 1) {
 		CowExitArmed = true;
 		return;
 	}
-	if (distance > 1 || !CowExitArmed)
+	if (distance != 0 || !CowExitArmed)
 		return;
 	LogInfo("ed-3e: leaving the cow level");
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
@@ -190,6 +190,8 @@ Point CowReturnPosition;
 bool CowReturnPending;
 /** @brief Set once the player stepped off the portal, so walking back on enters it. */
 bool CowPortalArmed;
+/** @brief True once the town portal missile has been placed for this town visit. */
+bool CowPortalMissileSpawned;
 
 } // namespace
 
@@ -197,6 +199,7 @@ void Ed3eOpenCowPortal()
 {
 	CowPortalPosition = MyPlayer->position.tile;
 	CowPortalArmed = false;
+	CowPortalMissileSpawned = true;
 	AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
 	LogInfo("ed-3e: cow portal opened at {}, {}", CowPortalPosition.x, CowPortalPosition.y);
 }
@@ -225,13 +228,20 @@ void Ed3eCowPortalTick()
 		return;
 	if (leveltype != DTYPE_TOWN)
 		return;
+	if (!CowPortalMissileSpawned) {
+		// The missile list is cleared with the level, so the town portal is placed again after
+		// coming back from the cow level.
+		AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+		CowPortalMissileSpawned = true;
+	}
 	if (MyPlayer->position.tile != CowPortalPosition) {
 		CowPortalArmed = true;
 		return;
 	}
 	if (!CowPortalArmed)
 		return;
-	Ed3eCowPortalOpened = false;
+	// The portal stays open: it is placed again on the next town visit, so the way back to the
+	// cow level does not have to be opened a second time.
 	Ed3eEnterCowLevel();
 }
 
@@ -242,6 +252,7 @@ void Ed3eEnterCowLevel()
 	// Remember where the hero leaves town so the way back does not dump them on the drunkard.
 	CowReturnPosition = MyPlayer->position.tile;
 	CowReturnPending = true;
+	CowPortalMissileSpawned = false;
 	setlvltype = DTYPE_TOWN;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	LogInfo("ed-3e: entering the cow level");
