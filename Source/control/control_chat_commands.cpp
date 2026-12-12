@@ -215,11 +215,7 @@ std::string TextCmdLevelSeed(const std::string_view /*parameter*/)
 std::string TextCmdCow(const std::string_view /*parameter*/)
 {
 	std::string ret;
-	// ed-3e: test helper - lets the test build jump into the cow level without the cow clicking.
-	if (!Ed3eTestBuild) {
-		StrAppend(ret, _("This command is only available in the test build."));
-		return ret;
-	}
+	// ed-3e: debug helper - jump into the cow level without the cow clicking.
 	if (setlevel) {
 		StrAppend(ret, _("You are already on a special level."));
 		return ret;

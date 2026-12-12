@@ -5,7 +5,9 @@
  */
 #include "pfile.h"
 #include "ed3e/progress.hpp"
+#include "ed3e/titles.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -824,7 +826,9 @@ bool pfile_ui_set_hero_infos(bool (*uiAddHeroInfo)(_uiheroinfo *))
 		std::optional<SaveReader> archive = OpenSaveArchive(i);
 		if (archive) {
 			PlayerPack pkplr;
-			if (ReadHero(*archive, &pkplr)) {
+			if (!ReadHero(*archive, &pkplr)) {
+				LogError("ed-3e: hero list skipped save {} (multiplayer {})", i, gbIsMultiplayer);
+			} else {
 				_uiheroinfo uihero;
 				uihero.saveNumber = i;
 				CopyUtf8(hero_names[i], std::string_view(pkplr.pName, PlayerNameLength), sizeof(hero_names[i]));
@@ -840,7 +844,15 @@ bool pfile_ui_set_hero_infos(bool (*uiAddHeroInfo)(_uiheroinfo *))
 				CalcPlrInv(player, false);
 
 				Game2UiPlayer(player, &uihero, hasSaveGame);
-				uihero.titleRank = hasSaveGame ? Ed3eReadHeroTitleRank(static_cast<int>(i)) : 0;
+				// The stored rank is a session value that older saves do not carry; derive it from
+				// the hero itself so the list always shows the title the hero earned.
+				const uint8_t derivedRank = static_cast<uint8_t>(Ed3eTitleRankFromProgress(
+				    player.pDiabloKillLevel, player.pHardcore != 0));
+				const uint8_t storedRank = hasSaveGame ? Ed3eReadHeroTitleRank(static_cast<int>(i)) : 0;
+				uihero.titleRank = std::max(derivedRank, storedRank);
+				LogInfo("ed-3e: hero list {} '{}' kill level {} hardcore {} rank {} (stored {})",
+				    i, std::string_view(pkplr.pName, strnlen(pkplr.pName, PlayerNameLength)),
+				    player.pDiabloKillLevel, player.pHardcore != 0, uihero.titleRank, storedRank);
 				uiAddHeroInfo(&uihero);
 			}
 		}
