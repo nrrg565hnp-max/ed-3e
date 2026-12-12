@@ -29,6 +29,9 @@ void Ed3eResetCowPortal();
 /** @brief Talking to Cain opens the portal once Diablo is dead in this difficulty. */
 void Ed3eCowCainTalked(Player &player);
 
+/** @brief Adds the "open the cow level portal" entry to Cain's dialog once it is available. */
+void Ed3eRegisterCowLevelDialogOption();
+
 /** @brief Fills the current level with cows (called while the cow level is created). */
 void Ed3eSpawnCows();
 

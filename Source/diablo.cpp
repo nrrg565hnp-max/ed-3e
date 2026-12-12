@@ -1489,13 +1489,6 @@ std::expected<void, std::string> LoadLvlGFX()
 
 	switch (leveltype) {
 	case DTYPE_TOWN: {
-		if (setlevel && setlvlnum == SL_COW) {
-			// ed-3e: the cow level uses its own tileset built from Diablo II floor art.
-			ASSIGN_OR_RETURN(pDungeonCels, LoadFileInMemWithStatus("nlevels\\cwdata\\cw.cel"));
-			ASSIGN_OR_RETURN(pMegaTiles, LoadFileInMemWithStatus<MegaTile>("nlevels\\cwdata\\cw.til"));
-			ASSIGN_OR_RETURN(pSpecialCels, LoadCelWithStatus("levels\\towndata\\towns", SpecialCelWidth));
-			return {};
-		}
 		auto cel = LoadFileInMemWithStatus("nlevels\\towndata\\town.cel");
 		if (!cel.has_value()) {
 			ASSIGN_OR_RETURN(pDungeonCels, LoadFileInMemWithStatus("levels\\towndata\\town.cel"));

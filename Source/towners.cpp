@@ -500,8 +500,6 @@ void TalkToStoryteller(Player &player, Towner & /*storyteller*/)
 	}
 
 	TownerTalk(TEXT_STORY1);
-	// ed-3e: once Diablo has fallen in this difficulty Cain can point the way to the cow level.
-	Ed3eCowCainTalked(player);
 	StartStore(TalkID::Storyteller);
 }
 
@@ -777,6 +775,7 @@ Towner *GetTowner(_talker_id type)
 
 void InitTowners()
 {
+	Ed3eRegisterCowLevelDialogOption();
 	assert(!CowSprites);
 
 	// Load towner data from TSV files

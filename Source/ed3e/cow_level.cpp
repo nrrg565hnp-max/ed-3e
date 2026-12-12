@@ -16,6 +16,7 @@
 #include "missiles.h"
 #include "monster.h"
 #include "player.h"
+#include "stores.h"
 #include "tables/monstdat.h"
 #include "utils/log.hpp"
 
@@ -45,11 +46,31 @@ void Ed3eCowCainTalked(Player &player)
 	if (!Ed3eCowPortalPending())
 		return;
 	Ed3eCowPortalOpened = true;
+	LogInfo("ed3e: CainTalked (self check {})", CowSelfCheckRunning);
 	if (CowSelfCheckRunning)
 		return;
 	player.SaySpecific(HeroSpeech::YepThatsACowAlright);
 	LogInfo("ed3e: Cain opens the cow portal");
 	Ed3eOpenCowPortal();
+}
+
+void Ed3eRegisterCowLevelDialogOption()
+{
+	static bool registered = false;
+	if (registered)
+		return;
+	registered = true;
+	RegisterTownerDialogOption(
+	    "cain",
+	    []() -> std::string {
+		    if (!Ed3eCowPortalPending())
+			    return {};
+		    return "请他打开通往奶牛关的传送门";
+	    },
+	    []() {
+		    if (MyPlayer != nullptr)
+			    Ed3eCowCainTalked(*MyPlayer);
+	    });
 }
 
 namespace {
@@ -228,6 +249,7 @@ bool Ed3eCowSelfCheck()
 
 	Ed3eResetCowPortal();
 	CowSelfCheckRunning = false;
+	LogInfo("ed3e: cow self-check finished");
 	Ed3eProgress[0].completed = previousCompleted;
 	Ed3eActiveDifficulty = previousDifficulty;
 	return ok;
