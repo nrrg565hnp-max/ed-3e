@@ -8,6 +8,7 @@
 #include "lighting.h"
 #include "missiles.h"
 #include "multi.h"
+#include "levels/gendung.h"
 #include "player.h"
 #include "tables/misdat.h"
 
@@ -155,8 +156,12 @@ void GetPortalLevel()
 	}
 
 	if (portalindex == MyPlayerId) {
-		NetSendCmd(true, CMD_DEACTIVATEPORTAL);
-		DeactivatePortal(*MyPlayer);
+		// ed-3e: a town portal cast on the cow level stays open, so the town side keeps its door
+		// and the player can step back into the cow level.
+		if (!(Portals[portalindex].setlvl && Portals[portalindex].level == SL_COW)) {
+			NetSendCmd(true, CMD_DEACTIVATEPORTAL);
+			DeactivatePortal(*MyPlayer);
+		}
 	}
 }
 

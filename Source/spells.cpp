@@ -103,10 +103,6 @@ bool TargetsMonster(SpellID id)
 
 Fixed26_6 GetManaAmount(const Player &player, SpellID sn)
 {
-	// ed-3e: spells are free on the cow level so the bonus area can be played freely.
-	if (Ed3eInCowLevel())
-		return Fixed26_6::fromInt(0);
-
 	int ma; // whole mana amount
 
 	// mana adjust
