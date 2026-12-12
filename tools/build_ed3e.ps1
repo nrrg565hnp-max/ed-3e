@@ -1,4 +1,4 @@
-# Builds both ed-3e binaries and deploys them to the game folder.
+﻿# Builds both ed-3e binaries and deploys them to the game folder.
 #
 # The two builds differ only by the ED3E_TEST_BUILD macro. It is easy to deploy a release binary
 # under the test name (or the other way round), so this script verifies the binaries afterwards:
