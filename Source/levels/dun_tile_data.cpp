@@ -175,7 +175,9 @@ void SetDungeonMicros(std::unique_ptr<std::byte[]> &dungeonCels, uint_fast8_t &m
 	microTileLen = 10;
 	size_t blocks = 10;
 
-	if (leveltype == DTYPE_TOWN) {
+	// ed-3e: the cow level is a dungeon level that uses the town tileset, so it needs the town
+	// block count (16) or the level piece data is parsed with the wrong stride.
+	if (leveltype == DTYPE_TOWN || (setlevel && setlvlnum == SL_COW)) {
 		microTileLen = 16;
 		blocks = 16;
 	} else if (leveltype == DTYPE_HELL) {
