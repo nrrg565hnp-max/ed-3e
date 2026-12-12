@@ -44,6 +44,12 @@ void Ed3eSpawnCows();
 /** @brief Warps the player into the secret cow level. */
 void Ed3eEnterCowLevel();
 
+/** @brief Opens the town portal to the cow level (called once the moo counter is full). */
+void Ed3eOpenCowPortal();
+
+/** @brief Per frame check: walking onto the open portal enters the cow level. */
+void Ed3eCowPortalTick();
+
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
 

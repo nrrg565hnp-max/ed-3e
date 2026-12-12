@@ -5,6 +5,8 @@
  */
 #include "quests.h"
 
+#include "ed3e/cow_level.hpp"
+
 #include <cstdint>
 
 #include "control/control.hpp"
@@ -186,6 +188,7 @@ void CheckQuests()
 			StartPWaterPurify();
 		}
 	} else if (MyPlayer->_pmode == PM_STAND) {
+		Ed3eCowPortalTick();
 		for (auto &currentQuest : Quests) {
 			if (currlevel == currentQuest._qlevel
 			    && currentQuest._qslvl != 0

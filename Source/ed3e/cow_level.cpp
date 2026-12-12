@@ -13,6 +13,7 @@
 #include "levels/gendung.h"
 #include "monster.h"
 #include "player.h"
+#include "missiles.h"
 #include "tables/monstdat.h"
 #include "utils/log.hpp"
 
@@ -47,7 +48,7 @@ bool Ed3eCowMooed(Player &player)
 	// The hero line is the signal that the portal is there.
 	player.SaySpecific(HeroSpeech::YepThatsACowAlright);
 	LogInfo("ed3e: the cow portal opens ({} moos)", Ed3eCowPortalClicksNeeded);
-	Ed3eEnterCowLevel();
+	Ed3eOpenCowPortal();
 	return true;
 }
 
@@ -97,6 +98,39 @@ void Ed3eSpawnCows()
 			spawned++;
 	}
 	LogInfo("ed-3e: cow level spawned {} cows", spawned);
+}
+
+namespace {
+
+/** @brief Town tile the portal is opened on. */
+Point CowPortalPosition;
+/** @brief Set once the player stepped off the portal, so walking back on enters it. */
+bool CowPortalArmed;
+
+} // namespace
+
+void Ed3eOpenCowPortal()
+{
+	CowPortalPosition = MyPlayer->position.tile;
+	CowPortalArmed = false;
+	AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+	LogInfo("ed-3e: cow portal opened at {}, {}", CowPortalPosition.x, CowPortalPosition.y);
+}
+
+void Ed3eCowPortalTick()
+{
+	if (!Ed3eCowPortalOpened || setlevel)
+		return;
+	if (leveltype != DTYPE_TOWN)
+		return;
+	if (MyPlayer->position.tile != CowPortalPosition) {
+		CowPortalArmed = true;
+		return;
+	}
+	if (!CowPortalArmed)
+		return;
+	Ed3eCowPortalOpened = false;
+	Ed3eEnterCowLevel();
 }
 
 void Ed3eEnterCowLevel()
