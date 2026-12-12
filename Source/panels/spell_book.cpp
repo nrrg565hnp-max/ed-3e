@@ -1,5 +1,4 @@
 #include "panels/spell_book.hpp"
-#include "ed3e/cow_level.hpp"
 
 #include <cstdint>
 #include <expected>
@@ -92,7 +91,7 @@ SpellType GetSBookTrans(SpellID ii, bool townok)
 			st = SpellType::Invalid;
 		}
 	}
-	if (townok && leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && st != SpellType::Invalid && !GetSpellData(ii).isAllowedInTown()) {
+	if (townok && leveltype == DTYPE_TOWN && st != SpellType::Invalid && !GetSpellData(ii).isAllowedInTown()) {
 		st = SpellType::Invalid;
 	}
 

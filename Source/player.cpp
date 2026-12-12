@@ -18,7 +18,6 @@
 #endif
 
 #include "control/control.hpp"
-#include "ed3e/cow_level.hpp"
 #include "controls/control_mode.hpp"
 #include "controls/plrctrls.h"
 #include "cursor.h"
@@ -3260,7 +3259,7 @@ void CheckPlrSpell(bool isShiftHeld, SpellID spellID, SpellType spellType)
 		}
 	}
 
-	if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && !GetSpellData(spellID).isAllowedInTown()) {
+	if (leveltype == DTYPE_TOWN && !GetSpellData(spellID).isAllowedInTown()) {
 		myPlayer.Say(HeroSpeech::ICantCastThatHere);
 		return;
 	}

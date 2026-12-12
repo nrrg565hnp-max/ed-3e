@@ -37,7 +37,7 @@ const char *const QuestLevelNames[] = {
 	N_("Church Arena"),
 	N_("Hell Arena"),
 	N_("Circle of Life Arena"),
-	"奶牛关",
+	N_("Cow Level"),
 };
 
 namespace {

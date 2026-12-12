@@ -1,5 +1,4 @@
 #include "panels/spell_list.hpp"
-#include "ed3e/cow_level.hpp"
 
 #include <cstdint>
 
@@ -101,7 +100,7 @@ void DrawSpell(const Surface &out)
 			st = SpellType::Invalid;
 	}
 
-	if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && st != SpellType::Invalid && !GetSpellData(spl).isAllowedInTown())
+	if (leveltype == DTYPE_TOWN && st != SpellType::Invalid && !GetSpellData(spl).isAllowedInTown())
 		st = SpellType::Invalid;
 
 	SetSpellTrans(st);
@@ -124,7 +123,7 @@ void DrawSpellList(const Surface &out)
 		SpellType transType = spellListItem.type;
 		int spellLevel = 0;
 		const SpellData &spellDataItem = GetSpellData(spellListItem.id);
-		if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && !spellDataItem.isAllowedInTown()) {
+		if (leveltype == DTYPE_TOWN && !spellDataItem.isAllowedInTown()) {
 			transType = SpellType::Invalid;
 		}
 		if (spellListItem.type == SpellType::Spell) {

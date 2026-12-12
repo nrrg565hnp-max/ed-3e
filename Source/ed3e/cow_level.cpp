@@ -29,11 +29,6 @@ namespace {
 bool CowSelfCheckRunning = false;
 } // namespace
 
-bool Ed3eInCowLevel()
-{
-	return setlevel && setlvlnum == SL_COW;
-}
-
 bool Ed3eCowPortalPending()
 {
 	if (Ed3eCowPortalOpened)
@@ -121,11 +116,11 @@ void Ed3eCowExitTick()
 	const int distance = std::max(deltaX, deltaY);
 	// Only arm once the hero is well clear of the portal, otherwise standing on the landing tile
 	// would send them straight back to town.
-	if (distance > 2) {
+	if (distance > 1) {
 		CowExitArmed = true;
 		return;
 	}
-	if (distance > 1 || !CowExitArmed)
+	if (distance != 0 || !CowExitArmed)
 		return;
 	LogInfo("ed-3e: leaving the cow level");
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
@@ -216,6 +211,7 @@ bool Ed3eCowReturnPosition(Point &position)
 	if (!CowReturnPending)
 		return false;
 	position = CowReturnPosition;
+	CowReturnPending = false;
 	return true;
 }
 

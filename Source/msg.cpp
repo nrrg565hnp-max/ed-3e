@@ -4,7 +4,6 @@
  * Implementation of function for sending and receiving network messages.
  */
 #include "utils/log.hpp"
-#include "ed3e/cow_level.hpp"
 #include "ed3e/sockets.hpp"
 #include "ed3e/build_flags.hpp"
 #include "msg.h"
@@ -1743,7 +1742,7 @@ bool InitNewSpell(Player &player, uint16_t wParamSpellID, uint16_t wParamSpellTy
 		LogError(_("{:s} has cast an invalid spell."), player._pName);
 		return false;
 	}
-	if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && !GetSpellData(spellID).isAllowedInTown()) {
+	if (leveltype == DTYPE_TOWN && !GetSpellData(spellID).isAllowedInTown()) {
 		LogError(_("{:s} has cast an illegal spell."), player._pName);
 		return false;
 	}
