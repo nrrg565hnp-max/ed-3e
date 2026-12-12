@@ -917,8 +917,10 @@ void pfile_read_player_from_save(uint32_t saveNum, Player &player)
 		std::optional<SaveReader> archive = OpenSaveArchive(saveNum);
 		if (!archive)
 			app_fatal(_("Unable to open archive"));
-		if (!ReadHero(*archive, &pkplr))
+		if (!ReadHero(*archive, &pkplr)) {
+			LogError("ed-3e: cannot read the hero record of save {} (multiplayer {})", saveNum, gbIsMultiplayer);
 			app_fatal(_("Unable to load character"));
+		}
 
 		gbValidSaveFile = ArchiveContainsGame(*archive);
 		if (gbValidSaveFile)

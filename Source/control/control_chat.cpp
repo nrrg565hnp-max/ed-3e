@@ -45,7 +45,8 @@ void ResetChatMessage()
 			pmask |= 1 << i;
 	}
 
-	NetSendCmdString(pmask, TalkMessage);
+	if (gbIsMultiplayer)
+		NetSendCmdString(pmask, TalkMessage);
 }
 
 void ControlPressEnter()
@@ -308,7 +309,9 @@ void DiabloHotkeyMsg(uint32_t dwMsg)
 
 bool IsChatAvailable()
 {
-	return gbIsMultiplayer;
+	// ed-3e: the chat box is also the command line in single player (/help, /cow, ...), so it
+	// must be reachable there too.
+	return true;
 }
 
 bool HandleTalkTextInputEvent(const SDL_Event &event)
