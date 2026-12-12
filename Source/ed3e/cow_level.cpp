@@ -241,7 +241,7 @@ void Ed3eSpawnCows()
 		const MonsterData &data = MonstersData[i];
 		const char *path = data.spritePath();
 		const bool isCowPath = path != nullptr && path[0] == 'c' && path[1] == 'o' && path[2] == 'w';
-		if (data.name == "Hell Bovine" || isCowPath) {
+		if (isCowPath || data.name == "地狱奶牛" || data.name == "Hell Bovine") {
 			cowType = static_cast<_monster_id>(i);
 			found = true;
 			break;
@@ -389,7 +389,7 @@ void Ed3eDebugCowMonster(const Monster &monster)
 	if (!resolved) {
 		resolved = true;
 		for (size_t i = 0; i < MonstersData.size(); i++) {
-			if (MonstersData[i].name == "Hell Bovine") {
+			if (MonstersData[i].spritePath() != nullptr && MonstersData[i].spritePath()[0] == 'c' && MonstersData[i].spritePath()[1] == 'o' && MonstersData[i].spritePath()[2] == 'w') {
 				cowType = static_cast<int>(i);
 				break;
 			}
@@ -424,7 +424,7 @@ std::string Ed3eCowSpriteReport()
 		return "skipped (no Diablo II archives)";
 	for (size_t i = 0; i < MonstersData.size(); i++) {
 		const MonsterData &row = MonstersData[i];
-		if (row.name != "Hell Bovine")
+		if (row.name != "地狱奶牛" && row.name != "Hell Bovine")
 			continue;
 		return StrCat("row ok sprite=", row.spritePath(), " width=", row.width,
 		    " frames=", static_cast<int>(row.frames[0]), ",",

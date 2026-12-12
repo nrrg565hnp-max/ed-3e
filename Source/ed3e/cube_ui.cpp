@@ -384,6 +384,9 @@ void CloseCubePanel()
 		}
 	}
 	IsCubeOpen = false;
+	// The backpack is opened together with the combine panel, so leaving the smith closes both.
+	// Callers that close the backpack themselves simply set it to false a second time.
+	invflag = false;
 }
 
 void DrawCubePanel(const Surface &out)

@@ -1002,6 +1002,12 @@ void SpawnLoot(Monster &monster, bool sendmsg)
 		CreateSpellBook(monster.position.tile, SpellID::Apocalypse, sendmsg, false);
 	} else if (!monster.isPlayerMinion()) {
 		SpawnItem(monster, monster.position.tile, sendmsg);
+		// ed-3e: the Hell Bovines always leave something behind, the way the Diablo II ones do.
+		// The normal roll above only drops something about four times in ten.
+		const char *spritePath = monster.data().spritePath();
+		const bool isCow = spritePath != nullptr && spritePath[0] == 'c' && spritePath[1] == 'o' && spritePath[2] == 'w';
+		if (isCow)
+			CreateRndUseful(monster.position.tile, sendmsg);
 	}
 }
 
