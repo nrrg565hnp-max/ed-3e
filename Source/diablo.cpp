@@ -3619,6 +3619,9 @@ std::expected<void, std::string> LoadGameLevelStandardLevel(bool firstflag, lvl_
 		ResyncMPQuests();
 	else
 		ResyncQuests();
+
+	// ed-3e test build: write the level to mapdump.bin so it can be rendered offline.
+	Ed3eTestBuildAfterLevelLoad();
 	return {};
 }
 

@@ -40,6 +40,7 @@ ed3e/hf_icons.cpp
   ed3e/sockets.cpp
   ed3e/titles.cpp
   ed3e/test_build.cpp
+  ed3e/map_dump.cpp
   ed3e/weapon_swap.cpp
   gamemenu.cpp
   gmenu.cpp

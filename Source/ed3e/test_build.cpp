@@ -8,6 +8,7 @@
  * Everything here is inactive unless `Ed3eTestBuild` is true (see ed3e/build_flags.hpp).
  */
 #include "ed3e/test_build.hpp"
+#include "ed3e/map_dump.hpp"
 #include "missiles.h"
 
 #include <algorithm>
@@ -149,8 +150,9 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		}
 		return true;
 	case SDLK_F2:
-		// ed-3e test: drop a town portal at the hero, like the spell does.
-		AddMissile(MyPlayer->position.tile, MyPlayer->position.tile, Direction::South, MissileID::TownPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+		// ed-3e test: dump the current level for offline rendering.
+		Ed3eDumpMap("manual");
+		InitDiabloMsg(_("Test: map exported"));
 		return true;
 	case SDLK_F9:
 		// ed-3e test: jump to Diablo's level instead of walking through the whole dungeon.
@@ -691,8 +693,23 @@ void RunSelfCheck()
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }
 
+/** @brief Set when a level has loaded and its map still has to be dumped. */
+bool MapDumpPending = false;
+
+void Ed3eTestBuildAfterLevelLoad()
+{
+	// The level is not fully populated when loading finishes (objects are created afterwards), so
+	// the dump is taken from the first game tick instead.
+	MapDumpPending = true;
+}
+
 void Ed3eTestBuildTick()
 {
+	if (MapDumpPending) {
+		MapDumpPending = false;
+		Ed3eDumpMap("level");
+	}
+
 	if (!Ed3eTestBuild)
 		return;
 	if (MyPlayer == nullptr)
@@ -743,6 +760,8 @@ bool Ed3eTestBuildHandleKey(uint32_t /*vkey*/)
 }
 
 void Ed3eTestBuildTick() { }
+
+void Ed3eTestBuildAfterLevelLoad() { }
 #endif // ED3E_TEST_BUILD
 
 } // namespace devilution
