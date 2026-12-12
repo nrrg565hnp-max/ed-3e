@@ -27,7 +27,7 @@ namespace devilution {
 namespace {
 
 /** Monster type (plus one) of the corpse on a tile, 0 when the tile has no known corpse. */
-int8_t CorpseMonsterType[MAXDUNX][MAXDUNY];
+int16_t CorpseMonsterType[MAXDUNX][MAXDUNY];
 
 /** Index of the currently revived monster in the Monsters array, -1 when there is none. */
 int RevivedMonsterIndex = -1;
@@ -72,7 +72,7 @@ void Ed3eNoteMonsterCorpse(const Monster &monster)
 	if (monster.isUnique())
 		return;
 	const Point tile = monster.position.tile;
-	CorpseMonsterType[tile.x][tile.y] = static_cast<int8_t>(monster.type().type + 1);
+	CorpseMonsterType[tile.x][tile.y] = static_cast<int16_t>(monster.type().type + 1);
 }
 
 void Ed3eClearReviveState()
@@ -195,10 +195,18 @@ bool Ed3eReviveCorpseAt(Point tile)
 		return false;
 	if (!FindRevivableCorpse(tile))
 		return false;
-	const int8_t storedType = CorpseMonsterType[tile.x][tile.y];
+	const int16_t storedType = CorpseMonsterType[tile.x][tile.y];
 	if (storedType == 0)
 		return false;
 	const auto monsterType = static_cast<_monster_id>(storedType - 1);
+	// A runtime added monster id can exceed what the table knows about (an old corpse array
+	// stored only 8 bits), and an id outside the table would hand a garbage path to the sound
+	// loader.
+	if (monsterType < 0 || static_cast<size_t>(monsterType) >= MonstersData.size()) {
+		LogError(StrCat("ed3e: refusing to revive unknown monster type ", static_cast<int>(monsterType)));
+		CorpseMonsterType[tile.x][tile.y] = 0;
+		return false;
+	}
 
 	// Only one companion at a time: the elemental and the golem are removed as well.
 	Ed3eClearOtherMinions();

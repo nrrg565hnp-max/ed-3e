@@ -3467,6 +3467,8 @@ bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam)
 
 std::expected<size_t, std::string> AddMonsterType(_monster_id type, placeflag placeflag)
 {
+	if (type < 0 || static_cast<size_t>(type) >= MonstersData.size())
+		return std::unexpected(StrCat("unknown monster type ", static_cast<int>(type)));
 	const size_t typeIndex = GetMonsterTypeIndex(type);
 	CMonster &monsterType = LevelMonsterTypes[typeIndex];
 
