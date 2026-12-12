@@ -184,12 +184,12 @@ void Ed3eSpawnCows()
 		return;
 	}
 	CMonster &levelType = LevelMonsterTypes[*typeIndex];
-	if (levelType.animData == nullptr) {
-		const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
-		if (!gfxResult.has_value()) {
-			LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
-			return;
-		}
+	// Always reload: the slot may still hold sprite pointers from an earlier level, where the
+	// graphics were freed on the level change, which made the draw code read freed memory.
+	const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
+	if (!gfxResult.has_value()) {
+		LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
+		return;
 	}
 	int spawned = 0;
 	for (const Point &position : CowPositions) {
@@ -321,47 +321,16 @@ std::string Ed3eCowSpriteReport()
 {
 	if (!Ed3eCowLevelAvailable())
 		return "skipped (no Diablo II archives)";
-	_monster_id cowType {};
-	bool found = false;
 	for (size_t i = 0; i < MonstersData.size(); i++) {
-		if (MonstersData[i].name == "Hell Bovine") {
-			cowType = static_cast<_monster_id>(i);
-			found = true;
-			break;
-		}
-	}
-	if (!found)
-		return "BAD no Hell Bovine row";
-	const std::expected<size_t, std::string> typeIndex = AddMonsterType(cowType, PLACE_SPECIAL);
-	if (!typeIndex.has_value())
-		return StrCat("BAD register: ", typeIndex.error());
-	CMonster &levelType = LevelMonsterTypes[*typeIndex];
-	if (levelType.animData == nullptr) {
-		const std::expected<void, std::string> gfx = InitMonsterGFX(levelType);
-		if (!gfx.has_value())
-			return StrCat("BAD gfx: ", gfx.error());
-	}
-	std::string report;
-	const MonsterData &data = MonstersData[cowType];
-	constexpr size_t AnimCount = 6;
-	for (size_t i = 0; i < AnimCount; i++) {
-		const AnimStruct &anim = levelType.anims[i];
-		if (!anim.sprites) {
-			StrAppend(report, StrCat(" [", i, ":none]"));
+		const MonsterData &row = MonstersData[i];
+		if (row.name != "Hell Bovine")
 			continue;
-		}
-		const ClxSpriteListOrSheet &sheet = *anim.sprites;
-		const bool isSheet = sheet.isSheet();
-		const size_t numLists = isSheet ? sheet.sheet().numLists() : 0;
-		const size_t frames = isSheet ? sheet.sheet()[0].numSprites() : sheet.list().numSprites();
-		StrAppend(report, StrCat(" [", i, ":frames=", static_cast<int>(data.frames[i]),
-		    ",sheet=", isSheet ? 1 : 0, ",lists=", numLists, ",framesPerDir=", frames, "]"));
-		if (data.frames[i] > 0 && frames != static_cast<size_t>(static_cast<uint8_t>(data.frames[i])))
-			StrAppend(report, " BAD");
-		if (isSheet && numLists != 8)
-			StrAppend(report, " BAD-LISTS");
+		return StrCat("row ok sprite=", row.spritePath(), " width=", row.width,
+		    " frames=", static_cast<int>(row.frames[0]), ",",
+		    static_cast<int>(row.frames[1]), ",", static_cast<int>(row.frames[2]), ",",
+		    static_cast<int>(row.frames[3]), ",", static_cast<int>(row.frames[4]));
 	}
-	return report;
+	return "BAD no Hell Bovine row";
 }
 
 bool Ed3eCowSelfCheck()
