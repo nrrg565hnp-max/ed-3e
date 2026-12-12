@@ -161,7 +161,8 @@ def main():
     print("distinct subtiles:", len(subtiles))
 
     # Build the tile variants: use a handful of grass-looking subtiles.
-    variants = subtiles[:24]
+    variants = subtiles[:16] + subtiles[-8:]
+    border_variant = len(variants) - 1
     frames = []
     diamonds = []
     for subtile in variants:
@@ -192,18 +193,20 @@ def main():
     with open(os.path.join(out_dir, "cw.til"), "wb") as handle:
         handle.write(megatiles)
 
-    # .sol: every micro tile is walkable stone/grass.
+    # .sol: the border variant is solid, everything else is walkable.
+    properties = bytearray()
+    for index in range(len(variants)):
+        properties += struct.pack("<I", 1 if index == border_variant else 0)
     with open(os.path.join(out_dir, "cw.sol"), "wb") as handle:
-        handle.write(b"\x00\x00\x00\x00" * len(variants))
+        handle.write(properties)
 
     # .dun: 40x40 mega tiles, borders are the solid tile, the rest is grass.
-    solid = len(variants) - 1 if len(variants) > 1 else 0
-    grass = 0
+    solid = border_variant if len(variants) > 1 else 0
     tiles = []
     for y in range(DMAXY):
         for x in range(DMAXX):
             border = x == 0 or y == 0 or x == DMAXX - 1 or y == DMAXY - 1
-            tiles.append(solid if border else grass)
+            tiles.append(solid if border else 0)
     dungeon = bytearray()
     dungeon += struct.pack("<HH", DMAXX, DMAXY)
     dungeon += b"".join(struct.pack("<H", t) for t in tiles)
