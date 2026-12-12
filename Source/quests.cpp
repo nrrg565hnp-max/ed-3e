@@ -189,6 +189,7 @@ void CheckQuests()
 		}
 	} else if (MyPlayer->_pmode == PM_STAND) {
 		Ed3eCowPortalTick();
+		Ed3eCowExitTick();
 		for (auto &currentQuest : Quests) {
 			if (currlevel == currentQuest._qlevel
 			    && currentQuest._qslvl != 0

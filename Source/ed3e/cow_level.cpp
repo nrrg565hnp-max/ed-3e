@@ -78,6 +78,36 @@ constexpr Point CowPositions[] = {
 
 } // namespace
 
+namespace {
+
+/** @brief Level tile the way back stands on, and whether the player stepped off it once. */
+Point CowExitPosition;
+bool CowExitArmed;
+
+} // namespace
+
+void Ed3eCowLevelLoaded()
+{
+	CowExitPosition = MyPlayer->position.tile;
+	CowExitArmed = false;
+	AddMissile(CowExitPosition, CowExitPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
+}
+
+void Ed3eCowExitTick()
+{
+	if (!setlevel || setlvlnum != SL_COW)
+		return;
+	if (MyPlayer->position.tile != CowExitPosition) {
+		CowExitArmed = true;
+		return;
+	}
+	if (!CowExitArmed)
+		return;
+	LogInfo("ed-3e: leaving the cow level");
+	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
+}
+
 void Ed3eSpawnCows()
 {
 	// The cow monster is a data-only monster (its id is not part of the compiled enum), so look it

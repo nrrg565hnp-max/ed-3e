@@ -180,6 +180,7 @@ std::expected<void, std::string> LoadSetMap()
 		// ed-3e: the Diablo II cow animations still crash the renderer, so the level starts
 		// empty until that is fixed.
 		// Ed3eSpawnCows();
+		Ed3eCowLevelLoaded();
 		break;
 	case SL_NONE:
 #ifdef _DEBUG

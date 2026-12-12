@@ -50,6 +50,12 @@ void Ed3eOpenCowPortal();
 /** @brief Per frame check: walking onto the open portal enters the cow level. */
 void Ed3eCowPortalTick();
 
+/** @brief Called once the cow level is created: opens the way back to town. */
+void Ed3eCowLevelLoaded();
+
+/** @brief Per frame check: standing on the exit tile returns to town. */
+void Ed3eCowExitTick();
+
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
 
