@@ -15,6 +15,7 @@
 #include "ed3e/progress.hpp"
 #include "interfac.h"
 #include "levels/gendung.h"
+#include "levels/tile_properties.hpp"
 #include "missiles.h"
 #include "monster.h"
 #include "player.h"
@@ -97,11 +98,23 @@ void Ed3eRegisterCowLevelDialogOption()
 
 namespace {
 
-/** @brief Fixed cow positions on the level (world tiles). */
-constexpr Point CowPositions[] = {
-	{ 30, 30 }, { 40, 30 }, { 50, 30 }, { 30, 40 }, { 50, 40 },
-	{ 30, 50 }, { 40, 50 }, { 50, 50 }, { 36, 36 }, { 44, 44 },
+/**
+ * @brief One herd per entry; every herd is ten cows placed around its centre.
+ *
+ * The centres are spread over the walkable part of the level, far enough from the entry point
+ * that the hero is never dropped into a herd. They were picked from the dumped level data, so
+ * they sit in open ground instead of inside a wall.
+ */
+constexpr Point CowHerdCentres[] = {
+	{ 71, 29 }, { 29, 32 }, { 48, 45 }, { 78, 45 }, { 55, 61 },
+	{ 25, 47 }, { 36, 61 }, { 73, 64 }, { 64, 15 },
 };
+
+/** @brief Cows per herd, the way Diablo II groups its Hell Bovines. */
+constexpr int CowsPerHerd = 10;
+
+/** @brief Herds per difficulty: normal, nightmare, hell. */
+constexpr int CowHerdsPerDifficulty[] = { 7, 8, 9 };
 
 /** @brief Level tile the way back stands on, and whether the player stepped off it once. */
 Point CowExitPosition;
@@ -174,6 +187,50 @@ void Ed3eLeaveCowLevel()
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
 }
 
+namespace {
+
+/**
+ * @brief Places up to @p count cows on free walkable tiles around @p centre.
+ *
+ * The tiles are taken nearest-first, so a herd is a tight group like the Diablo II ones instead
+ * of a line of cows.
+ *
+ * @return how many cows were actually placed.
+ */
+int PlaceCowHerd(size_t typeIndex, Point centre, int count)
+{
+	std::vector<std::pair<int, Point>> candidates;
+	constexpr int Radius = 7;
+	for (int dy = -Radius; dy <= Radius; dy++) {
+		for (int dx = -Radius; dx <= Radius; dx++) {
+			const Point position = centre + Displacement { dx, dy };
+			if (!InDungeonBounds(position))
+				continue;
+			if (dMonster[position.x][position.y] != 0 || dPlayer[position.x][position.y] != 0)
+				continue;
+			if (TileHasAny(position, TileProperties::Solid))
+				continue;
+			// Never drop a cow onto the tile the hero arrives on.
+			if (std::abs(position.x - CowExitPosition.x) + std::abs(position.y - CowExitPosition.y) < 6)
+				continue;
+			candidates.push_back({ dx * dx + dy * dy, position });
+		}
+	}
+	std::sort(candidates.begin(), candidates.end(), [](const auto &left, const auto &right) {
+		return left.first < right.first;
+	});
+	int placed = 0;
+	for (const auto &[distance, position] : candidates) {
+		if (placed >= count)
+			break;
+		if (AddMonster(position, Direction::South, typeIndex, true) != nullptr)
+			placed++;
+	}
+	return placed;
+}
+
+} // namespace
+
 void Ed3eSpawnCows()
 {
 	// The cow monster is a data-only monster (its id is not part of the compiled enum), so look it
@@ -225,12 +282,12 @@ void Ed3eSpawnCows()
 	const int8_t corpseId = RegisterMonsterCorpse(levelType);
 	LogInfo("ed-3e: cow corpse id {}", static_cast<int>(corpseId));
 
+	const int difficulty = std::clamp(static_cast<int>(Ed3eActiveDifficulty), 0, 2);
+	const int herds = std::clamp(CowHerdsPerDifficulty[difficulty], 0, static_cast<int>(std::size(CowHerdCentres)));
 	int spawned = 0;
-	for (const Point &position : CowPositions) {
-		if (AddMonster(position, Direction::South, *typeIndex, true) != nullptr)
-			spawned++;
-	}
-	LogInfo("ed-3e: cow level spawned {} cows", spawned);
+	for (int herd = 0; herd < herds; herd++)
+		spawned += PlaceCowHerd(*typeIndex, CowHerdCentres[herd], CowsPerHerd);
+	LogInfo("ed-3e: cow level spawned {} cows in {} herds (difficulty {})", spawned, herds, difficulty);
 }
 
 namespace {
