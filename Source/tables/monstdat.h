@@ -139,6 +139,10 @@ struct MonsterData {
 	uint8_t resistance = 0;
 	/** Using monster_resistance as bitflags */
 	uint8_t resistanceHell = 0;
+	/** ed-3e: damage reduction percentages, 0 keeps the flag behaviour above. */
+	uint8_t magicResistPercent = 0;
+	uint8_t fireResistPercent = 0;
+	uint8_t lightningResistPercent = 0;
 	SelectionRegion selectionRegion = SelectionRegion::None;
 	/** Using monster_treasure */
 	uint16_t treasure = 0;

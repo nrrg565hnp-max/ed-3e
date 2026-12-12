@@ -314,6 +314,26 @@ Player &MissileDamageSource(Missile &missile)
 	return *missile.sourcePlayer();
 }
 
+/**
+ * @brief ed-3e: percentage resistance of a monster for a damage type (0 = none).
+ *
+ * The vanilla table only stores "resists" (half damage) and "immune" flags, which can not express
+ * anything in between. A table may set a percentage instead, which is applied on top.
+ */
+int MonsterResistPercent(const Monster &monster, DamageType damageType)
+{
+	switch (damageType) {
+	case DamageType::Magic:
+		return monster.data().magicResistPercent;
+	case DamageType::Fire:
+		return monster.data().fireResistPercent;
+	case DamageType::Lightning:
+		return monster.data().lightningResistPercent;
+	default:
+		return 0;
+	}
+}
+
 bool MonsterMHit(Player &player, Monster &monster, int mindam, int maxdam, int dist, MissileID t, WorldTilePosition startPos, DamageType damageType, bool shift)
 {
 	if (!monster.isPossibleToHit() || monster.isImmune(t, damageType))
@@ -384,6 +404,10 @@ bool MonsterMHit(Player &player, Monster &monster, int mindam, int maxdam, int d
 		dam <<= 6;
 	if (resist)
 		dam >>= 2;
+	// ed-3e: percentage resistance from the monster table. Diablo 1 itself only knows "resists"
+	// (half damage) and "immune" (none), so a table may ask for any percentage instead.
+	if (const int resistPercent = MonsterResistPercent(monster, damageType); resistPercent > 0)
+		dam -= dam * resistPercent / 100;
 
 	// ed-3e: a mercenary missile has to apply its damage like the local player's does. The
 	// mercenary is not a player slot, so it can never be a remote player whose damage the
@@ -1155,6 +1179,8 @@ bool MonsterTrapHit(Monster &monster, int mindam, int maxdam, int dist, MissileI
 		dam <<= 6;
 	if (resist)
 		dam /= 4;
+	if (const int resistPercent = MonsterResistPercent(monster, damageType); resistPercent > 0)
+		dam -= dam * resistPercent / 100;
 	ApplyMonsterDamage(damageType, monster, Fixed26_6::fromRaw(dam));
 #ifdef _DEBUG
 	if (DebugGodMode)

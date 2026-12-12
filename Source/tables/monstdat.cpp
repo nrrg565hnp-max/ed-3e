@@ -399,6 +399,9 @@ void LoadMonstDatFromFile(DataFile &dataFile, const std::string_view filename, b
 		reader.read("treasure", monster.treasure, ParseMonsterTreasure);
 
 		reader.readInt("exp", monster.exp);
+		reader.readInt("magicResistPercent", monster.magicResistPercent);
+		reader.readInt("fireResistPercent", monster.fireResistPercent);
+		reader.readInt("lightningResistPercent", monster.lightningResistPercent);
 	}
 }
 
