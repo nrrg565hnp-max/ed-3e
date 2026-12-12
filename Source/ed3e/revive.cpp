@@ -77,7 +77,7 @@ void Ed3eNoteMonsterCorpse(const Monster &monster)
 
 void Ed3eClearReviveState()
 {
-	std::fill(&CorpseMonsterType[0][0], &CorpseMonsterType[0][0] + sizeof(CorpseMonsterType), 0);
+	std::fill(&CorpseMonsterType[0][0], &CorpseMonsterType[0][0] + MAXDUNX * MAXDUNY, 0);
 	RevivedMonsterIndex = -1;
 	ReviveOwed = false;
 	RevivedHitPoints = 0;
