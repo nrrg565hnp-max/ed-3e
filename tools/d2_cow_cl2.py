@@ -64,7 +64,9 @@ def build_color_map(d2_palette, d1_palette):
 
 def encode_rows(pixels, width, height):
     out = bytearray()
-    for row in range(height):
+    # Diablo II frames are stored bottom-up while Diablo 1 sprites are top-down, so the rows
+    # have to be written in reverse order or the monster is drawn upside down.
+    for row in reversed(range(height)):
         line = pixels[row * width:(row + 1) * width]
         x = 0
         while x < width:
