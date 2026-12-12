@@ -170,7 +170,9 @@ void GetPortalLevel()
 
 void GetPortalLvlPos()
 {
-	if (leveltype == DTYPE_TOWN) {
+	// ed-3e: a portal into the cow level must land on the tile it was cast on, even though the
+	// cow level reports the town level type.
+	if (leveltype == DTYPE_TOWN && !setlevel) {
 		ViewPosition = PortalTownPosition[portalindex] + Displacement { 1, 1 };
 	} else {
 		ViewPosition = Portals[portalindex].position;
