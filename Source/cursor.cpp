@@ -23,6 +23,8 @@
 #include "control/control.hpp"
 #include "controls/control_mode.hpp"
 #include "controls/plrctrls.h"
+
+#include "ed3e/cow_level.hpp"
 #include "doom.h"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_panel.hpp"
@@ -685,7 +687,10 @@ void CheckRportal()
 			if (EntranceBoundaryContains(missile.position.tile, cursPosition)) {
 				trigflag = true;
 				InfoString = _("Portal to");
-				AddInfoBoxString(!setlevel ? _("The Unholy Altar") : _("level 15"));
+				if (Ed3eIsCowPortalPosition(missile.position.tile))
+					AddInfoBoxString(_("the Cow Level"));
+				else
+					AddInfoBoxString(!setlevel ? _("The Unholy Altar") : _("level 15"));
 				cursPosition = missile.position.tile;
 			}
 		}

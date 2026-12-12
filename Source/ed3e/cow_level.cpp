@@ -83,6 +83,8 @@ namespace {
 /** @brief Level tile the way back stands on, and whether the player stepped off it once. */
 Point CowExitPosition;
 bool CowExitArmed;
+/** @brief False until the portal missile has actually been placed in the level. */
+bool CowExitSpawned;
 
 } // namespace
 
@@ -92,7 +94,7 @@ void Ed3eCowLevelLoaded()
 	// portal has to stand where the hero arrives, not where the previous level left them.
 	CowExitPosition = ViewPosition;
 	CowExitArmed = false;
-	AddMissile(CowExitPosition, CowExitPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+	CowExitSpawned = false;
 	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
 }
 
@@ -100,11 +102,24 @@ void Ed3eCowExitTick()
 {
 	if (!setlevel || setlvlnum != SL_COW)
 		return;
-	if (MyPlayer->position.tile != CowExitPosition) {
+	if (!CowExitSpawned) {
+		// The level creation clears the missile list, so the portal can only be placed once the
+		// level is running.
+		AddMissile(CowExitPosition, CowExitPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+		CowExitSpawned = true;
+		LogInfo("ed-3e: cow exit portal placed at {}, {}", CowExitPosition.x, CowExitPosition.y);
+		return;
+	}
+	const int deltaX = std::abs(MyPlayer->position.tile.x - CowExitPosition.x);
+	const int deltaY = std::abs(MyPlayer->position.tile.y - CowExitPosition.y);
+	const int distance = std::max(deltaX, deltaY);
+	// Only arm once the hero is well clear of the portal, otherwise standing on the landing tile
+	// would send them straight back to town.
+	if (distance > 1) {
 		CowExitArmed = true;
 		return;
 	}
-	if (!CowExitArmed)
+	if (distance != 0 || !CowExitArmed)
 		return;
 	LogInfo("ed-3e: leaving the cow level");
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
@@ -179,6 +194,11 @@ void Ed3eOpenCowPortal()
 	CowPortalArmed = false;
 	AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
 	LogInfo("ed-3e: cow portal opened at {}, {}", CowPortalPosition.x, CowPortalPosition.y);
+}
+
+bool Ed3eIsCowPortalPosition(Point position)
+{
+	return Ed3eCowPortalOpened && position == CowPortalPosition;
 }
 
 void Ed3eCowPortalTick()

@@ -172,10 +172,8 @@ std::expected<void, std::string> LoadSetMap()
 		// ed-3e: placeholder until the Diablo II tileset is converted - the town layout is an
 		// open outdoor area, which is close enough to a pasture to test the level machinery.
 		setlvltype = DTYPE_TOWN;
-		// The Diablo II tileset is not finished yet (it crashes the renderer), so the level uses
-		// the town layout as a stand-in until then.
-		RETURN_IF_ERROR(LoadDungeonBase("levels\\towndata\\automap.dun", { 56, 40 }, 0, 0));
-		LoadPaletteAndInitBlending("levels\\towndata\\town.pal");
+		RETURN_IF_ERROR(LoadDungeonBase("nlevels\\cwdata\\cw.dun", { 52, 52 }, 0, 0));
+		LoadPaletteAndInitBlending("nlevels\\cwdata\\cw.pal");
 		InitNoTriggers();
 		// ed-3e: the Diablo II cow animations still crash the renderer, so the level starts
 		// empty until that is fixed.

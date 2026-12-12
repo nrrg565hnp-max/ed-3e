@@ -10,6 +10,9 @@
 
 $ErrorActionPreference = 'Stop'
 
+# The running game locks its exe, so close it first.
+Get-Process ed-3e, ed-3e-test -ErrorAction SilentlyContinue | ForEach-Object { $_.Kill() }
+Start-Sleep -Seconds 2
 $repo = Split-Path -Parent $PSScriptRoot
 $gameDir = 'D:\桌面\工作区\devilutionx'
 $flagsPath = Join-Path $repo 'Source\ed3e\build_flags.hpp'

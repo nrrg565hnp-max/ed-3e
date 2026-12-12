@@ -148,7 +148,7 @@ def main():
     seen = {}
     # The first tiles of Floor.dt1 are the plain ground; later ones carry trees, rocks and
     # other decorations that would turn the pasture into a forest floor.
-    for index in range(min(dt1.num_tiles, 16)):
+    for index in range(dt1.num_tiles):
         info = dt1.tile(index)
         if info["orientation"] != 0:
             continue

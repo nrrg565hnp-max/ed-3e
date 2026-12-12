@@ -149,6 +149,10 @@ void CheckQuests()
 		NetSendCmdQuest(true, quest);
 	}
 
+	// ed-3e: cow level entry and exit checks, they work in town and on the set level.
+	Ed3eCowPortalTick();
+	Ed3eCowExitTick();
+
 	if (UseMultiplayerQuests()) {
 		return;
 	}
@@ -188,8 +192,8 @@ void CheckQuests()
 			StartPWaterPurify();
 		}
 	} else if (MyPlayer->_pmode == PM_STAND) {
-		Ed3eCowPortalTick();
-		Ed3eCowExitTick();
+		// ed-3e: the cow level ticks have to run on the town portal screen and inside the set
+		// level alike, so they do not live in the quest loop below.
 		for (auto &currentQuest : Quests) {
 			if (currlevel == currentQuest._qlevel
 			    && currentQuest._qslvl != 0
