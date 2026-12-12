@@ -117,6 +117,15 @@ def place(frame, color_map):
     return SPRITE_WIDTH, height, canvas
 
 
+def remap_directions(groups):
+    """Diablo II numbers its 8 directions differently from Diablo 1.
+
+    Without this the monsters walk backwards: Diablo 1 direction `d` has to show the
+    Diablo II direction `(d + 4) % 8`.
+    """
+    return [groups[(i + 4) % len(groups)] for i in range(len(groups))]
+
+
 def write_cl2(path, groups):
     header = b"".join(struct.pack("<I", 0) for _ in range(8))
     body = bytearray()
