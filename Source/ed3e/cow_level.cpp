@@ -230,9 +230,11 @@ void Ed3eCowPortalTick()
 		return;
 	if (!CowPortalMissileSpawned) {
 		// The missile list is cleared with the level, so the town portal is placed again after
-		// coming back from the cow level.
+		// coming back from the cow level. It always uses the place it was opened on, and the
+		// player lands on it, so the trigger has to start disarmed.
 		AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
 		CowPortalMissileSpawned = true;
+		CowPortalArmed = false;
 	}
 	if (MyPlayer->position.tile != CowPortalPosition) {
 		CowPortalArmed = true;
@@ -253,6 +255,7 @@ void Ed3eEnterCowLevel()
 	CowReturnPosition = MyPlayer->position.tile;
 	CowReturnPending = true;
 	CowPortalMissileSpawned = false;
+	CowPortalArmed = false;
 	setlvltype = DTYPE_TOWN;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	LogInfo("ed-3e: entering the cow level");
