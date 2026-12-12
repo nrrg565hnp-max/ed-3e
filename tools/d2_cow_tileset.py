@@ -59,33 +59,57 @@ def scaled_diamond(subtile, width=64, height=31):
     return dst
 
 
-def encode_left_triangle(diamond):
-    out = bytearray()
+def load_frames(path):
+    data = open(path, "rb").read()
+    count = struct.unpack("<I", data[:4])[0]
+    offsets = struct.unpack("<%dI" % (count + 2), data[:4 * (count + 2)])
+    return [data[offsets[i]:offsets[i + 1]] for i in range(1, count + 1)]
+
+
+def encode_left_triangle(diamond, template=None):
     widths = triangle_widths()
+    out = bytearray(template) if template is not None else bytearray()
+    pos = 0
     for i in range(31):
         if i % 2 == 0:
-            out += b"\x00\x00"
+            if template is None:
+                out += b"\x00\x00"
+            else:
+                pos += 2
         y = 30 - i
         width = widths[i]
         start = 32 - width
         for x in range(width):
             value = diamond[y][start + x]
-            out.append(0 if value is None else value)
+            if template is not None:
+                # Write over the pixel bytes of a real D1 frame, keeping its padding and size.
+                out[pos] = 0 if value is None else value
+                pos += 1
+            else:
+                out.append(0 if value is None else value)
     return bytes(out)
 
 
-def encode_right_triangle(diamond):
-    out = bytearray()
+def encode_right_triangle(diamond, template=None):
     widths = triangle_widths()
+    out = bytearray(template) if template is not None else bytearray()
+    pos = 0
     for i in range(31):
         y = 30 - i
         width = widths[i]
         start = 32
         for x in range(width):
             value = diamond[y][start + x]
-            out.append(0 if value is None else value)
+            if template is not None:
+                out[pos] = 0 if value is None else value
+                pos += 1
+            else:
+                out.append(0 if value is None else value)
         if i % 2 == 0:
-            out += b"\x00\x00"
+            if template is None:
+                out += b"\x00\x00"
+            else:
+                pos += 2
     return bytes(out)
 
 
@@ -173,13 +197,20 @@ def main():
     # Build the tile variants: use a handful of grass-looking subtiles.
     variants = subtiles[:16] + subtiles[-8:]
     border_variant = len(variants) - 1
+    leftTemplate = None
+    rightTemplate = None
+    if len(sys.argv) > 5:
+        templates = load_frames(sys.argv[5])
+        leftTemplate = templates[0]
+        rightTemplate = templates[1]
+        print("using D1 frames as templates:", len(leftTemplate), len(rightTemplate), "bytes")
     frames = []
     diamonds = []
     for subtile in variants:
         diamond = scaled_diamond(subtile)
         diamonds.append(diamond)
-        frames.append(encode_left_triangle(diamond))
-        frames.append(encode_right_triangle(diamond))
+        frames.append(encode_left_triangle(diamond, leftTemplate))
+        frames.append(encode_right_triangle(diamond, rightTemplate))
 
     cel = build_cel(frames)
     with open(os.path.join(out_dir, "cw.cel"), "wb") as handle:
