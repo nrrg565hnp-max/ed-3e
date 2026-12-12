@@ -29,6 +29,10 @@ bool Ed3eCowPortalOpened;
 namespace {
 /** @brief True while the self-check drives the rule, so it never opens a real portal. */
 bool CowSelfCheckRunning = false;
+/** @brief False until the cows of this visit have been spawned. */
+bool CowSpawned;
+/** @brief True once the cows of this game have been placed (they never come back). */
+bool CowHerdSpawned;
 } // namespace
 
 bool Ed3eInCowLevel()
@@ -52,6 +56,8 @@ bool Ed3eCowPortalPending()
 void Ed3eResetCowPortal()
 {
 	Ed3eCowPortalOpened = false;
+	// A new game starts: the herd of this game has not been placed yet.
+	CowHerdSpawned = false;
 }
 
 void Ed3eCowCainTalked(Player &player)
@@ -101,8 +107,6 @@ Point CowExitPosition;
 bool CowExitArmed;
 /** @brief False until the portal missile has actually been placed in the level. */
 bool CowExitSpawned;
-/** @brief False until the cows of this visit have been spawned. */
-bool CowSpawned;
 
 } // namespace
 
@@ -125,7 +129,12 @@ void Ed3eCowExitTick()
 		return;
 	if (!CowSpawned) {
 		CowSpawned = true;
-		Ed3eSpawnCows();
+		// The herd of a game is placed once: dead cows stay dead, and coming back to the level
+		// does not bring them back.
+		if (!CowHerdSpawned) {
+			CowHerdSpawned = true;
+			Ed3eSpawnCows();
+		}
 	}
 	if (!CowExitSpawned) {
 		// The level creation clears the missile list, so the portal can only be placed once the
@@ -184,6 +193,19 @@ void Ed3eSpawnCows()
 		return;
 	}
 	CMonster &levelType = LevelMonsterTypes[*typeIndex];
+	// A type slot may be reused across levels: always refresh its animation description.
+	{
+		const MonsterData &data = MonstersData[cowType];
+		constexpr size_t AnimCount = 6;
+		for (size_t i = 0; i < AnimCount; i++) {
+			AnimStruct &anim = levelType.anims[i];
+			anim.frames = data.frames[i];
+			if (data.hasAnim(i)) {
+				anim.rate = data.rate[i];
+				anim.width = data.width;
+			}
+		}
+	}
 	// Always reload: the slot may still hold sprite pointers from an earlier level, where the
 	// graphics were freed on the level change, which made the draw code read freed memory.
 	const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
