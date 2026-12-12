@@ -345,6 +345,16 @@ void Ed3eDebugCowMonster(const Monster &monster)
 	    monster.animInfo.sprites.has_value() ? "yes" : "null");
 }
 
+void Ed3eDebugCowSprite(const ClxSprite &sprite, const Displacement &offset)
+{
+	static int logged = 0;
+	if (logged >= 40)
+		return;
+	logged++;
+	LogInfo("ed3e: cow sprite {}x{} offset {},{}", static_cast<int>(sprite.width()),
+	    static_cast<int>(sprite.height()), offset.deltaX, offset.deltaY);
+}
+
 std::string Ed3eCowSpriteReport()
 {
 	if (!Ed3eCowLevelAvailable())

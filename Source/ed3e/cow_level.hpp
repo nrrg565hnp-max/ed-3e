@@ -89,4 +89,7 @@ std::string Ed3eCowSpriteReport();
 /** @brief Temporary diagnostics: logs the state of a cow monster right before it is drawn. */
 void Ed3eDebugCowMonster(const Monster &monster);
 
+/** @brief Temporary diagnostics: logs the sprite geometry used for a cow. */
+void Ed3eDebugCowSprite(const ClxSprite &sprite, const Displacement &offset);
+
 } // namespace devilution
