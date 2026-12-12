@@ -158,8 +158,8 @@ void ConsumeSpell(Player &player, SpellID sn)
 		if (DebugGodMode)
 			break;
 #endif
-		// ed-3e: casting in town is free.
-		if (leveltype == DTYPE_TOWN)
+		// ed-3e: casting in town is free, but the cow level only borrows the town tiles.
+		if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel())
 			break;
 		Fixed26_6 ma = GetManaAmount(player, sn);
 		player._pMana -= ma;

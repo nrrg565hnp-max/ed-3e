@@ -16,6 +16,7 @@
 #include "missiles.h"
 #include "monster.h"
 #include "player.h"
+#include "portal.h"
 #include "stores.h"
 #include "tables/monstdat.h"
 #include "utils/log.hpp"
@@ -101,6 +102,8 @@ void Ed3eCowLevelLoaded()
 	CowExitPosition = ViewPosition;
 	CowExitArmed = false;
 	CowExitSpawned = false;
+	// The town portal used to get here is spent now: the town side loses its door.
+	DeactivatePortal(*MyPlayer);
 	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
 }
 
@@ -228,6 +231,15 @@ void Ed3eCowPortalTick()
 		return;
 	if (leveltype != DTYPE_TOWN)
 		return;
+	if (Portals[MyPlayer->getId()].open) {
+		// The engine only adds the town missile while the level loads; placing it here keeps the
+		// door on screen for a portal that was cast on the cow level.
+		const bool hasMissile = std::any_of(Missiles.begin(), Missiles.end(), [](const Missile &missile) {
+			return missile._mitype == MissileID::TownPortal && missile._misource == static_cast<int>(MyPlayer->getId());
+		});
+		if (!hasMissile)
+			AddPortalInTown(*MyPlayer);
+	}
 	if (!CowPortalMissileSpawned) {
 		// The missile list is cleared with the level, so the town portal is placed again after
 		// coming back from the cow level. It always uses the place it was opened on, and the
