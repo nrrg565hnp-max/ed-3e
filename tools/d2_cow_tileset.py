@@ -138,7 +138,9 @@ def main():
 
     # Collect the distinct isometric subtiles of the floor tiles.
     seen = {}
-    for index in range(dt1.num_tiles):
+    # The first tiles of Floor.dt1 are the plain ground; later ones carry trees, rocks and
+    # other decorations that would turn the pasture into a forest floor.
+    for index in range(min(dt1.num_tiles, 16)):
         info = dt1.tile(index)
         if info["orientation"] != 0:
             continue

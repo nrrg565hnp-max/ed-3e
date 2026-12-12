@@ -22,6 +22,16 @@ namespace devilution {
 int Ed3eCowClicks;
 bool Ed3eCowPortalOpened;
 
+namespace {
+/**
+ * @brief True while the self-check drives the counter.
+ *
+ * The test build runs the counter rules on every town entry; without this flag the final moo
+ * would open a real portal at the player and swallow the thirteen clicks of the actual game.
+ */
+bool CowSelfCheckRunning = false;
+} // namespace
+
 bool Ed3eCowPortalPending()
 {
 	if (Ed3eCowPortalOpened)
@@ -37,9 +47,13 @@ void Ed3eResetCowPortal()
 
 bool Ed3eCowMooed(Player &player)
 {
-	if (!Ed3eCowPortalPending())
+	if (!Ed3eCowPortalPending()) {
+		LogInfo("ed3e: cow moo ignored (difficulty {}, diablo killed {}, portal open {})",
+		    static_cast<int>(Ed3eActiveDifficulty), Ed3eProgress[Ed3eActiveDifficulty].completed != 0, Ed3eCowPortalOpened);
 		return false;
+	}
 	Ed3eCowClicks++;
+	LogInfo("ed3e: cow moo {}/{}", Ed3eCowClicks, Ed3eCowPortalClicksNeeded);
 	if (Ed3eCowClicks < Ed3eCowPortalClicksNeeded)
 		return false;
 
@@ -48,7 +62,8 @@ bool Ed3eCowMooed(Player &player)
 	// The hero line is the signal that the portal is there.
 	player.SaySpecific(HeroSpeech::YepThatsACowAlright);
 	LogInfo("ed3e: the cow portal opens ({} moos)", Ed3eCowPortalClicksNeeded);
-	Ed3eOpenCowPortal();
+	if (!CowSelfCheckRunning)
+		Ed3eOpenCowPortal();
 	return true;
 }
 
@@ -144,6 +159,7 @@ void Ed3eEnterCowLevel()
 
 bool Ed3eCowSelfCheck()
 {
+	CowSelfCheckRunning = true;
 	const uint8_t previousDifficulty = Ed3eActiveDifficulty;
 	const uint8_t previousCompleted = Ed3eProgress[Ed3eActiveDifficulty].completed;
 	Ed3eActiveDifficulty = 0;
@@ -168,6 +184,7 @@ bool Ed3eCowSelfCheck()
 	ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowPortalOpened && !Ed3eCowPortalPending();
 
 	Ed3eResetCowPortal();
+	CowSelfCheckRunning = false;
 	Ed3eProgress[0].completed = previousCompleted;
 	Ed3eActiveDifficulty = previousDifficulty;
 	return ok;
