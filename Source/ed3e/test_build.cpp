@@ -143,8 +143,10 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 	switch (vkey) {
 	case SDLK_F3:
 		// ed-3e test: jump into the cow level.
-		setlvltype = DTYPE_TOWN;
-		StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
+		if (Ed3eCowLevelAvailable()) {
+			setlvltype = DTYPE_TOWN;
+			StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
+		}
 		return true;
 	case SDLK_F2:
 		// ed-3e test: drop a town portal at the hero, like the spell does.

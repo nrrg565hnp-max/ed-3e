@@ -223,6 +223,10 @@ std::string TextCmdCow(const std::string_view parameter)
 	StrAppend(ret, _("This command is only available in the test build."));
 	return ret;
 #else
+	if (!Ed3eCowLevelAvailable()) {
+		StrAppend(ret, _("The cow level needs d2data.mpq and d2exp.mpq next to the game."));
+		return ret;
+	}
 	if (setlevel) {
 		StrAppend(ret, _("You are already on a special level."));
 		return ret;

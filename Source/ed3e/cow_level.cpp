@@ -10,6 +10,7 @@
 #include <string_view>
 
 #include "diablo.h"
+#include "ed3e/d2_art.hpp"
 #include "ed3e/progress.hpp"
 #include "interfac.h"
 #include "levels/gendung.h"
@@ -35,6 +36,12 @@ bool Ed3eInCowLevel()
 	return setlevel && setlvlnum == SL_COW;
 }
 
+bool Ed3eCowLevelAvailable()
+{
+	// The cow artwork is converted at runtime from the player's Diablo II archives.
+	return Ed3eD2ItemArtAvailable();
+}
+
 bool Ed3eCowPortalPending()
 {
 	if (Ed3eCowPortalOpened)
@@ -49,6 +56,8 @@ void Ed3eResetCowPortal()
 
 void Ed3eCowCainTalked(Player &player)
 {
+	if (!Ed3eCowLevelAvailable())
+		return;
 	if (!Ed3eCowPortalPending())
 		return;
 	Ed3eCowPortalOpened = true;
@@ -69,7 +78,7 @@ void Ed3eRegisterCowLevelDialogOption()
 	RegisterTownerDialogOption(
 	    "cain",
 	    []() -> std::string {
-		    if (!Ed3eCowPortalPending())
+		    if (!Ed3eCowLevelAvailable() || !Ed3eCowPortalPending())
 			    return {};
 		    return "请他打开通往奶牛关的传送门";
 	    },
@@ -263,7 +272,7 @@ void Ed3eCowPortalTick()
 
 void Ed3eEnterCowLevel()
 {
-	if (setlevel)
+	if (setlevel || !Ed3eCowLevelAvailable())
 		return;
 	// Remember where the hero leaves town so the way back does not dump them on the drunkard.
 	CowReturnPosition = MyPlayer->position.tile;

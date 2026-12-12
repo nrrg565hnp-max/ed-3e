@@ -23,6 +23,14 @@ extern bool Ed3eCowPortalOpened;
 /** @brief True while the player is on the cow level. */
 bool Ed3eInCowLevel();
 
+/**
+ * @brief True when the cow level can be entered at all.
+ *
+ * The cow graphics come out of the player's own Diablo II archives, so without d2data.mpq and
+ * d2exp.mpq the level stays closed.
+ */
+bool Ed3eCowLevelAvailable();
+
 /** @brief True when Cain can open the way: Diablo is dead in this difficulty and no portal is open. */
 bool Ed3eCowPortalPending();
 
