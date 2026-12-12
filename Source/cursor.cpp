@@ -689,6 +689,8 @@ void CheckRportal()
 				InfoString = _("Portal to");
 				if (Ed3eIsCowPortalPosition(missile.position.tile))
 					AddInfoBoxString(std::string_view { "奶牛关" });
+				else if (Ed3eIsCowExitPosition(missile.position.tile))
+					AddInfoBoxString(std::string_view { "城镇" });
 				else
 					AddInfoBoxString(!setlevel ? _("The Unholy Altar") : _("level 15"));
 				cursPosition = missile.position.tile;

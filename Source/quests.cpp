@@ -321,6 +321,10 @@ Point GetMapReturnPosition()
 		return ViewPosition;
 #endif
 
+	Point cowReturn;
+	if (setlvlnum == SL_COW && Ed3eCowReturnPosition(cowReturn))
+		return cowReturn;
+
 	switch (setlvlnum) {
 	case SL_SKELKING:
 		return Quests[Q_SKELKING].position + Direction::SouthEast;

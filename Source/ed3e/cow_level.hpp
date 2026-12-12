@@ -56,6 +56,16 @@ void Ed3eLeaveCowLevel();
 /** @brief True when the given tile is the town portal that leads to the cow level. */
 bool Ed3eIsCowPortalPosition(Point position);
 
+/** @brief True when the given tile is the portal that leads back to town. */
+bool Ed3eIsCowExitPosition(Point position);
+
+/**
+ * @brief Town tile the player should return to after the cow level.
+ *
+ * @return false when the next return is not a cow level return.
+ */
+bool Ed3eCowReturnPosition(Point &position);
+
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
 

@@ -179,6 +179,10 @@ namespace {
 
 /** @brief Town tile the portal is opened on. */
 Point CowPortalPosition;
+/** @brief Town tile the player left from, so returning puts them back there. */
+Point CowReturnPosition;
+/** @brief True while a cow level return is pending. */
+bool CowReturnPending;
 /** @brief Set once the player stepped off the portal, so walking back on enters it. */
 bool CowPortalArmed;
 
@@ -195,6 +199,20 @@ void Ed3eOpenCowPortal()
 bool Ed3eIsCowPortalPosition(Point position)
 {
 	return Ed3eCowPortalOpened && position == CowPortalPosition;
+}
+
+bool Ed3eIsCowExitPosition(Point position)
+{
+	return setlevel && setlvlnum == SL_COW && position == CowExitPosition;
+}
+
+bool Ed3eCowReturnPosition(Point &position)
+{
+	if (!CowReturnPending)
+		return false;
+	position = CowReturnPosition;
+	CowReturnPending = false;
+	return true;
 }
 
 void Ed3eCowPortalTick()
@@ -217,6 +235,9 @@ void Ed3eEnterCowLevel()
 {
 	if (setlevel)
 		return;
+	// Remember where the hero leaves town so the way back does not dump them on the drunkard.
+	CowReturnPosition = MyPlayer->position.tile;
+	CowReturnPending = true;
 	setlvltype = DTYPE_TOWN;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	LogInfo("ed-3e: entering the cow level");
