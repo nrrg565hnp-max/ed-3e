@@ -573,7 +573,10 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 				// mercenary - carry the golem flag, which makes them player minions. A missile the
 				// player fired must never damage them, otherwise every area spell hits its own
 				// summons.
-				if (missile._micaster == TARGET_MONSTERS && monster.isPlayerMinion())
+				// ed-3e: some player spells fire TARGET_BOTH missiles (the fire and lightning
+				// explosions of a weapon, for example), so every missile that is not a monster's
+				// own attack must leave player minions alone.
+				if (missile._micaster != TARGET_PLAYERS && monster.isPlayerMinion())
 					return;
 				isMonsterHit = MonsterMHit(MissileDamageSource(missile), monster, minDamage, maxDamage, missile._midist, missile._mitype, missile.position.start, damageType, isDamageShifted);
 			}
