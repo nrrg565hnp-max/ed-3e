@@ -11,11 +11,14 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 #include "player.h"
 #include "sound_effect_enums.h"
 
 namespace devilution {
+
+struct Monster;
 
 /** @brief True once the portal of this game has been opened. */
 extern bool Ed3eCowPortalOpened;
@@ -79,5 +82,11 @@ bool Ed3eCowReturnPosition(Point &position);
 
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
+
+/** @brief Loads the cow sprites and describes the resulting sheets (test build self-check). */
+std::string Ed3eCowSpriteReport();
+
+/** @brief Temporary diagnostics: logs the state of a cow monster right before it is drawn. */
+void Ed3eDebugCowMonster(const Monster &monster);
 
 } // namespace devilution

@@ -4,6 +4,7 @@
  * Implementation of functionality for rendering the dungeons, monsters and calling other render routines.
  */
 #include "engine/render/scrollrt.h"
+#include "ed3e/cow_level.hpp"
 
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary_entity.hpp"
@@ -816,6 +817,7 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 	if (!MonsterHasDrawableFrame(monster))
 		return;
 
+	Ed3eDebugCowMonster(monster);
 	const ClxSprite sprite = monster.animInfo.currentSprite();
 	const Displacement offset = monster.getRenderingOffset(sprite);
 

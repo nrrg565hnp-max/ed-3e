@@ -679,6 +679,14 @@ void RunSelfCheck()
 	if (!cowOk)
 		failures++;
 
+	// 23. ed-3e: the cow monster sprites must form the expected 8-direction sheets.
+	{
+		const std::string report = Ed3eCowSpriteReport();
+		LogInfo(StrCat("ed3e self-check: cow sprites ", report));
+		if (report.find("BAD") != std::string::npos)
+			failures++;
+	}
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }
