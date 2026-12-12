@@ -20,6 +20,9 @@ namespace devilution {
 /** @brief True once the portal of this game has been opened. */
 extern bool Ed3eCowPortalOpened;
 
+/** @brief True while the player is on the cow level. */
+bool Ed3eInCowLevel();
+
 /** @brief True when Cain can open the way: Diablo is dead in this difficulty and no portal is open. */
 bool Ed3eCowPortalPending();
 
