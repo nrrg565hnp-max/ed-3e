@@ -8,6 +8,7 @@
 #include "lighting.h"
 #include "missiles.h"
 #include "multi.h"
+#include "ed3e/cow_level.hpp"
 #include "levels/gendung.h"
 #include "player.h"
 #include "tables/misdat.h"
@@ -134,7 +135,9 @@ void SetCurrentPortal(size_t p)
 
 void GetPortalLevel()
 {
-	if (leveltype != DTYPE_TOWN) {
+	// ed-3e: the cow level borrows the town tileset, but a portal cast there still leads back to
+	// town, exactly like one cast in a dungeon.
+	if (leveltype != DTYPE_TOWN || Ed3eInCowLevel()) {
 		setlevel = false;
 		currlevel = 0;
 		MyPlayer->setLevel(0);
