@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <string_view>
 
+#include "dead.h"
 #include "diablo.h"
 #include "ed3e/d2_art.hpp"
 #include "ed3e/progress.hpp"
@@ -219,6 +220,11 @@ void Ed3eSpawnCows()
 		LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
 		return;
 	}
+	// The level was built before this monster type existed, so its corpse slot has to be
+	// registered here - otherwise deaths use slot 0 (wrong sprite) and crash.
+	const int8_t corpseId = RegisterMonsterCorpse(levelType);
+	LogInfo("ed-3e: cow corpse id {}", static_cast<int>(corpseId));
+
 	int spawned = 0;
 	for (const Point &position : CowPositions) {
 		if (AddMonster(position, Direction::South, *typeIndex, true) != nullptr)

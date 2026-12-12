@@ -18,6 +18,10 @@ namespace devilution {
 
 Corpse Corpses[MaxCorpses];
 int8_t stonendx;
+namespace {
+/** @brief Number of corpse slots in use (set by InitCorpses, grown by RegisterMonsterCorpse). */
+int CorpseCount;
+} // namespace
 
 namespace {
 void InitDeadAnimationFromMonster(Corpse &corpse, const CMonster &mon)
@@ -75,6 +79,7 @@ void InitCorpses()
 	nd++;
 
 	stonendx = nd;
+	CorpseCount = nd;
 
 	for (size_t i = 0; i < ActiveMonsterCount; i++) {
 		auto &monster = Monsters[ActiveMonsters[i]];
@@ -88,6 +93,17 @@ void InitCorpses()
 	}
 
 	assert(static_cast<unsigned>(nd) <= MaxCorpses);
+}
+
+int8_t RegisterMonsterCorpse(CMonster &monsterType)
+{
+	if (CorpseCount >= static_cast<int>(MaxCorpses))
+		return 0;
+	InitDeadAnimationFromMonster(Corpses[CorpseCount], monsterType);
+	Corpses[CorpseCount].translationPaletteIndex = 0;
+	CorpseCount++;
+	monsterType.corpseId = static_cast<int8_t>(CorpseCount);
+	return monsterType.corpseId;
 }
 
 void AddCorpse(Point tilePosition, int8_t dv, Direction ddir)

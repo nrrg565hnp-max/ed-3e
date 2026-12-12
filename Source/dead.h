@@ -14,6 +14,8 @@
 
 namespace devilution {
 
+struct CMonster;
+
 static constexpr unsigned MaxCorpses = 31;
 
 struct Corpse {
@@ -38,6 +40,17 @@ extern Corpse Corpses[MaxCorpses];
 extern int8_t stonendx;
 
 void InitCorpses();
+
+/**
+ * @brief Registers the death animation of a monster type added after the level was built.
+ *
+ * `InitCorpses` only sees the monster types that exist while the level is created. A type added
+ * later (the cow level's herd) has `corpseId == 0`, which makes its deaths use whatever corpse
+ * happens to be at slot 0 and crashed when that corpse was drawn.
+ *
+ * @return the new corpse id (1 based), or 0 when the corpse table is full.
+ */
+int8_t RegisterMonsterCorpse(CMonster &monsterType);
 void AddCorpse(Point tilePosition, int8_t dv, Direction ddir);
 void MoveLightsToCorpses();
 
