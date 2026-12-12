@@ -18,7 +18,7 @@
 namespace devilution {
 
 /** @brief Number of moos needed to open the portal (the user left the value open; easy to change). */
-constexpr int Ed3eCowPortalClicksNeeded = 13;
+constexpr int Ed3eCowPortalClicksNeeded = 3;
 
 /** @brief Moo counter of the current game, shared by every town cow. */
 extern int Ed3eCowClicks;
