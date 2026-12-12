@@ -139,9 +139,7 @@ void Ed3eCowExitTick()
 		// does not bring them back.
 		if (!CowHerdSpawned) {
 			CowHerdSpawned = true;
-			// Temporarily disabled: the runtime-added monster type still crashes the cursor
-			// selection path after a while, see the crash notes in CHANGELOG.md.
-			// Ed3eSpawnCows();
+			Ed3eSpawnCows();
 		}
 	}
 	if (!CowExitSpawned) {

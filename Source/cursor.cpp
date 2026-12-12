@@ -352,7 +352,11 @@ bool TrySelectPixelBased(Point tile)
 				}
 			} else {
 				const Monster &monster = Monsters[monsterId];
-				if (IsTileLit(adjacentTile) && IsValidMonsterForSelection(monster)) {
+				// A runtime-added monster type can be in a mode whose animation has no sprites
+				// (the data-only cow has no special animation), and currentSprite() would
+				// dereference an empty sprite list.
+				const bool hasSprite = monster.animInfo.sprites.has_value() && monster.animInfo.currentFrame >= 0;
+				if (IsTileLit(adjacentTile) && IsValidMonsterForSelection(monster) && hasSprite) {
 					const ClxSprite sprite = monster.animInfo.currentSprite();
 					const Displacement renderingOffset = monster.getRenderingOffset(sprite);
 					if (checkSprite(adjacentTile, sprite, renderingOffset)) {
