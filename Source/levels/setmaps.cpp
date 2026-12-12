@@ -177,7 +177,8 @@ std::expected<void, std::string> LoadSetMap()
 		RETURN_IF_ERROR(LoadDungeonBase("levels\\towndata\\automap.dun", { 56, 40 }, 0, 0));
 		LoadPaletteAndInitBlending("levels\\towndata\\town.pal");
 		InitNoTriggers();
-		Ed3eSpawnCows();
+		// The cows are spawned by the first level tick: spawning them while the level is still
+		// being built left the draw code with stale sprite data.
 		Ed3eCowLevelLoaded();
 		break;
 	case SL_NONE:

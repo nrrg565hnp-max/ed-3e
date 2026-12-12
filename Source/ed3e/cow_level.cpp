@@ -101,6 +101,8 @@ Point CowExitPosition;
 bool CowExitArmed;
 /** @brief False until the portal missile has actually been placed in the level. */
 bool CowExitSpawned;
+/** @brief False until the cows of this visit have been spawned. */
+bool CowSpawned;
 
 } // namespace
 
@@ -111,6 +113,7 @@ void Ed3eCowLevelLoaded()
 	CowExitPosition = ViewPosition;
 	CowExitArmed = false;
 	CowExitSpawned = false;
+	CowSpawned = false;
 	// The town portal used to get here is spent now: the town side loses its door.
 	DeactivatePortal(*MyPlayer);
 	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
@@ -120,6 +123,10 @@ void Ed3eCowExitTick()
 {
 	if (!setlevel || setlvlnum != SL_COW)
 		return;
+	if (!CowSpawned) {
+		CowSpawned = true;
+		Ed3eSpawnCows();
+	}
 	if (!CowExitSpawned) {
 		// The level creation clears the missile list, so the portal can only be placed once the
 		// level is running.
