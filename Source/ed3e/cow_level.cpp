@@ -60,7 +60,8 @@ bool Ed3eCowMooed(Player &player)
 	Ed3eCowPortalOpened = true;
 	Ed3eCowClicks = 0;
 	// The hero line is the signal that the portal is there.
-	player.SaySpecific(HeroSpeech::YepThatsACowAlright);
+	if (!CowSelfCheckRunning)
+		player.SaySpecific(HeroSpeech::YepThatsACowAlright);
 	LogInfo("ed3e: the cow portal opens ({} moos)", Ed3eCowPortalClicksNeeded);
 	if (!CowSelfCheckRunning)
 		Ed3eOpenCowPortal();
@@ -169,7 +170,9 @@ bool Ed3eCowSelfCheck()
 
 	// Before Diablo is dead a moo never counts.
 	Ed3eProgress[0].completed = 0;
-	Player dummy;
+	// Use the real player: a local Player is large and only partly initialised, and speech
+	// triggered on it crashed the game.
+	Player &dummy = *MyPlayer;
 	ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowClicks == 0;
 
 	// After the kill every moo counts once.
