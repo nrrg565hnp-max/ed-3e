@@ -58,6 +58,7 @@ $testExe = Join-Path $repo 'build\ed-3e.exe'
 if (-not (Test-Marker $testExe 'ed3e self-check')) { throw 'the test build is missing its self-check marker' }
 if (Test-Marker $testExe 'This command is only available in the test build.') { throw 'the test build still contains the /cow refusal' }
 Copy-Item $testExe (Join-Path $gameDir 'ed-3e-test.exe') -Force
+Copy-Item (Join-Path $repo 'build\ed-3e.map') (Join-Path $repo 'build\ed-3e-test.map') -Force -ErrorAction SilentlyContinue
 Write-Host ('test    : ' + (Get-FileHash (Join-Path $gameDir 'ed-3e-test.exe') -Algorithm MD5).Hash)
 
 Set-TestFlag 0
@@ -66,4 +67,5 @@ $releaseExe = Join-Path $repo 'build\ed-3e.exe'
 if (Test-Marker $releaseExe 'ed3e self-check') { throw 'the release build contains the test self-check' }
 if (-not (Test-Marker $releaseExe 'This command is only available in the test build.')) { throw 'the release build lost the /cow refusal' }
 Copy-Item $releaseExe (Join-Path $gameDir 'ed-3e.exe') -Force
+Copy-Item (Join-Path $repo 'build\ed-3e.map') (Join-Path $repo 'build\ed-3e-release.map') -Force -ErrorAction SilentlyContinue
 Write-Host ('release : ' + (Get-FileHash (Join-Path $gameDir 'ed-3e.exe') -Algorithm MD5).Hash)

@@ -177,9 +177,7 @@ std::expected<void, std::string> LoadSetMap()
 		RETURN_IF_ERROR(LoadDungeonBase("levels\\towndata\\automap.dun", { 56, 40 }, 0, 0));
 		LoadPaletteAndInitBlending("levels\\towndata\\town.pal");
 		InitNoTriggers();
-		// ed-3e: the Diablo II cow animations still crash the renderer, so the level starts
-		// empty until that is fixed.
-		// Ed3eSpawnCows();
+		Ed3eSpawnCows();
 		Ed3eCowLevelLoaded();
 		break;
 	case SL_NONE:

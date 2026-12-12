@@ -437,6 +437,11 @@ if(EMSCRIPTEN)
   target_link_options(${BIN_TARGET} PRIVATE --pre-js ${CMAKE_CURRENT_SOURCE_DIR}/Packaging/emscripten/emscripten_pre.js)
 endif()
 
+# ed-3e: write a link map next to the binary so crash offsets can be resolved to functions.
+if(MSVC)
+  target_link_options(${BIN_TARGET} PRIVATE /MAP)
+endif()
+
 if(NOT USE_SDL1 AND NOT UWP_LIB)
   target_link_libraries(${BIN_TARGET} PUBLIC ${SDL2_MAIN})
 endif()
