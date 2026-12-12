@@ -352,12 +352,14 @@ std::string Ed3eCowSpriteReport()
 		}
 		const ClxSpriteListOrSheet &sheet = *anim.sprites;
 		const bool isSheet = sheet.isSheet();
-		const size_t numSprites = isSheet ? sheet.sheet().numLists() : sheet.list().numSprites();
+		const size_t numLists = isSheet ? sheet.sheet().numLists() : 0;
+		const size_t frames = isSheet ? sheet.sheet()[0].numSprites() : sheet.list().numSprites();
 		StrAppend(report, StrCat(" [", i, ":frames=", static_cast<int>(data.frames[i]),
-		    ",sheet=", isSheet ? 1 : 0, ",lists=", isSheet ? sheet.sheet().numLists() : 0,
-		    ",sprites=", numSprites, "]"));
-		if (data.frames[i] > 0 && (isSheet ? numSprites != static_cast<size_t>(static_cast<uint8_t>(data.frames[i])) : numSprites != static_cast<size_t>(static_cast<uint8_t>(data.frames[i]))))
+		    ",sheet=", isSheet ? 1 : 0, ",lists=", numLists, ",framesPerDir=", frames, "]"));
+		if (data.frames[i] > 0 && frames != static_cast<size_t>(static_cast<uint8_t>(data.frames[i])))
 			StrAppend(report, " BAD");
+		if (isSheet && numLists != 8)
+			StrAppend(report, " BAD-LISTS");
 	}
 	return report;
 }
