@@ -8,6 +8,7 @@
  * Everything here is inactive unless `Ed3eTestBuild` is true (see ed3e/build_flags.hpp).
  */
 #include "ed3e/test_build.hpp"
+#include "missiles.h"
 
 #include <algorithm>
 #include <cstring>
@@ -140,6 +141,15 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		return false;
 
 	switch (vkey) {
+	case SDLK_F3:
+		// ed-3e test: jump into the cow level.
+		setlvltype = DTYPE_TOWN;
+		StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
+		return true;
+	case SDLK_F2:
+		// ed-3e test: drop a town portal at the hero, like the spell does.
+		AddMissile(MyPlayer->position.tile, MyPlayer->position.tile, Direction::South, MissileID::TownPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
+		return true;
 	case SDLK_F9:
 		// ed-3e test: jump to Diablo's level instead of walking through the whole dungeon.
 		TestWarpArmed = true;

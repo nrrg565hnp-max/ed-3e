@@ -237,8 +237,10 @@ void Ed3eCowPortalTick()
 		const bool hasMissile = std::any_of(Missiles.begin(), Missiles.end(), [](const Missile &missile) {
 			return missile._mitype == MissileID::TownPortal && missile._misource == static_cast<int>(MyPlayer->getId());
 		});
-		if (!hasMissile)
+		if (!hasMissile) {
 			AddPortalInTown(*MyPlayer);
+			LogInfo("ed-3e: town side cow portal placed");
+		}
 	}
 	if (!CowPortalMissileSpawned) {
 		// The missile list is cleared with the level, so the town portal is placed again after

@@ -4,6 +4,7 @@
  * Implementation of missile functionality.
  */
 #include "missiles.h"
+#include "ed3e/cow_level.hpp"
 
 #include <algorithm>
 #include <array>
@@ -2290,7 +2291,9 @@ void AddTownPortal(Missile &missile, AddMissileParameter &parameter)
 			other.duration = 0;
 	}
 	PutMissile(missile);
-	if (missile.sourcePlayer() == MyPlayer && !missile._miDelFlag && leveltype != DTYPE_TOWN) {
+	// ed-3e: the cow level borrows the town tileset but is a real level, so its town portal
+	// has to be registered like any other.
+	if (missile.sourcePlayer() == MyPlayer && !missile._miDelFlag && (leveltype != DTYPE_TOWN || Ed3eInCowLevel())) {
 		if (!setlevel) {
 			NetSendCmdLocParam3(true, CMD_ACTIVATEPORTAL, missile.position.tile, currlevel, leveltype, 0);
 		} else {
