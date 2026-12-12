@@ -171,7 +171,7 @@ std::expected<void, std::string> LoadSetMap()
 	case SL_COW:
 		// ed-3e: placeholder until the Diablo II tileset is converted - the town layout is an
 		// open outdoor area, which is close enough to a pasture to test the level machinery.
-		setlvltype = DTYPE_TOWN;
+		setlvltype = DTYPE_CATHEDRAL;
 		// The Diablo II tileset still crashes the renderer, so the level uses the town layout
 		// as a stand-in until that is fixed.
 		RETURN_IF_ERROR(LoadDungeonBase("levels\\towndata\\automap.dun", { 56, 40 }, 0, 0));

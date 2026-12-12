@@ -1505,6 +1505,14 @@ std::expected<void, std::string> LoadLvlGFX()
 		return {};
 	}
 	case DTYPE_CATHEDRAL:
+		if (setlevel && setlvlnum == SL_COW) {
+			// ed-3e: the cow level is a real dungeon level (so monsters are processed) that
+			// borrows the town artwork.
+			return loadAll(
+			    "levels\\towndata\\town.cel",
+			    "levels\\towndata\\town.til",
+			    "levels\\towndata\\towns");
+		}
 		return loadAll(
 		    "levels\\l1data\\l1.cel",
 		    "levels\\l1data\\l1.til",

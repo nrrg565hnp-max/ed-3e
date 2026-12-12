@@ -231,7 +231,7 @@ std::string TextCmdCow(const std::string_view parameter)
 		StrAppend(ret, _("You are already on a special level."));
 		return ret;
 	}
-	setlvltype = DTYPE_TOWN;
+	setlvltype = DTYPE_CATHEDRAL;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	return ret;
 #endif

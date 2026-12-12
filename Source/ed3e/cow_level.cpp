@@ -286,7 +286,7 @@ void Ed3eEnterCowLevel()
 	CowReturnPending = true;
 	CowPortalMissileSpawned = false;
 	CowPortalArmed = false;
-	setlvltype = DTYPE_TOWN;
+	setlvltype = DTYPE_CATHEDRAL;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	LogInfo("ed-3e: entering the cow level");
 }

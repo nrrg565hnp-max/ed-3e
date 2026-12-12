@@ -770,7 +770,9 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 
 	mi = std::abs(mi) - 1;
 
-	if (leveltype == DTYPE_TOWN) {
+	// ed-3e: the cow level borrows the town level type, but its monsters are real monsters, not
+	// towners - indexing Towners with a monster id crashed.
+	if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel()) {
 		auto &towner = Towners[mi];
 		const Point position = targetBufferPosition + towner.getRenderingOffset();
 		const ClxSprite sprite = towner.currentSprite();

@@ -144,7 +144,7 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 	case SDLK_F3:
 		// ed-3e test: jump into the cow level.
 		if (Ed3eCowLevelAvailable()) {
-			setlvltype = DTYPE_TOWN;
+			setlvltype = DTYPE_CATHEDRAL;
 			StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 		}
 		return true;
