@@ -5,6 +5,7 @@
 #include "engine/backbuffer_state.hpp"
 #include "inv.h"
 #include "ed3e/build_flags.hpp"
+#include "ed3e/cow_level.hpp"
 #include "levels/setmaps.h"
 #include "storm/storm_net.hpp"
 #include "utils/algorithm/container.hpp"
@@ -232,6 +233,17 @@ std::string TextCmdCow(const std::string_view parameter)
 #endif
 }
 
+std::string TextCmdCowExit(const std::string_view /*parameter*/)
+{
+	std::string ret;
+	if (!setlevel || setlvlnum != SL_COW) {
+		StrAppend(ret, _("You are not in the cow level."));
+		return ret;
+	}
+	Ed3eLeaveCowLevel();
+	return ret;
+}
+
 std::string TextCmdPing(const std::string_view parameter)
 {
 	std::string ret;
@@ -269,6 +281,7 @@ std::string TextCmdPing(const std::string_view parameter)
 
 std::vector<TextCmdItem> TextCmdList = {
 	{ "/cow", N_("Test build only: jump into the cow level."), "", &TextCmdCow },
+	{ "/cowexit", N_("Leave the cow level."), "", &TextCmdCowExit },
 	{ "/help", N_("Prints help overview or help for a specific command."), N_("[command]"), &TextCmdHelp },
 	{ "/arena", N_("Enter a PvP Arena."), N_("<arena-number>"), &TextCmdArena },
 	{ "/arenapot", N_("Gives Arena Potions."), N_("<number>"), &TextCmdArenaPot },

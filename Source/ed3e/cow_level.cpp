@@ -88,7 +88,9 @@ bool CowExitArmed;
 
 void Ed3eCowLevelLoaded()
 {
-	CowExitPosition = MyPlayer->position.tile;
+	// The player is placed at the level spawn a moment later, so use the spawn itself: the
+	// portal has to stand where the hero arrives, not where the previous level left them.
+	CowExitPosition = ViewPosition;
 	CowExitArmed = false;
 	AddMissile(CowExitPosition, CowExitPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
 	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
@@ -103,6 +105,14 @@ void Ed3eCowExitTick()
 		return;
 	}
 	if (!CowExitArmed)
+		return;
+	LogInfo("ed-3e: leaving the cow level");
+	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
+}
+
+void Ed3eLeaveCowLevel()
+{
+	if (!setlevel || setlvlnum != SL_COW)
 		return;
 	LogInfo("ed-3e: leaving the cow level");
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);

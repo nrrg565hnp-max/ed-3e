@@ -56,6 +56,9 @@ void Ed3eCowLevelLoaded();
 /** @brief Per frame check: standing on the exit tile returns to town. */
 void Ed3eCowExitTick();
 
+/** @brief Returns to town when the player is in the cow level, otherwise does nothing. */
+void Ed3eLeaveCowLevel();
+
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
 

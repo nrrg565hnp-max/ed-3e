@@ -1,0 +1,66 @@
+# Builds both ed-3e binaries and deploys them to the game folder.
+#
+# The two builds differ only by the ED3E_TEST_BUILD macro. It is easy to deploy a release binary
+# under the test name (or the other way round), so this script verifies the binaries afterwards:
+#
+#   test build    -> contains "ed3e self-check", must NOT contain the /cow refusal text
+#   release build -> contains the /cow refusal text, must NOT contain "ed3e self-check"
+#
+# Usage: powershell -File tools\build_ed3e.ps1
+
+$ErrorActionPreference = 'Stop'
+
+$repo = Split-Path -Parent $PSScriptRoot
+$gameDir = 'D:\桌面\工作区\devilutionx'
+$flagsPath = Join-Path $repo 'Source\ed3e\build_flags.hpp'
+$vsVars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+$cmake = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+
+function Set-TestFlag([int]$value) {
+    $text = [System.IO.File]::ReadAllText($flagsPath)
+    $text = $text -replace '#define ED3E_TEST_BUILD \d', "#define ED3E_TEST_BUILD $value"
+    [System.IO.File]::WriteAllText($flagsPath, $text, (New-Object System.Text.UTF8Encoding($false)))
+    # The macro has to invalidate every translation unit that uses it.
+    foreach ($file in @('Source\ed3e\build_flags.hpp', 'Source\ed3e\test_build.cpp', 'Source\utils\paths.cpp', 'Source\control\control_chat_commands.cpp')) {
+        (Get-Item (Join-Path $repo $file)).LastWriteTime = Get-Date
+    }
+}
+
+function Invoke-Build([string]$name) {
+    $log = Join-Path $repo "build\$name.log"
+    cmd /c "call `"$vsVars`" >nul && `"$cmake`" --build `"$repo\build`" --parallel > `"$log`" 2>&1"
+    if ($LASTEXITCODE -ne 0) {
+        $errors = Select-String -Path $log -Pattern 'error C|error LNK' | Select-Object -First 5
+        throw "build failed: $errors"
+    }
+}
+
+function Test-Marker([string]$path, [string]$needle) {
+    $bytes = [System.IO.File]::ReadAllBytes($path)
+    $pattern = [System.Text.Encoding]::ASCII.GetBytes($needle)
+    for ($i = 0; $i -le $bytes.Length - $pattern.Length; $i++) {
+        if ($bytes[$i] -ne $pattern[0]) { continue }
+        $ok = $true
+        for ($j = 1; $j -lt $pattern.Length; $j++) {
+            if ($bytes[$i + $j] -ne $pattern[$j]) { $ok = $false; break }
+        }
+        if ($ok) { return $true }
+    }
+    return $false
+}
+
+Set-TestFlag 1
+Invoke-Build 'ed3e-test'
+$testExe = Join-Path $repo 'build\ed-3e.exe'
+if (-not (Test-Marker $testExe 'ed3e self-check')) { throw 'the test build is missing its self-check marker' }
+if (Test-Marker $testExe 'This command is only available in the test build.') { throw 'the test build still contains the /cow refusal' }
+Copy-Item $testExe (Join-Path $gameDir 'ed-3e-test.exe') -Force
+Write-Host ('test    : ' + (Get-FileHash (Join-Path $gameDir 'ed-3e-test.exe') -Algorithm MD5).Hash)
+
+Set-TestFlag 0
+Invoke-Build 'ed3e-release'
+$releaseExe = Join-Path $repo 'build\ed-3e.exe'
+if (Test-Marker $releaseExe 'ed3e self-check') { throw 'the release build contains the test self-check' }
+if (-not (Test-Marker $releaseExe 'This command is only available in the test build.')) { throw 'the release build lost the /cow refusal' }
+Copy-Item $releaseExe (Join-Path $gameDir 'ed-3e.exe') -Force
+Write-Host ('release : ' + (Get-FileHash (Join-Path $gameDir 'ed-3e.exe') -Algorithm MD5).Hash)
