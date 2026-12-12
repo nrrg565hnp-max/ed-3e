@@ -1184,7 +1184,9 @@ void DrawOOB(const Surface &out, const Lightmap &lightmap, Point tilePosition, P
 	for (int i = 0; i < rows + 5; i++) { // 5 extra rows needed to make sure everything gets rendered at the bottom half of the screen
 		for (int j = 0; j < columns; j++, tilePosition += Direction::East, targetBufferPosition.x += TILE_WIDTH) {
 			if (!InDungeonBounds(tilePosition)) {
-				if (leveltype == DTYPE_TOWN) {
+				// ed-3e: outside the cow level's map the screen should stay black like in town,
+				// not show the dirt/stone tiles of a dungeon.
+				if (leveltype == DTYPE_TOWN || Ed3eInCowLevel()) {
 					world_draw_black_tile(out, targetBufferPosition.x, targetBufferPosition.y);
 				} else {
 					DrawDirtTile(out, lightmap, tilePosition, targetBufferPosition);
