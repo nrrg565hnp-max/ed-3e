@@ -1,4 +1,5 @@
 #include "levels/setmaps.h"
+#include "utils/log.hpp"
 
 #include "ed3e/cow_level.hpp"
 
@@ -171,10 +172,14 @@ std::expected<void, std::string> LoadSetMap()
 		// ed-3e: placeholder until the Diablo II tileset is converted - the town layout is an
 		// open outdoor area, which is close enough to a pasture to test the level machinery.
 		setlvltype = DTYPE_TOWN;
-		RETURN_IF_ERROR(LoadDungeonBase("nlevels\\cwdata\\cw.dun", { 40, 40 }, 0, 0));
-		LoadPaletteAndInitBlending("nlevels\\cwdata\\cw.pal");
+		// The Diablo II tileset is not finished yet (it crashes the renderer), so the level uses
+		// the town layout as a stand-in until then.
+		RETURN_IF_ERROR(LoadDungeonBase("levels\\towndata\\automap.dun", { 56, 40 }, 0, 0));
+		LoadPaletteAndInitBlending("levels\\towndata\\town.pal");
 		InitNoTriggers();
-		Ed3eSpawnCows();
+		// ed-3e: the Diablo II cow animations still crash the renderer, so the level starts
+		// empty until that is fixed.
+		// Ed3eSpawnCows();
 		break;
 	case SL_NONE:
 #ifdef _DEBUG

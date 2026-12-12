@@ -85,14 +85,22 @@ void Ed3eSpawnCows()
 	_monster_id cowType {};
 	bool found = false;
 	for (size_t i = 0; i < MonstersData.size(); i++) {
-		if (MonstersData[i].spritePath() == "cow\\cow") {
+		const MonsterData &data = MonstersData[i];
+		const char *path = data.spritePath();
+		const bool isCowPath = path != nullptr && path[0] == 'c' && path[1] == 'o' && path[2] == 'w';
+		if (data.name == "Hell Bovine" || isCowPath) {
 			cowType = static_cast<_monster_id>(i);
 			found = true;
 			break;
 		}
 	}
 	if (!found) {
-		LogError("ed-3e: no cow monster in the monster table");
+		LogError("ed-3e: no cow monster in the monster table ({} entries)", MonstersData.size());
+		for (size_t i = 0; i < MonstersData.size(); i++) {
+			const std::string_view path = MonstersData[i].spritePath();
+			if (path.find("cow") != std::string_view::npos)
+				LogError("ed-3e:   candidate {}: '{}'", i, path);
+		}
 		return;
 	}
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(cowType, PLACE_SPECIAL);

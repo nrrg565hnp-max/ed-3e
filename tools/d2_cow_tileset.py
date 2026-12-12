@@ -90,8 +90,13 @@ def encode_right_triangle(diamond):
 
 
 def build_cel(frames):
+    """Builds the CEL table the way the engine reads it.
+
+    The header is `count`, `count` frame offsets and the total file size, i.e. count + 2
+    uint32 values; the engine reads the size from index count + 1 to size its re-encode buffer.
+    """
     count = len(frames)
-    header_size = 4 + 4 * count
+    header_size = 4 * (count + 2)
     offsets = []
     pos = header_size
     body = bytearray()
@@ -99,7 +104,10 @@ def build_cel(frames):
         offsets.append(pos)
         body += frame
         pos += len(frame)
-    return struct.pack("<I", count) + b"".join(struct.pack("<I", o) for o in offsets) + bytes(body)
+    return (struct.pack("<I", count)
+            + b"".join(struct.pack("<I", o) for o in offsets)
+            + struct.pack("<I", pos)
+            + bytes(body))
 
 
 def nearest(d1_palette, color):
@@ -198,7 +206,7 @@ def main():
     # .sol: the border variant is solid, everything else is walkable.
     properties = bytearray()
     for index in range(len(variants)):
-        properties += struct.pack("<I", 1 if index == border_variant else 0)
+        properties.append(1 if index == border_variant else 0)
     with open(os.path.join(out_dir, "cw.sol"), "wb") as handle:
         handle.write(properties)
 
