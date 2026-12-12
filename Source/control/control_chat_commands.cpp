@@ -212,10 +212,16 @@ std::string TextCmdLevelSeed(const std::string_view /*parameter*/)
 	    "Storybook: ", DungeonSeeds[16]);
 }
 
-std::string TextCmdCow(const std::string_view /*parameter*/)
+std::string TextCmdCow(const std::string_view parameter)
 {
 	std::string ret;
-	// ed-3e: debug helper - jump into the cow level without the cow clicking.
+	// ed-3e: test helper - jump into the cow level without the cow clicking. The gate is a
+	// preprocessor branch, so the released binary does not contain the warp at all.
+#if !ED3E_TEST_BUILD
+	(void)parameter;
+	StrAppend(ret, _("This command is only available in the test build."));
+	return ret;
+#else
 	if (setlevel) {
 		StrAppend(ret, _("You are already on a special level."));
 		return ret;
@@ -223,6 +229,7 @@ std::string TextCmdCow(const std::string_view /*parameter*/)
 	setlvltype = DTYPE_TOWN;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	return ret;
+#endif
 }
 
 std::string TextCmdPing(const std::string_view parameter)
