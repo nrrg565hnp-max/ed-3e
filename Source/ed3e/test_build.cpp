@@ -22,6 +22,7 @@
 
 #include "diablo.h"
 #include "ed3e/build_flags.hpp"
+#include "ed3e/cow_level.hpp"
 #include "ed3e/d2_art.hpp"
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary.hpp"
@@ -658,6 +659,12 @@ void RunSelfCheck()
 	LogInfo(StrCat("ed3e self-check: ", d2ArtSprites > 0 ? "PASS" : "INFO", " Diablo II gem/rune art sprites (", d2ArtSprites,
 	    d2ArtSprites > 0 ? ", d2data.mpq + d2exp.mpq in use" : ", using the mod's own artwork", ")"));
 	if (d2ArtSprites > 0 && d2ArtSprites != 37)
+		failures++;
+
+	// 22. ed-3e: the cow portal counts one moo per click and stops once open.
+	const bool cowOk = Ed3eCowSelfCheck();
+	LogInfo(StrCat("ed3e self-check: ", cowOk ? "PASS" : "FAIL", " cow portal counter"));
+	if (!cowOk)
 		failures++;
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));

@@ -12,6 +12,7 @@
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/progress.hpp"
 #include "ed3e/ending.hpp"
+#include "ed3e/cow_level.hpp"
 #include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
 
@@ -2844,6 +2845,7 @@ bool Ed3eLoadProgressFromSave()
 		return true;
 	}
 	Ed3eApplyProgress();
+	Ed3eResetCowPortal();
 	return true;
 }
 
@@ -3004,6 +3006,7 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	// generated from the freshly initialised quest table - the purified fountain was drawn as foul
 	// water for the whole session and nothing repaired it in single player.
 	Ed3eApplyProgress();
+	Ed3eResetCowPortal();
 	RETURN_IF_ERROR(LoadGameLevel(true, ENTRY_MAIN));
 	LogInfo("ed-3e: LoadGame done");
 	(void)firstflag;

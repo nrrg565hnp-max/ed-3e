@@ -56,8 +56,11 @@ enum _setlevels : int8_t {
 	SL_ARENA_HELL,
 	SL_ARENA_CIRCLE_OF_LIFE,
 
+	/** ed-3e: the secret cow level. */
+	SL_COW,
+
 	SL_FIRST_ARENA = SL_ARENA_CHURCH,
-	SL_LAST = SL_ARENA_CIRCLE_OF_LIFE,
+	SL_LAST = SL_COW,
 };
 
 inline bool IsArenaLevel(_setlevels setLevel)

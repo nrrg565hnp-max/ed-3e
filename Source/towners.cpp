@@ -1,3 +1,4 @@
+#include "ed3e/cow_level.hpp"
 #include "towners.h"
 
 #include <algorithm>
@@ -515,7 +516,7 @@ void TalkToCow(Player &player, Towner &cow)
 			CowClicks = 0;
 
 		CowPlaying = SfxID::Cow2;
-	} else if (CowClicks >= 8 && !gbIsSpawn) {
+	} else if (CowClicks >= 8 && !gbIsSpawn && !Ed3eCowPortalPending()) {
 		CowClicks = 4;
 
 		static const HeroSpeech SnSfx[3] = {
@@ -530,6 +531,9 @@ void TalkToCow(Player &player, Towner &cow)
 	}
 
 	PlaySfxLoc(CowPlaying, cow.position);
+
+	// ed-3e: every moo that actually plays counts towards the secret cow level portal.
+	Ed3eCowMooed(player);
 }
 
 void TalkToFarmer(Player &player, Towner &farmer)

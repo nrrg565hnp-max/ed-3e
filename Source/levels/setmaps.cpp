@@ -1,5 +1,7 @@
 #include "levels/setmaps.h"
 
+#include "ed3e/cow_level.hpp"
+
 #include <cstdint>
 #include <expected>
 
@@ -34,6 +36,7 @@ const char *const QuestLevelNames[] = {
 	N_("Church Arena"),
 	N_("Hell Arena"),
 	N_("Circle of Life Arena"),
+	N_("Cow Level"),
 };
 
 namespace {
@@ -163,6 +166,15 @@ std::expected<void, std::string> LoadSetMap()
 		break;
 	case SL_ARENA_CIRCLE_OF_LIFE:
 		RETURN_IF_ERROR(LoadArenaMap("arena\\circle_of_death.dun", { 30, 26 }, { 29, 26 }));
+		break;
+	case SL_COW:
+		// ed-3e: placeholder until the Diablo II tileset is converted - the town layout is an
+		// open outdoor area, which is close enough to a pasture to test the level machinery.
+		setlvltype = DTYPE_TOWN;
+		RETURN_IF_ERROR(LoadDungeonBase("nlevels\\cwdata\\cw.dun", { 40, 40 }, 0, 0));
+		LoadPaletteAndInitBlending("nlevels\\cwdata\\cw.pal");
+		InitNoTriggers();
+		Ed3eSpawnCows();
 		break;
 	case SL_NONE:
 #ifdef _DEBUG

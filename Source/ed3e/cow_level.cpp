@@ -1,0 +1,142 @@
+/**
+ * @file cow_level.cpp
+ *
+ * ed-3e: the secret cow level entry counter, see cow_level.hpp.
+ */
+#include "ed3e/cow_level.hpp"
+
+#include <string_view>
+
+#include "diablo.h"
+#include "ed3e/progress.hpp"
+#include "interfac.h"
+#include "levels/gendung.h"
+#include "monster.h"
+#include "player.h"
+#include "tables/monstdat.h"
+#include "utils/log.hpp"
+
+namespace devilution {
+
+int Ed3eCowClicks;
+bool Ed3eCowPortalOpened;
+
+bool Ed3eCowPortalPending()
+{
+	if (Ed3eCowPortalOpened)
+		return false;
+	return Ed3eProgress[Ed3eActiveDifficulty].completed != 0;
+}
+
+void Ed3eResetCowPortal()
+{
+	Ed3eCowClicks = 0;
+	Ed3eCowPortalOpened = false;
+}
+
+bool Ed3eCowMooed(Player &player)
+{
+	if (!Ed3eCowPortalPending())
+		return false;
+	Ed3eCowClicks++;
+	if (Ed3eCowClicks < Ed3eCowPortalClicksNeeded)
+		return false;
+
+	Ed3eCowPortalOpened = true;
+	Ed3eCowClicks = 0;
+	// The hero line is the signal that the portal is there.
+	player.SaySpecific(HeroSpeech::YepThatsACowAlright);
+	LogInfo("ed3e: the cow portal opens ({} moos)", Ed3eCowPortalClicksNeeded);
+	Ed3eEnterCowLevel();
+	return true;
+}
+
+namespace {
+
+/** @brief Fixed cow positions on the level (world tiles). */
+constexpr Point CowPositions[] = {
+	{ 30, 30 }, { 40, 30 }, { 50, 30 }, { 30, 40 }, { 50, 40 },
+	{ 30, 50 }, { 40, 50 }, { 50, 50 }, { 36, 36 }, { 44, 44 },
+};
+
+} // namespace
+
+void Ed3eSpawnCows()
+{
+	// The cow monster is a data-only monster (its id is not part of the compiled enum), so look it
+	// up by its sprite path.
+	_monster_id cowType {};
+	bool found = false;
+	for (size_t i = 0; i < MonstersData.size(); i++) {
+		if (MonstersData[i].spritePath() == "cow\\cow") {
+			cowType = static_cast<_monster_id>(i);
+			found = true;
+			break;
+		}
+	}
+	if (!found) {
+		LogError("ed-3e: no cow monster in the monster table");
+		return;
+	}
+	const std::expected<size_t, std::string> typeIndex = AddMonsterType(cowType, PLACE_SPECIAL);
+	if (!typeIndex.has_value()) {
+		LogError("ed-3e: cannot register the cow monster: {}", typeIndex.error());
+		return;
+	}
+	CMonster &levelType = LevelMonsterTypes[*typeIndex];
+	if (levelType.animData == nullptr) {
+		const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
+		if (!gfxResult.has_value()) {
+			LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
+			return;
+		}
+	}
+	int spawned = 0;
+	for (const Point &position : CowPositions) {
+		if (AddMonster(position, Direction::South, *typeIndex, true) != nullptr)
+			spawned++;
+	}
+	LogInfo("ed-3e: cow level spawned {} cows", spawned);
+}
+
+void Ed3eEnterCowLevel()
+{
+	if (setlevel)
+		return;
+	setlvltype = DTYPE_TOWN;
+	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
+	LogInfo("ed-3e: entering the cow level");
+}
+
+bool Ed3eCowSelfCheck()
+{
+	const uint8_t previousDifficulty = Ed3eActiveDifficulty;
+	const uint8_t previousCompleted = Ed3eProgress[Ed3eActiveDifficulty].completed;
+	Ed3eActiveDifficulty = 0;
+	Ed3eResetCowPortal();
+
+	bool ok = true;
+
+	// Before Diablo is dead a moo never counts.
+	Ed3eProgress[0].completed = 0;
+	Player dummy;
+	ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowClicks == 0;
+
+	// After the kill every moo counts once.
+	Ed3eProgress[0].completed = 1;
+	for (int i = 1; i < Ed3eCowPortalClicksNeeded; i++) {
+		ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowClicks == i;
+	}
+	// The last moo opens the portal.
+	ok = ok && Ed3eCowMooed(dummy) && Ed3eCowPortalOpened;
+
+	// Once open, more moos do nothing.
+	ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowPortalOpened && !Ed3eCowPortalPending();
+
+	Ed3eResetCowPortal();
+	Ed3eProgress[0].completed = previousCompleted;
+	Ed3eActiveDifficulty = previousDifficulty;
+	return ok;
+}
+
+} // namespace devilution

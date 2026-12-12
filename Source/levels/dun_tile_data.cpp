@@ -71,6 +71,8 @@ std::unique_ptr<uint16_t[]> LoadMinData(size_t &tileCount)
 {
 	switch (leveltype) {
 	case DTYPE_TOWN: {
+		if (setlevel && setlvlnum == SL_COW)
+			return LoadFileInMemWithStatus<uint16_t>("nlevels\\cwdata\\cw.min", &tileCount).value();
 		auto min = LoadFileInMemWithStatus<uint16_t>("nlevels\\towndata\\town.min", &tileCount);
 		if (!min.has_value()) {
 			return LoadFileInMem<uint16_t>("levels\\towndata\\town.min", &tileCount);
@@ -101,6 +103,10 @@ std::expected<void, std::string> LoadLevelSOLData()
 {
 	switch (leveltype) {
 	case DTYPE_TOWN:
+		if (setlevel && setlvlnum == SL_COW) {
+			RETURN_IF_ERROR(LoadIntegralFileInMemWithStatus("nlevels\\cwdata\\cw.sol", SOLData));
+			break;
+		}
 		if (!LoadIntegralFileInMemWithStatus("nlevels\\towndata\\town.sol", SOLData).has_value()) {
 			RETURN_IF_ERROR(LoadIntegralFileInMemWithStatus("levels\\towndata\\town.sol", SOLData));
 		}

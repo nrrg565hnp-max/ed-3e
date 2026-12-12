@@ -1,0 +1,50 @@
+/**
+ * @file cow_level.hpp
+ *
+ * ed-3e: the secret cow level entry, see docs/奶牛关设计.md.
+ *
+ * After Diablo has been defeated in the current difficulty the town cows can be "milked": every
+ * click that actually plays a moo counts once (the vanilla `TalkToCow` already refuses clicks while
+ * a moo is still playing). When the counter reaches `Ed3eCowPortalClicksNeeded` the hero says a
+ * line and the portal opens.
+ */
+#pragma once
+
+#include <cstdint>
+
+#include "player.h"
+#include "sound_effect_enums.h"
+
+namespace devilution {
+
+/** @brief Number of moos needed to open the portal (the user left the value open; easy to change). */
+constexpr int Ed3eCowPortalClicksNeeded = 13;
+
+/** @brief Moo counter of the current game, shared by every town cow. */
+extern int Ed3eCowClicks;
+/** @brief True once the portal of this game has been opened. */
+extern bool Ed3eCowPortalOpened;
+
+/** @brief True when the cows can be milked: Diablo is dead in this difficulty and no portal is open. */
+bool Ed3eCowPortalPending();
+
+/** @brief Resets the per-game cow state (called when a game starts). */
+void Ed3eResetCowPortal();
+
+/**
+ * @brief Registers one moo and opens the portal once the counter is full.
+ *
+ * @return true when this moo opened the portal.
+ */
+bool Ed3eCowMooed(Player &player);
+
+/** @brief Fills the current level with cows (called while the cow level is created). */
+void Ed3eSpawnCows();
+
+/** @brief Warps the player into the secret cow level. */
+void Ed3eEnterCowLevel();
+
+/** @brief Self-check of the counter rules, returns true when every rule holds. */
+bool Ed3eCowSelfCheck();
+
+} // namespace devilution

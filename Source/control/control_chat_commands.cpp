@@ -4,6 +4,7 @@
 #include "diablo_msg.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "inv.h"
+#include "ed3e/build_flags.hpp"
 #include "levels/setmaps.h"
 #include "storm/storm_net.hpp"
 #include "utils/algorithm/container.hpp"
@@ -211,6 +212,23 @@ std::string TextCmdLevelSeed(const std::string_view /*parameter*/)
 	    "Storybook: ", DungeonSeeds[16]);
 }
 
+std::string TextCmdCow(const std::string_view /*parameter*/)
+{
+	std::string ret;
+	// ed-3e: test helper - lets the test build jump into the cow level without the cow clicking.
+	if (!Ed3eTestBuild) {
+		StrAppend(ret, _("This command is only available in the test build."));
+		return ret;
+	}
+	if (setlevel) {
+		StrAppend(ret, _("You are already on a special level."));
+		return ret;
+	}
+	setlvltype = DTYPE_TOWN;
+	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
+	return ret;
+}
+
 std::string TextCmdPing(const std::string_view parameter)
 {
 	std::string ret;
@@ -247,6 +265,7 @@ std::string TextCmdPing(const std::string_view parameter)
 }
 
 std::vector<TextCmdItem> TextCmdList = {
+	{ "/cow", N_("Test build only: jump into the cow level."), "", &TextCmdCow },
 	{ "/help", N_("Prints help overview or help for a specific command."), N_("[command]"), &TextCmdHelp },
 	{ "/arena", N_("Enter a PvP Arena."), N_("<arena-number>"), &TextCmdArena },
 	{ "/arenapot", N_("Gives Arena Potions."), N_("<number>"), &TextCmdArenaPot },
