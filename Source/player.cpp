@@ -535,6 +535,11 @@ bool DamageWeapon(Player &player, unsigned damageFrequency)
 
 bool PlrHitMonst(Player &player, Monster &monster, bool adjacentDamage = false)
 {
+	// ed-3e: a melee swing picks its target from the tile in front of the player, not from the
+	// cursor, so the player's own summons (the revived monster, the elemental) could be hit even
+	// though they can not be selected. Their golem flag marks them as player minions.
+	if (monster.isPlayerMinion())
+		return false;
 	int hper = 0;
 
 	if (!monster.isPossibleToHit())
