@@ -1,4 +1,5 @@
 #include "controls/plrctrls.h"
+#include "ed3e/cow_level.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -250,7 +251,7 @@ bool HasRangedSpell()
 	    && spl != SpellID::TownPortal
 	    && spl != SpellID::Teleport
 	    && GetSpellData(spl).isTargeted()
-	    && !GetSpellData(spl).isAllowedInTown();
+	    && !GetSpellData(spl).isAllowedInTown() && !Ed3eInCowLevel();
 }
 
 bool CanTargetMonster(const Monster &monster)

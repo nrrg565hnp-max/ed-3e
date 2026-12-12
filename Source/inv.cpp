@@ -17,6 +17,7 @@
 #endif
 
 #include "DiabloUI/ui_flags.hpp"
+#include "ed3e/cow_level.hpp"
 #include "controls/control_mode.hpp"
 #include "controls/plrctrls.h"
 #include "diablo_msg.hpp"
@@ -2164,7 +2165,7 @@ void ConsumeScroll(Player &player)
 
 bool CanUseScroll(Player &player, SpellID spell)
 {
-	if (leveltype == DTYPE_TOWN && !GetSpellData(spell).isAllowedInTown())
+	if (leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && !GetSpellData(spell).isAllowedInTown())
 		return false;
 
 	return HasInventoryOrBeltItem(player, [spell](const Item &item) {
@@ -2295,7 +2296,7 @@ bool UseInvItem(int cii)
 
 	CloseGoldDrop();
 
-	if (item->isScroll() && leveltype == DTYPE_TOWN && !GetSpellData(item->_iSpell).isAllowedInTown()) {
+	if (item->isScroll() && leveltype == DTYPE_TOWN && !Ed3eInCowLevel() && !GetSpellData(item->_iSpell).isAllowedInTown()) {
 		return true;
 	}
 
