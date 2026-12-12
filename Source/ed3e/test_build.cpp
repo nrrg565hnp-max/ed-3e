@@ -661,7 +661,7 @@ void RunSelfCheck()
 	if (d2ArtSprites > 0 && d2ArtSprites != 37)
 		failures++;
 
-	// 22. ed-3e: the cow portal counts one moo per click and stops once open.
+	// 22. ed-3e: Cain opens the cow portal once Diablo is dead in this difficulty.
 	const bool cowOk = Ed3eCowSelfCheck();
 	LogInfo(StrCat("ed3e self-check: ", cowOk ? "PASS" : "FAIL", " cow portal counter"));
 	if (!cowOk)

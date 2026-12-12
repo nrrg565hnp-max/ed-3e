@@ -1,34 +1,30 @@
 /**
  * @file cow_level.cpp
  *
- * ed-3e: the secret cow level entry counter, see cow_level.hpp.
+ * ed-3e: the secret cow level, see cow_level.hpp.
  */
 #include "ed3e/cow_level.hpp"
 
+#include <algorithm>
+#include <cstdlib>
 #include <string_view>
 
 #include "diablo.h"
 #include "ed3e/progress.hpp"
 #include "interfac.h"
 #include "levels/gendung.h"
+#include "missiles.h"
 #include "monster.h"
 #include "player.h"
-#include "missiles.h"
 #include "tables/monstdat.h"
 #include "utils/log.hpp"
 
 namespace devilution {
 
-int Ed3eCowClicks;
 bool Ed3eCowPortalOpened;
 
 namespace {
-/**
- * @brief True while the self-check drives the counter.
- *
- * The test build runs the counter rules on every town entry; without this flag the final moo
- * would open a real portal at the player and swallow the thirteen clicks of the actual game.
- */
+/** @brief True while the self-check drives the rule, so it never opens a real portal. */
 bool CowSelfCheckRunning = false;
 } // namespace
 
@@ -41,31 +37,19 @@ bool Ed3eCowPortalPending()
 
 void Ed3eResetCowPortal()
 {
-	Ed3eCowClicks = 0;
 	Ed3eCowPortalOpened = false;
 }
 
-bool Ed3eCowMooed(Player &player)
+void Ed3eCowCainTalked(Player &player)
 {
-	if (!Ed3eCowPortalPending()) {
-		LogInfo("ed3e: cow moo ignored (difficulty {}, diablo killed {}, portal open {})",
-		    static_cast<int>(Ed3eActiveDifficulty), Ed3eProgress[Ed3eActiveDifficulty].completed != 0, Ed3eCowPortalOpened);
-		return false;
-	}
-	Ed3eCowClicks++;
-	LogInfo("ed3e: cow moo {}/{}", Ed3eCowClicks, Ed3eCowPortalClicksNeeded);
-	if (Ed3eCowClicks < Ed3eCowPortalClicksNeeded)
-		return false;
-
+	if (!Ed3eCowPortalPending())
+		return;
 	Ed3eCowPortalOpened = true;
-	Ed3eCowClicks = 0;
-	// The hero line is the signal that the portal is there.
-	if (!CowSelfCheckRunning)
-		player.SaySpecific(HeroSpeech::YepThatsACowAlright);
-	LogInfo("ed3e: the cow portal opens ({} moos)", Ed3eCowPortalClicksNeeded);
-	if (!CowSelfCheckRunning)
-		Ed3eOpenCowPortal();
-	return true;
+	if (CowSelfCheckRunning)
+		return;
+	player.SaySpecific(HeroSpeech::YepThatsACowAlright);
+	LogInfo("ed3e: Cain opens the cow portal");
+	Ed3eOpenCowPortal();
 }
 
 namespace {
@@ -75,10 +59,6 @@ constexpr Point CowPositions[] = {
 	{ 30, 30 }, { 40, 30 }, { 50, 30 }, { 30, 40 }, { 50, 40 },
 	{ 30, 50 }, { 40, 50 }, { 50, 50 }, { 36, 36 }, { 44, 44 },
 };
-
-} // namespace
-
-namespace {
 
 /** @brief Level tile the way back stands on, and whether the player stepped off it once. */
 Point CowExitPosition;
@@ -136,7 +116,7 @@ void Ed3eLeaveCowLevel()
 void Ed3eSpawnCows()
 {
 	// The cow monster is a data-only monster (its id is not part of the compiled enum), so look it
-	// up by its sprite path.
+	// up by its name or sprite path.
 	_monster_id cowType {};
 	bool found = false;
 	for (size_t i = 0; i < MonstersData.size(); i++) {
@@ -151,11 +131,6 @@ void Ed3eSpawnCows()
 	}
 	if (!found) {
 		LogError("ed-3e: no cow monster in the monster table ({} entries)", MonstersData.size());
-		for (size_t i = 0; i < MonstersData.size(); i++) {
-			const std::string_view path = MonstersData[i].spritePath();
-			if (path.find("cow") != std::string_view::npos)
-				LogError("ed-3e:   candidate {}: '{}'", i, path);
-		}
 		return;
 	}
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(cowType, PLACE_SPECIAL);
@@ -236,23 +211,20 @@ bool Ed3eCowSelfCheck()
 
 	bool ok = true;
 
-	// Before Diablo is dead a moo never counts.
+	// Before Diablo is dead Cain cannot open the way.
 	Ed3eProgress[0].completed = 0;
-	// Use the real player: a local Player is large and only partly initialised, and speech
-	// triggered on it crashed the game.
 	Player &dummy = *MyPlayer;
-	ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowClicks == 0;
+	ok = ok && !Ed3eCowPortalPending() && !Ed3eCowPortalOpened;
 
-	// After the kill every moo counts once.
+	// After the kill the portal is available and Cain opens it.
 	Ed3eProgress[0].completed = 1;
-	for (int i = 1; i < Ed3eCowPortalClicksNeeded; i++) {
-		ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowClicks == i;
-	}
-	// The last moo opens the portal.
-	ok = ok && Ed3eCowMooed(dummy) && Ed3eCowPortalOpened;
-
-	// Once open, more moos do nothing.
-	ok = ok && !Ed3eCowMooed(dummy) && Ed3eCowPortalOpened && !Ed3eCowPortalPending();
+	ok = ok && Ed3eCowPortalPending() && !Ed3eCowPortalOpened;
+	Ed3eCowCainTalked(dummy);
+	ok = ok && Ed3eCowPortalOpened && !Ed3eCowPortalPending();
+	// Talking to Cain again must not open another portal (it is already open).
+	const bool wasOpened = Ed3eCowPortalOpened;
+	Ed3eCowCainTalked(dummy);
+	ok = ok && wasOpened && Ed3eCowPortalOpened;
 
 	Ed3eResetCowPortal();
 	CowSelfCheckRunning = false;

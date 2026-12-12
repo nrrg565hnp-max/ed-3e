@@ -17,26 +17,17 @@
 
 namespace devilution {
 
-/** @brief Number of moos needed to open the portal (the user left the value open; easy to change). */
-constexpr int Ed3eCowPortalClicksNeeded = 3;
-
-/** @brief Moo counter of the current game, shared by every town cow. */
-extern int Ed3eCowClicks;
 /** @brief True once the portal of this game has been opened. */
 extern bool Ed3eCowPortalOpened;
 
-/** @brief True when the cows can be milked: Diablo is dead in this difficulty and no portal is open. */
+/** @brief True when Cain can open the way: Diablo is dead in this difficulty and no portal is open. */
 bool Ed3eCowPortalPending();
 
 /** @brief Resets the per-game cow state (called when a game starts). */
 void Ed3eResetCowPortal();
 
-/**
- * @brief Registers one moo and opens the portal once the counter is full.
- *
- * @return true when this moo opened the portal.
- */
-bool Ed3eCowMooed(Player &player);
+/** @brief Talking to Cain opens the portal once Diablo is dead in this difficulty. */
+void Ed3eCowCainTalked(Player &player);
 
 /** @brief Fills the current level with cows (called while the cow level is created). */
 void Ed3eSpawnCows();

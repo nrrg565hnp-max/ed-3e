@@ -500,6 +500,8 @@ void TalkToStoryteller(Player &player, Towner & /*storyteller*/)
 	}
 
 	TownerTalk(TEXT_STORY1);
+	// ed-3e: once Diablo has fallen in this difficulty Cain can point the way to the cow level.
+	Ed3eCowCainTalked(player);
 	StartStore(TalkID::Storyteller);
 }
 
@@ -533,7 +535,7 @@ void TalkToCow(Player &player, Towner &cow)
 	PlaySfxLoc(CowPlaying, cow.position);
 
 	// ed-3e: every moo that actually plays counts towards the secret cow level portal.
-	Ed3eCowMooed(player);
+	// ed-3e: the cow level is opened by Cain now, milking the cows does nothing.
 }
 
 void TalkToFarmer(Player &player, Towner &farmer)
