@@ -54,7 +54,10 @@ void Ed3eProcessManaRegen(Player &player, uint32_t elapsedMs)
 	if (player.ed3eManaRegenMs < ManaRegenStepMs)
 		return;
 
-	const int points = Ed3eManaRegenPerSecond(player._pMaxMana.whole());
+	// Round the fractional maximum up: whole() truncates 240.5 to 240 and would need 121 seconds,
+	// one second past the promised two minutes. `raw()` has six fractional bits.
+	const int maxMana = static_cast<int>((player._pMaxMana.raw() + 63) / 64);
+	const int points = Ed3eManaRegenPerSecond(maxMana);
 	if (points <= 0)
 		return;
 	const Fixed26_6 gain = Fixed26_6::fromInt(points);
@@ -136,13 +139,21 @@ bool Ed3eManaRegenSelfCheck()
 		Ed3eProcessManaRegen(deadHero, 50);
 	const bool deadBlocked = deadHero._pMana == 0;
 
-	const bool refillOk = notYet && full && smallNotYet && smallFull && clamped && noManaBlocked && deadBlocked;
+	// The fractional maximum is rounded up: 240.5 regenerates 3 per second, not 2 (which would take
+	// 121 seconds).
+	Player fractionalCeilHero = freshHero(240, 0);
+	fractionalCeilHero._pMaxMana = Fixed26_6::fromRaw(Fixed26_6::fromInt(240).raw() + 32);
+	fractionalCeilHero._pMaxManaBase = fractionalCeilHero._pMaxMana;
+	Ed3eProcessManaRegen(fractionalCeilHero, 1000);
+	const bool fractionalCeil = fractionalCeilHero._pMana == 3;
+
+	const bool refillOk = notYet && full && smallNotYet && smallFull && clamped && fractionalCeil && noManaBlocked && deadBlocked;
 	ok = ok && refillOk;
 	LogInfo(StrCat("ed3e self-check: ", ok ? "PASS" : "FAIL",
 	    " mana regeneration (per second ", Ed3eManaRegenPerSecond(240), " for 240, 2 short at 119 s ",
 	    notYet ? 1 : 0, ", full at 120 s ", full ? 1 : 0, ", 100 points full at 100 s ", smallFull ? 1 : 0,
-	    ", fractional clamped ", clamped ? 1 : 0, ", no mana item blocks ", noManaBlocked ? 1 : 0,
-	    ", death blocks ", deadBlocked ? 1 : 0, ")"));
+	    ", fractional clamped ", clamped ? 1 : 0, ", fractional rounded up ", fractionalCeil ? 1 : 0,
+	    ", no mana item blocks ", noManaBlocked ? 1 : 0, ", death blocks ", deadBlocked ? 1 : 0, ")"));
 	return ok;
 }
 #endif // ED3E_TEST_BUILD

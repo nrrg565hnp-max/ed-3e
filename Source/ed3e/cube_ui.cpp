@@ -1198,11 +1198,24 @@ bool Ed3eCubeSelfCheck()
 	CubeItems.push_back(socketGem[3]);
 	const bool badGemMixRejected = !TryCraft();
 
-	// A crafted item is its own quality: the socket formula leaves it alone, it can never be a drop
-	// and the best roll is a maximum level reward only.
-	Item craftedCopy = craftedAmuletOk ? CubeItems[0] : Ed3eCreateCraftedAmulet(10);
+	// A crafted item is its own quality: even a socketable base with CRAFTED quality is refused, it
+	// can never be a drop and the best roll is a maximum level reward only.
+	Item craftedCopy = Ed3eCreateCraftedAmulet(10);
 	const bool craftedNotSocketable = !Ed3eAddSocket(craftedCopy) && Ed3eSocketCount(craftedCopy) == 0;
-	const bool craftedNeverDrops = AllItemsList[static_cast<size_t>(IDI_ED3E_CRAFTED_AMULET)].dropRate == 0;
+	Item craftedSword = magicSword;
+	craftedSword._iMagical = ITEM_QUALITY_CRAFTED;
+	const bool craftedQualityRefused = !Ed3eAddSocket(craftedSword) && Ed3eSocketCount(craftedSword) == 0;
+	const _item_indexes craftedRows[] = {
+		IDI_ED3E_CRAFTED_AMULET,
+		IDI_ED3E_CRAFTED_RING_FIRE,
+		IDI_ED3E_CRAFTED_RING_LIGHTNING,
+		IDI_ED3E_CRAFTED_RING_MAGIC,
+		IDI_ED3E_SOJ,
+		IDI_ED3E_MANALD,
+	};
+	bool craftedNeverDrops = true;
+	for (const _item_indexes idx : craftedRows)
+		craftedNeverDrops = craftedNeverDrops && AllItemsList[static_cast<size_t>(idx)].dropRate == 0;
 	const int maxLevel = static_cast<int>(GetMaximumCharacterLevel());
 	const bool craftedChanceMaxOnly = maxLevel > 1
 	    && Ed3eCraftedBestChancePercent(maxLevel) == 100
@@ -1377,7 +1390,7 @@ bool Ed3eCubeSelfCheck()
 	    && uniqueRerollRejected && twoItemsRejected && socketOk && secondSocketRejected
 	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket
 	    && craftedAmuletOk && craftedRingRejected && plainAmuletRejected && badGemMixRejected
-	    && craftedNotSocketable && craftedNeverDrops && craftedChanceMaxOnly && craftedRollOk
+	    && craftedNotSocketable && craftedQualityRefused && craftedNeverDrops && craftedChanceMaxOnly && craftedRollOk
 	    && craftedMigrationOk && craftedRebuildMigrationOk
 	    && fireRingOk && lightningRingOk && magicRingOk && amethystRingRejected && skullRingRejected
 	    && plainRingGemRejected && amuletGemRejected && d2RingOk && d2DuplicateRingRejected

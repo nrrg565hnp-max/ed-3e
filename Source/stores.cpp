@@ -3305,6 +3305,9 @@ bool SmithWillBuy(const Item &item)
 {
 	if (item.isEmpty())
 		return false;
+	// ed-3e: crafted gear is made at the combine window only and is never sold.
+	if (item._iMagical == ITEM_QUALITY_CRAFTED)
+		return false;
 
 	if (item._iMiscId > IMISC_OILFIRST && item._iMiscId < IMISC_OILLAST)
 		return true;
@@ -3326,6 +3329,9 @@ bool SmithWillBuy(const Item &item)
 bool WitchWillBuy(const Item &item)
 {
 	if (item.isEmpty())
+		return false;
+	// ed-3e: crafted gear is made at the combine window only and is never sold.
+	if (item._iMagical == ITEM_QUALITY_CRAFTED)
 		return false;
 
 	bool rv = false;

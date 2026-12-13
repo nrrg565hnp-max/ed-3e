@@ -148,10 +148,12 @@ void PackItem(ItemPack &packedItem, const Item &item, bool isHellfire)
 		packedItem.idx = 0xFFFF;
 	} else {
 		auto idx = item.IDidx;
-		if (!isHellfire) {
+		// ed-3e: the runes, gems and crafted rows live above the vanilla mapping range; remapping
+		// them would turn them into 0xFFFF (the "empty item" marker) in the compact hero record.
+		if (!isHellfire && idx < IDI_NUM_DEFAULT_ITEMS) {
 			idx = RemapItemIdxToDiablo(idx);
 		}
-		if (gbIsSpawn) {
+		if (gbIsSpawn && idx < IDI_NUM_DEFAULT_ITEMS) {
 			idx = RemapItemIdxToSpawn(idx);
 		}
 		packedItem.idx = Swap16LE(idx);
@@ -336,10 +338,11 @@ void UnPackItem(const ItemPack &packedItem, const Player &player, Item &item, bo
 
 	auto idx = static_cast<_item_indexes>(Swap16LE(packedItem.idx));
 
-	if (gbIsSpawn) {
+	// ed-3e: only the vanilla mapping range is remapped; the mod's own rows are stored as-is.
+	if (gbIsSpawn && idx < IDI_NUM_DEFAULT_ITEMS) {
 		idx = RemapItemIdxFromSpawn(idx);
 	}
-	if (!isHellfire) {
+	if (!isHellfire && idx < IDI_NUM_DEFAULT_ITEMS) {
 		idx = RemapItemIdxFromDiablo(idx);
 	}
 

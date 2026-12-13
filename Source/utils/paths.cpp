@@ -115,7 +115,9 @@ const std::string &PrefPath()
 		// ed-3e: the test build keeps its saves and settings away from the real ones.
 		prefPath = FromSDL(SDL_GetPrefPath("devxmods", Ed3eTestBuild ? "ed3e_test" : "ed3e"));
 #if !defined(__amigaos__) && !defined(__DJGPP__)
-		if (FileExistsAndIsWriteable("diablo.ini")) {
+		// ed-3e: the test build must never fall back to a portable diablo.ini, or its saves and
+		// settings would end up in the real profile.
+		if (!Ed3eTestBuild && FileExistsAndIsWriteable("diablo.ini")) {
 			prefPath = std::string();
 		}
 #endif
@@ -137,7 +139,9 @@ const std::string &ConfigPath()
 		// ed-3e: the test build keeps its saves and settings away from the real ones.
 		configPath = FromSDL(SDL_GetPrefPath("devxmods", Ed3eTestBuild ? "ed3e_test" : "ed3e"));
 #if !defined(__amigaos__) && !defined(__DJGPP__)
-		if (FileExistsAndIsWriteable("diablo.ini")) {
+		// ed-3e: the test build must never fall back to a portable diablo.ini, or its saves and
+		// settings would end up in the real profile.
+		if (!Ed3eTestBuild && FileExistsAndIsWriteable("diablo.ini")) {
 			configPath = std::string();
 		}
 #endif

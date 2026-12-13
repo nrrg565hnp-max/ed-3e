@@ -1103,11 +1103,15 @@ void Ed3eTestBuildTick()
 		}
 	}
 
-	// ed-3e test: run the harmless half of the self check once, as soon as the game reaches town,
-	// so the log always carries the result without anyone having to press a key.
+	// ed-3e test: run the self check once, as soon as the game reaches town, so the log always
+	// carries the result without anyone having to press a key. The checks mutate a lot of in-memory
+	// state on purpose (and advance the RNG), so the random seed is put back afterwards; the rest is
+	// test-build-only behaviour.
 	if (!SelfCheckLogged && leveltype == DTYPE_TOWN) {
 		SelfCheckLogged = true;
+		const uint32_t rngState = GetLCGEngineState();
 		RunSelfCheck();
+		SetRndSeed(rngState);
 	}
 
 	if (TestGemResetArmed && leveltype == DTYPE_TOWN) {
