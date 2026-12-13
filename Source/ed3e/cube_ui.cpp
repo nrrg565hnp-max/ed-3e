@@ -1093,13 +1093,27 @@ bool Ed3eCubeSelfCheck()
 	const bool badGemMixRejected = !TryCraft();
 
 	// A crafted item is its own quality: the socket formula leaves it alone, it can never be a drop
-	// and the best roll stays rarer than half even at the maximum level.
+	// and the best roll is a maximum level reward only.
 	Item craftedCopy = craftedAmuletOk ? CubeItems[0] : Ed3eCreateCraftedAmulet(10);
 	const bool craftedNotSocketable = !Ed3eAddSocket(craftedCopy) && Ed3eSocketCount(craftedCopy) == 0;
 	const bool craftedNeverDrops = AllItemsList[static_cast<size_t>(IDI_ED3E_CRAFTED_AMULET)].dropRate == 0;
-	const int bestChanceAtMax = Ed3eCraftedBestChancePercent(static_cast<int>(GetMaximumCharacterLevel()));
-	const bool craftedChanceCapped = bestChanceAtMax > 0 && bestChanceAtMax <= 60
-	    && Ed3eCraftedBestChancePercent(1) < bestChanceAtMax;
+	const int maxLevel = static_cast<int>(GetMaximumCharacterLevel());
+	const bool craftedChanceMaxOnly = maxLevel > 1
+	    && Ed3eCraftedBestChancePercent(maxLevel) == 100
+	    && Ed3eCraftedBestChancePercent(maxLevel - 1) == 0;
+	// And the roll follows that: below the maximum level neither the amulet nor a ring ever rolls its
+	// best value, at the maximum level both always do.
+	bool craftedRollOk = true;
+	for (int i = 0; i < 200; i++) {
+		if (Ed3eRollCraftedResist(maxLevel - 1, CraftedRingMaxResist) >= CraftedRingMaxResist
+		    || Ed3eRollCraftedResist(maxLevel - 1, CraftedAmuletMaxResist) >= CraftedAmuletMaxResist)
+			craftedRollOk = false;
+	}
+	for (int i = 0; i < 5; i++) {
+		if (Ed3eRollCraftedResist(maxLevel, CraftedRingMaxResist) != CraftedRingMaxResist
+		    || Ed3eRollCraftedResist(maxLevel, CraftedAmuletMaxResist) != CraftedAmuletMaxResist)
+			craftedRollOk = false;
+	}
 
 	// One magic ring + one perfect gem makes the matching crafted resistance ring.
 	CubeItems.clear();
@@ -1157,7 +1171,7 @@ bool Ed3eCubeSelfCheck()
 	    && uniqueRerollRejected && twoItemsRejected && socketOk && secondSocketRejected
 	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket
 	    && craftedAmuletOk && craftedRingRejected && plainAmuletRejected && badGemMixRejected
-	    && craftedNotSocketable && craftedNeverDrops && craftedChanceCapped
+	    && craftedNotSocketable && craftedNeverDrops && craftedChanceMaxOnly && craftedRollOk
 	    && fireRingOk && lightningRingOk && magicRingOk && amethystRingRejected && skullRingRejected
 	    && plainRingGemRejected && amuletGemRejected;
 }

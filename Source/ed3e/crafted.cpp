@@ -27,8 +27,6 @@ constexpr uint32_t CraftedValueShift = 25;
 constexpr uint32_t CraftedValueMask = 0x7F;
 
 constexpr int MinCraftedResist = 1;
-/** @brief The best roll never happens more often than this, not even at the maximum level. */
-constexpr int MaxBestChancePercent = 60;
 
 /** @brief Which of the three resistances a crafted item grants (all of them for the amulet). */
 enum class CraftedResistance {
@@ -121,13 +119,14 @@ bool Ed3eIsCraftedItemIndex(_item_indexes idx)
 int Ed3eCraftedBestChancePercent(int level)
 {
 	const int maxLevel = std::max(1, static_cast<int>(GetMaximumCharacterLevel()));
-	const int clamped = std::clamp(level, 1, maxLevel);
-	return MaxBestChancePercent * clamped / maxLevel;
+	return level >= maxLevel ? 100 : 0;
 }
 
 int Ed3eRollCraftedResist(int level, int maxResist)
 {
-	if (GenerateRnd(100) < Ed3eCraftedBestChancePercent(level))
+	// The best roll is a maximum level reward only: below it the value is uniformly chosen from
+	// 1..maxResist-1, so a partial hero can never carry a fully rolled piece.
+	if (Ed3eCraftedBestChancePercent(level) >= 100)
 		return maxResist;
 	return MinCraftedResist + GenerateRnd(maxResist - MinCraftedResist);
 }

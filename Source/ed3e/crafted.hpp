@@ -28,18 +28,18 @@ bool Ed3eIsCraftedItem(const Item &item);
 bool Ed3eIsCraftedItemIndex(_item_indexes idx);
 
 /**
- * @brief The chance in percent that a craft gives the best possible resistance at the given level.
+ * @brief The chance in percent that a craft gives the best possible resistance.
  *
- * It grows linearly with the level and stops at 60, so even a maximum level hero gets the best
- * roll less often than not.
+ * The best roll is a maximum level reward: 0 below the maximum character level (a hero there can
+ * never roll it) and 100 at the maximum level.
  */
 int Ed3eCraftedBestChancePercent(int level);
 
 /**
  * @brief Rolls a resistance for a freshly crafted item, 1..maxResist.
  *
- * The best value (maxResist) has Ed3eCraftedBestChancePercent() percent chance; everything else is
- * uniform in 1..maxResist-1.
+ * Below the maximum character level the value is uniform in 1..maxResist-1, so the best value never
+ * drops; at the maximum level every craft gives maxResist.
  */
 int Ed3eRollCraftedResist(int level, int maxResist);
 
