@@ -46,6 +46,22 @@ function Test-Marker([string]$path, [string]$needle) {
     return $text.Contains($needle)
 }
 
+# The MSVC include notes are localized ("??: ????:"), so ninja records no header
+# dependencies for this build. A header edit would then leave object files compiled against the
+# old layout, and mixing two Player layouts corrupts the game state. Rebuild every source file
+# when a header is newer than the newest object.
+function Reset-ObjectsIfHeadersChanged {
+    $objDir = Join-Path $repo 'build\Source\CMakeFiles'
+    if (-not (Test-Path $objDir)) { return }
+    $newestHeader = Get-ChildItem (Join-Path $repo 'Source') -Recurse -Include *.h, *.hpp | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $newestObject = Get-ChildItem $objDir -Recurse -Filter *.obj | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    if ($null -eq $newestObject -or ($null -ne $newestHeader -and $newestHeader.LastWriteTime -gt $newestObject.LastWriteTime)) {
+        Get-ChildItem $objDir -Recurse -Filter *.obj | Remove-Item -Force
+        Write-Host 'a header changed: rebuilding every source file'
+    }
+}
+
+Reset-ObjectsIfHeadersChanged
 Set-TestFlag 1
 Invoke-Build 'ed3e-test'
 $testExe = Join-Path $repo 'build\ed-3e.exe'

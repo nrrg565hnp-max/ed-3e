@@ -962,15 +962,21 @@ void RunSelfCheck()
 		CalcSelfItems(equipped);
 		const bool repairedCounts = equipped.InvBody[INVLOC_HAND_LEFT]._iStatFlag;
 
-		// Unidentified magic items cannot be worn, even when a stale flag says they can.
+		// Unidentified magic items cannot be worn, even when a stale flag says they can. A fresh
+		// hero is used here: the hands of the one above are taken by the repaired sword, and
+		// AutoEquip() cannot equip into an occupied slot.
+		Player wearer {};
+		wearer._pBaseStr = wearer._pStrength = 200;
+		wearer._pBaseMag = wearer._pMagic = 200;
+		wearer._pBaseDex = wearer._pDexterity = 200;
 		Item hidden;
 		InitializeItem(hidden, IDI_WARRIOR);
 		hidden._iMagical = ITEM_QUALITY_MAGIC;
 		hidden._iIdentified = false;
 		hidden._iStatFlag = true; // a stale flag, as a stash or a shop item carries it
-		const bool hiddenRejected = !AutoEquip(equipped, hidden, false) && !equipped.CanUseItem(hidden) && !Ed3eItemIsKnown(hidden);
+		const bool hiddenRejected = !AutoEquip(wearer, hidden, false) && !wearer.CanUseItem(hidden) && !Ed3eItemIsKnown(hidden);
 		hidden._iIdentified = true;
-		const bool identifiedAccepted = AutoEquip(equipped, hidden, false) && equipped.CanUseItem(hidden) && Ed3eItemIsKnown(hidden);
+		const bool identifiedAccepted = AutoEquip(wearer, hidden, false) && wearer.CanUseItem(hidden) && Ed3eItemIsKnown(hidden);
 
 		const bool equipmentOk = wearOne && wearLast && stayBroken && neverWears && noDurability
 		    && brokenIgnored && repairedCounts && hiddenRejected && identifiedAccepted;

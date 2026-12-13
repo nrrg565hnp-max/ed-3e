@@ -361,6 +361,11 @@ _item_indexes JewelryBase(ItemType type, int level)
 		const ItemData &data = AllItemsList[index];
 		if (data.iMiscId != miscId)
 			continue;
+		// ed-3e: only the real, droppable base rings and amulets count. The crafted rows (and the
+		// quest jewelry) carry the same misc id but are not a base item; picking one would hand
+		// out a magic item whose index later reads as a crafted item.
+		if (data.dropRate == 0)
+			continue;
 		const auto idx = static_cast<_item_indexes>(index);
 		if (!lowest.has_value() || data.iMinMLvl < AllItemsList[static_cast<size_t>(*lowest)].iMinMLvl)
 			lowest = idx;
