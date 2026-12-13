@@ -2089,22 +2089,6 @@ void InitKeymapActions()
 	    DisplaySpellsKeyPressed,
 	    nullptr,
 	    CanPlayerTakeAction);
-	options.Keymapper.AddAction(
-	    "QuickSave",
-	    N_("Quick save"),
-	    N_("Saves the game."),
-	    SDLK_F2,
-	    [] { gamemenu_save_game(false); },
-	    nullptr,
-	    [&]() { return !gbIsMultiplayer && CanPlayerTakeAction(); });
-	options.Keymapper.AddAction(
-	    "QuickLoad",
-	    N_("Quick load"),
-	    N_("Loads the game."),
-	    SDLK_F3,
-	    [] { gamemenu_load_game(false); },
-	    nullptr,
-	    [&]() { return !gbIsMultiplayer && gbValidSaveFile && !IsPlayerInStore() && IsGameRunning(); });
 #ifndef NOEXIT
 	options.Keymapper.AddAction(
 	    "QuitGame",
@@ -2699,22 +2683,6 @@ void InitPadmapActions()
 	        ControllerButton_BUTTON_BACK,
 	    },
 	    toggleGameMenu);
-	options.Padmapper.AddAction(
-	    "QuickSave",
-	    N_("Quick save"),
-	    N_("Saves the game."),
-	    ControllerButton_NONE,
-	    [] { gamemenu_save_game(false); },
-	    nullptr,
-	    [&]() { return !gbIsMultiplayer && CanPlayerTakeAction(); });
-	options.Padmapper.AddAction(
-	    "QuickLoad",
-	    N_("Quick load"),
-	    N_("Loads the game."),
-	    ControllerButton_NONE,
-	    [] { gamemenu_load_game(false); },
-	    nullptr,
-	    [&]() { return !gbIsMultiplayer && gbValidSaveFile && !IsPlayerInStore() && IsGameRunning(); });
 	options.Padmapper.AddAction(
 	    "ItemHighlighting",
 	    N_("Item highlighting"),
