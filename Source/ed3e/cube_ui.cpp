@@ -392,6 +392,17 @@ bool CraftReroll(Item &result)
 	// The item keeps its base (a ring stays a ring, an armour stays that armour), only the affixes
 	// and their values are rolled again, at the hero's level.
 	result = CreateMagicItem(*MyPlayer, rerolled->IDidx, MyPlayer->getCharacterLevel());
+
+	// ed-3e: it also keeps the socket the socket formula gave it, together with whatever sits in
+	// it. The fresh roll has no socket, so the contents have to be re-baked into the new affixes.
+	if (const int sockets = Ed3eSocketCount(*rerolled); sockets > 0) {
+		result._iSockets = static_cast<uint8_t>(sockets);
+		for (int i = 0; i < 3; i++)
+			result._iSockGems[i] = rerolled->_iSockGems[i];
+		Ed3eStoreSocketCount(result);
+		Ed3eApplySocketBonuses(result);
+		Ed3eUpdateSocketName(result);
+	}
 	return true;
 }
 
@@ -425,11 +436,8 @@ bool CraftSocket(Item &result)
 	}
 	if (gems != PerfectGemsPerSocket || !hasRune || socketed == nullptr)
 		return false;
-	if (socketed->_iMagical != ITEM_QUALITY_MAGIC && socketed->_iMagical != ITEM_QUALITY_UNIQUE)
-		return false;
-	// Jewelry is excluded (it is not socketable), and a second use on the same item is refused.
-	if (!Ed3eIsSocketable(*socketed) || Ed3eSocketCount(*socketed) != 0)
-		return false;
+	// Jewelry is excluded (it is not socketable) and white gear is refused - Ed3eAddSocket() is the
+	// single place that decides all of it, including that the formula only works once per item.
 	result = *socketed;
 	return Ed3eAddSocket(result);
 }
@@ -940,13 +948,26 @@ bool Ed3eCubeSelfCheck()
 	CubeItems.push_back(runeTwelve);
 	const bool duplicateGemRejected = !TryCraft();
 
+	// Rerolling a socketed item keeps the socket and whatever sits in it.
+	CubeItems.clear();
+	Item socketedWithGem = socketedSword;
+	socketedWithGem._iSockGems[0] = 1; // a chipped ruby, the first gem of the table
+	Ed3eStoreSocketCount(socketedWithGem);
+	for (int i = 0; i < PerfectSkullsPerReroll; i++)
+		CubeItems.push_back(skull);
+	CubeItems.push_back(socketedWithGem);
+	const bool rerolledSocketed = TryCraft();
+	const bool rerollKeptSocket = rerolledSocketed && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == socketedWithGem.IDidx
+	    && Ed3eSocketCount(CubeItems[0]) == 1 && CubeItems[0]._iSockGems[0] == 1;
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
 	    && badPotionRejected && ringsOk && amuletsOk && plainRingRejected && uniqueRingRejected
 	    && mixedJewelryRejected && lowLevelOk && rerollOk && fewSkullsRejected && plainRerollRejected
 	    && uniqueRerollRejected && twoItemsRejected && socketOk && secondSocketRejected
-	    && jewelryRejected && plainSocketRejected && duplicateGemRejected;
+	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket;
 }
 
 } // namespace devilution

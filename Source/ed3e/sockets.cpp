@@ -342,8 +342,12 @@ void Ed3eStoreSocketCount(Item &item)
 
 bool Ed3eAddSocket(Item &item)
 {
-	// ed-3e: the crafting formula gives a socket to gear that has none. It may only be used once
-	// per item: an item that already has a socket (crafted, or rolled for a white one) is refused.
+	// ed-3e: this is the only way a magic or unique item ever gets a socket - drops and merchants
+	// roll sockets on normal (white) gear only - and it gives exactly one. White gear is refused
+	// here as well, so a plain item can never be socketed by crafting, and an item that already
+	// carries a socket (crafted earlier, or rolled for a white one) is refused too.
+	if (item._iMagical != ITEM_QUALITY_MAGIC && item._iMagical != ITEM_QUALITY_UNIQUE)
+		return false;
 	if (!Ed3eIsSocketable(item) || Ed3eSocketCount(item) != 0)
 		return false;
 

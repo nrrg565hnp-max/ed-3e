@@ -132,6 +132,17 @@ constexpr RuneWord RuneWords[] = {
 
 static_assert(sizeof(RuneWords) / sizeof(RuneWords[0]) == RuneWordCount, "the rune word table and RuneWordCount disagree");
 
+// ed-3e: no rune word may fit into a single socket. A magic or unique item only ever gets one
+// socket (the crafting formula, Ed3eAddSocket()), so a one rune word would make it possible to
+// turn an affixed item into a rune word item, which the design rules out on purpose.
+static_assert([] {
+	for (const RuneWord &word : RuneWords) {
+		if (word.runeCount < 2)
+			return false;
+	}
+	return true;
+}(), "every rune word needs at least two runes, a magic item only ever gets one socket");
+
 /** @brief Bakes one bonus block into the item's stat fields (shared by runes and rune words). */
 void ApplyBonus(Item &item, const RuneBonus &bonus, int sign)
 {
