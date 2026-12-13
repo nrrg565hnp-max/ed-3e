@@ -1037,3 +1037,6 @@ msgstr "乔丹之石"
 
 msgid "Manald Heal"
 msgstr "马娜德的治疗"
+
+msgid "Test: crafted items dropped"
+msgstr "测试：手工装备已丢在地上"

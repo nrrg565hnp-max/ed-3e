@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 #include "utils/paths.h"
 #include <filesystem>
 
@@ -33,6 +34,7 @@
 #include "ed3e/mercenary.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "diablo_msg.hpp"
+#include "ed3e/crafted.hpp"
 #include "ed3e/cube_ui.hpp"
 #include "ed3e/gemdrop.hpp"
 #include "ed3e/mana_regen.hpp"
@@ -65,8 +67,7 @@ namespace devilution {
 
 #if ED3E_TEST_BUILD
 
-/** @brief F12: defined below the key handler, declared here for it. */
-/** @brief Logs the regression self check once the game reaches town. */
+/** @brief Logs the regression self check once the game reaches town (defined below the key handler). */
 void RunSelfCheck();
 
 namespace {
@@ -262,6 +263,28 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 		// ed-3e test: remove the duplicated gems from the backpack and hand out one of each.
 		if (MyPlayer != nullptr)
 			TestGemResetArmed = true;
+		return true;
+	case SDLK_F12:
+		// ed-3e test (GM): simulate one craft of every recipe that makes a crafted (手工) item - the
+		// all resistance amulet, the three single resistance rings and one of the two Diablo II
+		// rings - and drop the results at the hero. The ingredients are not needed.
+		if (MyPlayer != nullptr) {
+			const int level = MyPlayer->getCharacterLevel();
+			Item made[] = {
+				Ed3eCreateCraftedAmulet(Ed3eRollCraftedResist(level, CraftedAmuletMaxResist)),
+				Ed3eCreateCraftedRing(IDI_ED3E_CRAFTED_RING_FIRE, Ed3eRollCraftedResist(level, CraftedRingMaxResist)),
+				Ed3eCreateCraftedRing(IDI_ED3E_CRAFTED_RING_LIGHTNING, Ed3eRollCraftedResist(level, CraftedRingMaxResist)),
+				Ed3eCreateCraftedRing(IDI_ED3E_CRAFTED_RING_MAGIC, Ed3eRollCraftedResist(level, CraftedRingMaxResist)),
+				Ed3eCreateD2Ring(GenerateRnd(2) == 0 ? IDI_ED3E_SOJ : IDI_ED3E_MANALD),
+			};
+			for (Item &item : made) {
+				const Point spot = GetSuperItemLoc(MyPlayer->position.tile);
+				if (spot.x == 0 && spot.y == 0)
+					break; // no free tile nearby
+				PlaceItemInWorld(std::move(item), spot);
+			}
+			InitDiabloMsg(_("Test: crafted items dropped"));
+		}
 		return true;
 	default:
 		return false;
