@@ -12,6 +12,7 @@
 #include "controls/game_controls.h"
 #include "controls/plrctrls.h"
 #include "cursor.h"
+#include "ed3e/cube_ui.hpp"
 #include "engine/point.hpp"
 #include "levels/dun_tile_data.hpp"
 #include "monster.h"
@@ -132,6 +133,11 @@ void RepeatPlayerAction()
 		return;
 
 	if (IsPlayerInStore())
+		return;
+
+	// ed-3e: a held mouse button must not keep walking the hero while the combine slots still
+	// hold items the backpack could not take.
+	if (IsCubeOpen && !Ed3eGetCubeItems().empty())
 		return;
 
 	if (LastPlayerAction == PlayerActionType::None)

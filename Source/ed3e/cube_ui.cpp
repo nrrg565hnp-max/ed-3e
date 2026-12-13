@@ -748,8 +748,9 @@ void CloseCubePanel()
 		return;
 
 	// Everything still in the slots has to go back to the player. Anything that does not fit stays
-	// in its slot and keeps the panel open - dropping it somewhere would be a surprise. (The save
-	// file keeps the slots as well, so even quitting here no longer loses the items.)
+	// in its slot and keeps the panel open - dropping it somewhere would be a surprise. The slots
+	// are not saved: leaving the game with items still here discards them (the hero also cannot
+	// move while the slots hold items, so the panel cannot be used as a remote stash).
 	// Every item that does fit is erased from the slots right away: AutoPlaceItemInInventory()
 	// copies the item into the backpack, so keeping the source would duplicate it on every close
 	// attempt (a failed close is retried from Escape, the backpack button and Space).

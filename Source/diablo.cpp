@@ -461,6 +461,11 @@ void LeftMouseDown(uint16_t modState)
 					}
 				}
 			} else {
+				// ed-3e: while the combine slots hold items the backpack could not take, the hero
+				// must not walk, pick up, enter a portal or trigger anything in the world - the
+				// panel only closes by putting the items back.
+				if (IsCubeOpen && !Ed3eGetCubeItems().empty())
+					return;
 				CheckLevelButton();
 				if (!LevelButtonDown)
 					LeftMouseCmd(isShiftHeld);
@@ -1031,6 +1036,10 @@ void RunGameLoop(interface_mode uMsg)
 	// ed-3e: always persist the character and the quest progress when leaving.
 	pfile_write_hero(/*writeGameData=*/true);
 	sfile_write_stash();
+	// ed-3e: the combine slots are not part of the save. Leaving the game with items still in them
+	// swallows the items (the player's own risk), and clearing them here also stops the vector from
+	// leaking into the next character through the still-running process.
+	Ed3eSetCubeItems({});
 	// ed-3e: the mercenary panels and entity belong to this game, not to the menu.
 	CloseMercenaryPanels();
 	RemoveMercenaryEntity();
@@ -3330,11 +3339,6 @@ void LoadGameLevelFirstFlagEntry()
 	}
 	InitStores();
 	InitAutomapOnce();
-	// ed-3e: the combine slots were restored from the save. Show them right away: whatever did
-	// not fit into the backpack at load time would otherwise stay invisible until the next visit
-	// to the smith, which is exactly the "my item disappeared" surprise this restores.
-	if (!HeadlessMode && !Ed3eGetCubeItems().empty())
-		OpenCubePanel();
 }
 
 void LoadGameLevelStores()

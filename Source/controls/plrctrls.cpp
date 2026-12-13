@@ -1,5 +1,6 @@
 #include "controls/plrctrls.h"
 #include "ed3e/cow_level.hpp"
+#include "ed3e/cube_ui.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -1743,6 +1744,12 @@ bool IsPathBlocked(Point position, Direction dir)
 
 void WalkInDir(Player &player, AxisDirection dir)
 {
+	// ed-3e: while the combine slots hold items the backpack could not take, the hero must not
+	// walk away - that turned the panel into a remote stash. The panel only closes by putting the
+	// items back (or the game is left, which swallows them).
+	if (IsCubeOpen && !Ed3eGetCubeItems().empty())
+		return;
+
 	if (dir.x == AxisDirectionX_NONE && dir.y == AxisDirectionY_NONE) {
 		if (ControlMode != ControlTypes::KeyboardAndMouse && player.walkpath[0] != WALK_NONE && player.destAction == ACTION_NONE)
 			NetSendCmdLoc(player.getId(), true, CMD_WALKXY, player.position.future); // Stop walking

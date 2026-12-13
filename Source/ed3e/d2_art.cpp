@@ -58,6 +58,8 @@ std::optional<MpqArchive> D2ExpArchive;
 bool TriedArchives;
 std::optional<OwnedClxSpriteList> Sheet;
 bool SheetTried;
+/** @brief The palette generation the current sheet was quantized with (see GetPaletteGeneration). */
+unsigned SheetPaletteGeneration;
 
 /** @brief The directories the game looks for its MPQ archives in (base path, prefs, config). */
 std::vector<std::string> SearchPaths()
@@ -382,9 +384,19 @@ bool EnsureArchives()
 
 bool EnsureSheet()
 {
-	if (SheetTried)
-		return Sheet.has_value();
+	// The icon colours are quantized against the palette that is loaded when the sheet is built.
+	// The palette changes per level, and before a level is loaded it is still the menu palette -
+	// a sheet built then kept the wrong (gold) colours for the whole session. Rebuild it whenever
+	// the game palette has been replaced.
+	const unsigned generation = GetPaletteGeneration();
+	if (Sheet.has_value() && SheetPaletteGeneration == generation)
+		return true;
+	if (SheetTried && SheetPaletteGeneration == generation)
+		return false;
+
 	SheetTried = true;
+	SheetPaletteGeneration = generation;
+	Sheet.reset();
 	if (!EnsureArchives())
 		return false;
 	if (!BuildSheet()) {

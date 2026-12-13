@@ -11,12 +11,16 @@
   `CubeItems`，而 `AutoPlaceItemInInventory()` 是复制进背包、不删源；背包放不下最后一件时，
   已放回的那几件同时留在框里，再按 ESC / 空格 / 点世界（一次按键会反复调用关闭）就继续复制。
   现在每成功放回一件就立即从 `CubeItems` 里 erase，失败（放不下）才保留；面板仍会保持打开。
-- **合成框内容进存档**：新增存档条目 `cubeitems`（版本 1、hellfire 标记、数量、逐件 `SaveItem`），
-  `pfile_write_hero()` 每次写游戏数据时都重写它（空框也写，避免旧文件复活物品）。
-  `LoadGame()` 读取后先清空再恢复，能放进背包的直接放回，放不下的留在框里；
-  `LoadGameLevelFirstFlagEntry()` 在框里还有物品时打开合成面板，让玩家立刻看到（不再“消失”）。
-  新游戏（`WM_DIABNEWGAME`）会清空合成框，不会把上一角色的物品带过来。
-  `CompactSaveArchive()` 的固定条目白名单里也加上了 `cubeitems`，否则每次压缩存档都会把它丢掉。
+- **合成框内容不写存档，有物品时不能移动**：一开始试过新增存档条目 `cubeitems` 把框里的物品存下来，
+  复查时发现读档阶段 `AutoPlaceItemInInventory()` 会算物品尺寸，从而在**关卡调色板加载之前**就构建
+  D2 宝石/符文图集，整局的宝石/符文被量化成菜单调色板的金色——就是玩家报的“非正式退出后着色坏掉”。
+  按设计改成：合成框**不写存档**，`LoadGame()`、新游戏、离开游戏（`RunGameLoop` 末尾）一律清空；
+  把东西留在框里退出就是直接吞掉。`CloseCubePanel()` 失败（背包放不下）时面板保持打开，同时
+  `WalkInDir()`、`RepeatPlayerAction()` 和世界左键都被拦住，只能把物品放回背包或丢掉，不能再把
+  面板当远程小仓库。
+- **D2 宝石/符文图集按调色板重建**：图集颜色是拿 `logical_palette` 量化出来的，而它每个关卡都会换。
+  以前图集只建一次，若在菜单/读档阶段提前构建，整局颜色就是错的；现在 `EnsureSheet()` 记录
+  `GetPaletteGeneration()`，调色板变了就重建（`Source/ed3e/d2_art.cpp`）。
 - **正式版混入测试编译单元**：`Set-TestFlag` 原来只 touch 6 个文件，先 test 后 release 时其余
   260 多个目标文件仍是 `ED3E_TEST_BUILD=1` 的，正式版里因此留着 `msg.cpp` 的 `ed3e-pick:` 日志
   和 `inv.cpp` 的 `ed3e: pickup refused`。现在 `Set-TestFlag` 会扫描 `Source` 下所有引用

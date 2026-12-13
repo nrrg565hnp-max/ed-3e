@@ -23,12 +23,12 @@ extern bool IsCubeOpen;
 /**
  * @brief The items currently lying in the 3 x 4 slots.
  *
- * The save file keeps them too (see Loadsave's "cubeitems" entry), so items that could not be
- * given back to the player before the game ended are recovered on the next load.
+ * The slots are deliberately not saved: while they hold items the hero cannot move, and leaving
+ * the game with items still in them discards the items.
  */
 std::vector<Item> &Ed3eGetCubeItems();
 
-/** @brief Replaces the slot contents and closes the panel (used when loading a save). */
+/** @brief Replaces the slot contents and closes the panel (new game, load, leaving the game). */
 void Ed3eSetCubeItems(std::vector<Item> items);
 
 /** @brief Opens the panel (closing the other panels first) and loads its artwork once. */
@@ -37,8 +37,8 @@ void OpenCubePanel();
 /**
  * @brief Closes the panel, giving everything still in the slots back to the player.
  *
- * Items that do not fit in the backpack keep the panel open instead. The save file also keeps the
- * slot contents ("cubeitems"), so nothing is lost if the game ends while the backpack is full.
+ * Items that do not fit in the backpack keep the panel open instead. The slots are not saved:
+ * while they hold items the hero cannot move, and leaving the game discards whatever is left.
  */
 void CloseCubePanel();
 

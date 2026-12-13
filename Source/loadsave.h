@@ -40,8 +40,6 @@ std::expected<void, std::string> LoadGame(bool firstflag);
 bool Ed3eLoadProgressFromSave();
 void SaveHotkeys(SaveWriter &saveWriter, const Player &player);
 void SaveHeroItems(SaveWriter &saveWriter, Player &player);
-/** @brief ed-3e: the items lying in the combine slots, so they survive a save/exit. */
-void SaveCubeItems(SaveWriter &saveWriter);
 void SaveGameData(SaveWriter &saveWriter);
 void SaveGame();
 void SaveLevel(SaveWriter &saveWriter);

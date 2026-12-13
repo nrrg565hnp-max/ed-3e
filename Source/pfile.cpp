@@ -588,9 +588,6 @@ void pfile_write_hero(SaveWriter &saveWriter, bool writeGameData)
 {
 	if (writeGameData) {
 		SaveGameData(saveWriter);
-		// ed-3e: the combine slots are game state as well; the entry has to be rewritten on every
-		// save, including the empty case, so a stale copy cannot come back.
-		SaveCubeItems(saveWriter);
 		RenameTempToPerm(saveWriter);
 	}
 	PlayerPack pkplr;
@@ -732,7 +729,7 @@ void CompactSaveArchive(uint32_t saveNum)
 	// carried-forward archive keeps the replaced copies as dead bytes; rewriting the
 	// archive from these entries keeps the save at its real size.
 	static constexpr const char *FixedNames[] = {
-		"game", "hero", "hotkeys", "heroitems", "cubeitems", "ed3e", "additionalMissiles", "levelseeds"
+		"game", "hero", "hotkeys", "heroitems", "ed3e", "additionalMissiles", "levelseeds"
 	};
 
 	std::vector<SaveArchiveEntry> entries;
