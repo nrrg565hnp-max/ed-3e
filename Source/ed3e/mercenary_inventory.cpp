@@ -127,7 +127,6 @@ void PullMercenaryInventory()
 			continue;
 		remappedIndex[i] = static_cast<int8_t>(merc._pNumInv + 1);
 		merc.InvList[merc._pNumInv] = profile.inventory[i];
-		merc.InvList[merc._pNumInv]._iStatFlag = true;
 		merc._pNumInv++;
 	}
 	for (int cell = 0; cell < InventoryGridCells; cell++) {
@@ -140,10 +139,15 @@ void PullMercenaryInventory()
 		merc.InvGrid[cell] = reference > 0 ? remappedIndex[oldIndex] : static_cast<int8_t>(-remappedIndex[oldIndex]);
 	}
 
-	for (int slot = 0; slot < NUM_INVLOC; slot++) {
+	for (int slot = 0; slot < NUM_INVLOC; slot++)
 		merc.InvBody[slot] = profile.equipment[slot];
-		merc.InvBody[slot]._iStatFlag = !merc.InvBody[slot].isEmpty();
-	}
+
+	// ed-3e: the "usable" flag is computed, never assumed: CalcPlrInv() marks the equipped items
+	// (through CalcSelfItems()) and the backpack items that the mercenary cannot wear, is not
+	// strong enough for, or that are not identified yet. It also has to run after the items are in
+	// place - it used to run before them and every item was reset to "usable" afterwards, which is
+	// why a freshly identified item kept looking red until the next click on the panel.
+	CalcPlrInv(merc, false);
 }
 
 void PushMercenaryInventory()

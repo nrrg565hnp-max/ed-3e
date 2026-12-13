@@ -2984,11 +2984,15 @@ void CalcPlrInv(Player &player, bool loadgfx)
 	}
 	CalcPlrItemVals(player, loadgfx);
 
+	// Now that stat gains from equipped items have been calculated, mark unusable scrolls etc.
+	// ed-3e: this runs for every player, not only the hero - the mercenary's backpack is flagged
+	// by the same check, so an item identified at Cain's stops being drawn red right away instead
+	// of waiting for the next click on the mercenary panel.
+	for (Item &item : InventoryAndBeltPlayerItemsRange { player }) {
+		item.updateRequiredStatsCacheForPlayer(player);
+	}
+
 	if (&player == MyPlayer) {
-		// Now that stat gains from equipped items have been calculated, mark unusable scrolls etc
-		for (Item &item : InventoryAndBeltPlayerItemsRange { player }) {
-			item.updateRequiredStatsCacheForPlayer(player);
-		}
 		player.CalcScrolls();
 		if (IsStashOpen) {
 			// If stash is open, ensure the items are displayed correctly
