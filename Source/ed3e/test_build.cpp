@@ -38,6 +38,7 @@
 #include "ed3e/mana_regen.hpp"
 #include "ed3e/runes.hpp"
 #include "ed3e/titles.hpp"
+#include "ed3e/unique_rings.hpp"
 #include "utils/log.hpp"
 #include "utils/str_cat.hpp"
 #include "ed3e/progress.hpp"
@@ -968,6 +969,17 @@ void RunSelfCheck()
 		LogInfo(StrCat("ed3e self-check: ", manaOk ? "PASS" : "FAIL",
 		    " passive mana regeneration (a full pool within two minutes)"));
 		if (!manaOk)
+			failures++;
+	}
+
+	// 32. ed-3e: the two Diablo II unique rings (their item rows, their unique rows, the bonuses,
+	// the record round trip), and the combine recipe that makes them out of the five classic rings.
+	// The recipe itself is part of the combine window self check above.
+	{
+		const bool ringsOk = Ed3eD2RingSelfCheck();
+		LogInfo(StrCat("ed3e self-check: ", ringsOk ? "PASS" : "FAIL",
+		    " Diablo II unique rings (The Stone of Jordan, Manald Heal)"));
+		if (!ringsOk)
 			failures++;
 	}
 

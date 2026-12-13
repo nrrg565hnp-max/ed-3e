@@ -24,7 +24,7 @@ function Set-TestFlag([int]$value) {
     $text = $text -replace '#define ED3E_TEST_BUILD \d', "#define ED3E_TEST_BUILD $value"
     [System.IO.File]::WriteAllText($flagsPath, $text, (New-Object System.Text.UTF8Encoding($false)))
     # The macro has to invalidate every translation unit that uses it.
-    foreach ($file in @('Source\ed3e\build_flags.hpp', 'Source\ed3e\mana_regen.cpp', 'Source\ed3e\test_build.cpp', 'Source\utils\paths.cpp', 'Source\control\control_chat_commands.cpp')) {
+    foreach ($file in @('Source\ed3e\build_flags.hpp', 'Source\ed3e\mana_regen.cpp', 'Source\ed3e\unique_rings.cpp', 'Source\ed3e\test_build.cpp', 'Source\utils\paths.cpp', 'Source\control\control_chat_commands.cpp')) {
         (Get-Item (Join-Path $repo $file)).LastWriteTime = Get-Date
     }
 }

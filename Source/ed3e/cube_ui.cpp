@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
+#include <iterator>
 #include <optional>
 #include <vector>
 
@@ -33,10 +34,12 @@
 #include "ed3e/expansion.hpp"
 #include "ed3e/sockets.hpp"
 #include "ed3e/runes.hpp"
+#include "ed3e/unique_rings.hpp"
 #include "effects.h"
 #include "engine/backbuffer_state.hpp"
 #include "engine/clx_sprite.hpp"
 #include "engine/load_clx.hpp"
+#include "engine/random.hpp"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "engine/surface.hpp"
@@ -285,6 +288,11 @@ void PutInCubeAt(Point cell)
  *   - one magic ring + one perfect ruby -> the crafted fire resistance ring,
  *   - one magic ring + one perfect topaz -> the crafted lightning resistance ring,
  *   - one magic ring + one perfect diamond -> the crafted magic resistance ring.
+ *
+ * One recipe fills the whole grid, twelve items:
+ *   - the five classic unique rings (The Bleeder, The Bramble, Constricting Ring, Ring of
+ *     Engagement, Ring of Regha), one perfect gem of every kind and two rune 12 -> fifty-fifty one
+ *     of the two Diablo II unique rings (see ed3e/unique_rings.*).
  */
 
 /** @brief The six skulls a reroll needs. */
@@ -295,6 +303,9 @@ constexpr int PerfectGemsPerSocket = 5;
 constexpr size_t SevenItemRecipeCount = 7;
 /** @brief The crafted amulet takes the magic amulet and one perfect gem of every kind. */
 constexpr size_t AllResAmuletRecipeCount = 1 + PerfectGemsPerSocket;
+/** @brief The Diablo II rings are the only full grid recipe: 5 rings, 5 gems and 2 runes. */
+constexpr size_t D2RingRecipeCount = 5 + PerfectGemsPerSocket + 2;
+static_assert(D2RingRecipeCount == 12);
 static_assert(SevenItemRecipeCount == static_cast<size_t>(PerfectSkullsPerReroll) + 1);
 static_assert(SevenItemRecipeCount == static_cast<size_t>(1 + PerfectGemsPerSocket + 1));
 
@@ -530,12 +541,80 @@ bool CraftResistanceRing(Item &result)
 	return true;
 }
 
+/** @brief The five classic unique rings the Diablo II ring recipe consumes. */
+constexpr _unique_items LegacyUniqueRings[] = {
+	UITEM_BLEEDER,
+	UITEM_BRAMBLE,
+	UITEM_CONSTRICT,
+	UITEM_ENGAGE,
+	UITEM_REGHA,
+};
+
+/** @brief The position of a classic unique ring in LegacyUniqueRings, or -1. */
+int LegacyUniqueRingSlot(int uid)
+{
+	for (size_t i = 0; i < std::size(LegacyUniqueRings); i++) {
+		if (static_cast<int>(LegacyUniqueRings[i]) == uid)
+			return static_cast<int>(i);
+	}
+	return -1;
+}
+
+/**
+ * @brief Five classic unique rings + one perfect gem of every kind + two rune 12: one of the two
+ * Diablo II unique rings, fifty-fifty.
+ */
+bool CraftD2Ring(Item &result)
+{
+	constexpr int RuneNumber = 12;
+	constexpr int RunesNeeded = 2;
+	constexpr int RingCount = static_cast<int>(std::size(LegacyUniqueRings));
+
+	bool ringSeen[RingCount] = {};
+	int rings = 0;
+	bool gemKinds[PerfectGemsPerSocket] = {};
+	int gems = 0;
+	int runes = 0;
+	for (const Item &item : CubeItems) {
+		if (IsPerfectGem(item)) {
+			const int kind = GemKindOf(item);
+			if (kind < 0 || kind >= PerfectGemsPerSocket || gemKinds[kind])
+				return false;
+			gemKinds[kind] = true;
+			gems++;
+			continue;
+		}
+		if (Ed3eIsRuneItem(item)) {
+			// Runes are indexed from 0, so the twelfth one is number 12.
+			if (Ed3eRuneIndex(item) != RuneNumber - 1)
+				return false;
+			runes++;
+			continue;
+		}
+		if (item._iMagical != ITEM_QUALITY_UNIQUE || item._itype != ItemType::Ring)
+			return false;
+		const int slot = LegacyUniqueRingSlot(item._iUid);
+		if (slot < 0 || ringSeen[slot])
+			return false;
+		ringSeen[slot] = true;
+		rings++;
+	}
+	if (rings != RingCount || gems != PerfectGemsPerSocket || runes != RunesNeeded)
+		return false;
+
+	result = Ed3eCreateD2Ring(*MyPlayer, GenerateRnd(2) == 0 ? IDI_ED3E_SOJ : IDI_ED3E_MANALD);
+	return true;
+}
+
 bool TryCraft()
 {
 	Item result;
 
 	if (CubeItems.size() == SevenItemRecipeCount) {
 		if (!CraftReroll(result) && !CraftSocket(result))
+			return false;
+	} else if (CubeItems.size() == D2RingRecipeCount) {
+		if (!CraftD2Ring(result))
 			return false;
 	} else if (CubeItems.size() == AllResAmuletRecipeCount) {
 		if (!CraftAllResAmulet(result))
@@ -594,6 +673,10 @@ bool TryCraft()
 				}
 			}
 		}
+	} else {
+		// Any other number of items matches no recipe. Without this the panel used to "combine" them
+		// into an empty item, which then went back to the player when the panel closed.
+		return false;
 	}
 
 	CubeItems.clear();
@@ -1163,6 +1246,87 @@ bool Ed3eCubeSelfCheck()
 	CubeItems.push_back(socketGem[0]);
 	const bool amuletGemRejected = !TryCraft();
 
+	// The Diablo II ring recipe: the five classic unique rings, one perfect gem of every kind and
+	// two rune 12 make one of the two D2 rings, fifty-fifty.
+	const _item_indexes ringBase = JewelryBase(ItemType::Ring, 0);
+	const auto legacyRing = [ringBase](_unique_items uid) {
+		Item ring;
+		InitializeItem(ring, ringBase);
+		ring._iSeed = AdvanceRndSeed();
+		Ed3eApplyUniqueItem(*MyPlayer, ring, uid);
+		SetupItem(ring);
+		ring._iIdentified = true;
+		return ring;
+	};
+	std::vector<Item> legacyRings;
+	for (const _unique_items uid : LegacyUniqueRings)
+		legacyRings.push_back(legacyRing(uid));
+
+	Item d2Gems[PerfectGemsPerSocket];
+	InitializeItem(d2Gems[0], IDI_GEM_PERFECT_RUBY);
+	InitializeItem(d2Gems[1], IDI_GEM_PERFECT_TOPAZ);
+	InitializeItem(d2Gems[2], IDI_GEM_PERFECT_AMETHYST);
+	InitializeItem(d2Gems[3], IDI_GEM_PERFECT_DIAMOND);
+	InitializeItem(d2Gems[4], IDI_GEM_PERFECT_SKULL);
+	for (Item &gem : d2Gems)
+		gem._iIdentified = true;
+
+	Item myrren;
+	InitializeItem(myrren, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(11)));
+	myrren._iIdentified = true;
+
+	const auto fillD2RingRecipe = [&]() {
+		CubeItems.clear();
+		for (const Item &ring : legacyRings)
+			CubeItems.push_back(ring);
+		for (const Item &gem : d2Gems)
+			CubeItems.push_back(gem);
+		CubeItems.push_back(myrren);
+		CubeItems.push_back(myrren);
+	};
+
+	fillD2RingRecipe();
+	const bool d2RingMade = TryCraft() && CubeItems.size() == 1;
+	bool d2RingOk = false;
+	if (d2RingMade) {
+		const Item &made = CubeItems[0];
+		const bool isSoJ = made.IDidx == IDI_ED3E_SOJ;
+		const bool isManald = made.IDidx == IDI_ED3E_MANALD;
+		const bool qualityOk = made._iMagical == ITEM_QUALITY_UNIQUE && made._iIdentified && Ed3eIsD2RingItem(made);
+		// Only the ring's own two bonuses may be on it, whichever one came out.
+		const bool bonusOk = isSoJ
+		    ? (made._iPLMag == 20 && made._iPLMana == 100 && made._iPLVit == 0 && made._iPLHP == 0)
+		    : (made._iPLVit == 20 && made._iPLHP == 100 && made._iPLMag == 0 && made._iPLMana == 0);
+		d2RingOk = qualityOk && (isSoJ || isManald) && bonusOk;
+	}
+
+	// Two of the same ring (one of the five missing) must be refused.
+	fillD2RingRecipe();
+	CubeItems[1] = CubeItems[0];
+	const bool d2DuplicateRingRejected = !TryCraft();
+
+	// One rune short (eleven items, no recipe at all) must be refused and leave nothing behind.
+	fillD2RingRecipe();
+	CubeItems.pop_back();
+	const bool d2FewRunesRejected = !TryCraft();
+
+	// Rune 11 instead of rune 12 must be refused.
+	fillD2RingRecipe();
+	InitializeItem(CubeItems.back(), static_cast<_item_indexes>(Ed3eRuneItemTableIndex(10)));
+	CubeItems.back()._iIdentified = true;
+	const bool d2WrongRuneRejected = !TryCraft();
+
+	// Two rubies and no amethyst must be refused.
+	fillD2RingRecipe();
+	CubeItems[7] = d2Gems[0];
+	const bool d2DuplicateGemRejected = !TryCraft();
+
+	// A plain ring in place of one of the five unique ones must be refused.
+	fillD2RingRecipe();
+	InitializeItem(CubeItems[0], ringBase);
+	CubeItems[0]._iIdentified = true;
+	const bool d2PlainRingRejected = !TryCraft();
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
@@ -1173,7 +1337,8 @@ bool Ed3eCubeSelfCheck()
 	    && craftedAmuletOk && craftedRingRejected && plainAmuletRejected && badGemMixRejected
 	    && craftedNotSocketable && craftedNeverDrops && craftedChanceMaxOnly && craftedRollOk
 	    && fireRingOk && lightningRingOk && magicRingOk && amethystRingRejected && skullRingRejected
-	    && plainRingGemRejected && amuletGemRejected;
+	    && plainRingGemRejected && amuletGemRejected && d2RingOk && d2DuplicateRingRejected
+	    && d2FewRunesRejected && d2WrongRuneRejected && d2DuplicateGemRejected && d2PlainRingRejected;
 }
 
 } // namespace devilution

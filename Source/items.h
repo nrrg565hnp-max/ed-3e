@@ -138,6 +138,9 @@ enum _unique_items : int32_t {
 	UITEM_BLEEDER,
 	UITEM_CONSTRICT,
 	UITEM_ENGAGE,
+	/** ed-3e: the two Diablo II unique rings (made at the combine window, never dropped). */
+	UITEM_ED3E_SOJ,
+	UITEM_ED3E_MANALD,
 	UITEM_INVALID = -1,
 };
 
@@ -574,6 +577,14 @@ uint8_t PlaceItemInWorld(Item &&item, WorldTilePosition position);
 Point GetSuperItemLoc(Point position);
 void GetItemAttrs(Item &item, _item_indexes itemData, int lvl);
 void SetupItem(Item &item);
+
+/**
+ * @brief ed-3e: applies a unique item row (powers, name, icon and the unique tag) to a prepared item.
+ *
+ * The item has to be set up (InitializeItem) before the call. Used by ed3e/unique_rings.cpp to build
+ * the two Diablo II rings from their rows in unique_itemdat.tsv.
+ */
+void Ed3eApplyUniqueItem(const Player &player, Item &item, _unique_items uid);
 
 /**
  * @brief ed-3e: rolls a plain magic item of the given base at the given item level.

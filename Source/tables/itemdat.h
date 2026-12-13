@@ -130,6 +130,10 @@ enum _item_indexes : int16_t { // TODO defines all indexes in AllItemsList
 	IDI_ED3E_CRAFTED_RING_LIGHTNING,
 	IDI_ED3E_CRAFTED_RING_MAGIC,
 
+	// ed-3e: the two Diablo II unique rings, made at the combine window only as well.
+	IDI_ED3E_SOJ,
+	IDI_ED3E_MANALD,
+
 	IDI_NONE = -1,
 };
 

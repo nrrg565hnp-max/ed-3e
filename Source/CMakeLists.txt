@@ -44,6 +44,7 @@ set(libdevilutionx_SRCS
   ed3e/titles.cpp
   ed3e/test_build.cpp
   ed3e/map_dump.cpp
+  ed3e/unique_rings.cpp
   ed3e/weapon_swap.cpp
   gamemenu.cpp
   gmenu.cpp

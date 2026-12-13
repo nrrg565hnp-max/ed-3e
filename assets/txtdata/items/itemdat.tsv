@@ -208,3 +208,5 @@ IDI_ED3E_CRAFTED_AMULET	0	Misc	Amulet	AMULET	Amulet	AMULET	Crafted Amulet	Crafte
 IDI_ED3E_CRAFTED_RING_FIRE	0	Misc	Ring	RING	Ring	RING	Crafted Fire Ring	Crafted Fire Ring	0	0	0	0	0	0	0	0	0		RING	Null	false	5000
 IDI_ED3E_CRAFTED_RING_LIGHTNING	0	Misc	Ring	RING	Ring	RING	Crafted Lightning Ring	Crafted Lightning Ring	0	0	0	0	0	0	0	0	0		RING	Null	false	5000
 IDI_ED3E_CRAFTED_RING_MAGIC	0	Misc	Ring	RING	Ring	RING	Crafted Magic Ring	Crafted Magic Ring	0	0	0	0	0	0	0	0	0		RING	Null	false	5000
+IDI_ED3E_SOJ	0	Misc	Ring	RING	Ring	RING	The Stone of Jordan	The Stone of Jordan	0	0	0	0	0	0	0	0	0		RING	Null	false	5000
+IDI_ED3E_MANALD	0	Misc	Ring	RING	Ring	RING	Manald Heal	Manald Heal	0	0	0	0	0	0	0	0	0		RING	Null	false	5000

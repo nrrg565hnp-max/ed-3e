@@ -1030,3 +1030,10 @@ msgstr "电抗戒指"
 
 msgid "Crafted Magic Ring"
 msgstr "魔抗戒指"
+
+# ed-3e: the two Diablo II unique rings (made at the combine window only).
+msgid "The Stone of Jordan"
+msgstr "乔丹之石"
+
+msgid "Manald Heal"
+msgstr "马娜德的治疗"

@@ -34,6 +34,7 @@
 #include "ed3e/expansion.hpp"
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/sockets.hpp"
+#include "ed3e/unique_rings.hpp"
 #include "cursor_defs.hpp"
 #include "diablo.h"
 #include "doom.h"
@@ -3692,6 +3693,14 @@ void RecreateItem(const Player &player, Item &item, _item_indexes idx, uint16_t 
 		return;
 	}
 
+	if (Ed3eIsD2RingIndex(idx)) {
+		// ed-3e: same for the two Diablo II unique rings - their unique row can never be reached by
+		// the unique item generator, so the record rebuilds them directly.
+		Ed3eRecreateD2Ring(player, item, idx, icreateinfo, iseed, dwBuff);
+		gbIsHellfire = tmpIsHellfire;
+		return;
+	}
+
 	if (icreateinfo == 0) {
 		InitializeItem(item, idx);
 		item._iSeed = iseed;
@@ -5272,6 +5281,11 @@ void UpdateHellfireFlag(Item &item, const char *identifiedItemName)
 		// This item should be a vanilla hellfire item that has CF_HELLFIRE missing, cause only then the item name matches
 		item.dwBuff |= CF_HELLFIRE;
 	}
+}
+
+void Ed3eApplyUniqueItem(const Player &player, Item &item, _unique_items uid)
+{
+	GetUniqueItem(player, item, uid);
 }
 
 } // namespace devilution
