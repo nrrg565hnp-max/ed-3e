@@ -983,3 +983,21 @@ msgstr "转换为资料片角色"
 
 msgid "Convert \"{:s}\" to an expansion hero?\n\nOnly expansion heroes can use the mercenary, gems, runes, item sockets, the cow level and the combine window. The conversion cannot be undone."
 msgstr "要把「{:s}」转换为资料片角色吗？\n\n只有资料片角色才能使用佣兵、宝石、符文、装备镶嵌孔、奶牛关和合成。转换之后不能改回经典角色。"
+
+msgid "W:     Swap weapon set"
+msgstr "W： 切换主副手武器"
+
+msgid "F2:    Quick save (single player)"
+msgstr "F2： 快速存档（单人）"
+
+msgid "F3:    Quick load (single player)"
+msgstr "F3： 快速读档（单人）"
+
+msgid "$Mercenary:"
+msgstr "$佣兵："
+
+msgid "$Weapon Sets:"
+msgstr "$武器组："
+
+msgid "Press W to switch between your two weapon sets. The second set is kept on the character screen, so a weapon and a shield can be exchanged for a bow without opening the inventory."
+msgstr "按 W 在两组武器之间切换。副手那一组放在角色界面上，所以可以不用打开背包就把剑盾换成弓。"

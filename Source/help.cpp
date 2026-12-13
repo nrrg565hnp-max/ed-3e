@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "DiabloUI/ui_flags.hpp"
+#include "ed3e/mercenary_entity.hpp"
 #include "engine/render/clx_render.hpp"
 #include "engine/render/text_render.hpp"
 #include "game_mode.hpp"
@@ -25,7 +26,13 @@ namespace {
 
 unsigned int SkipLines;
 
-const char *const HelpText[] = {
+/**
+ * @brief ed-3e: the shortcut list, always shown.
+ *
+ * The mod's own keys are part of it: the weapon set swap (W), the quick save / load keys of the
+ * key mapper (F2 / F3) and the second-hand panel of the character screen.
+ */
+const char *const HelpTextShortcuts[] = {
 	N_("$Keyboard Shortcuts:"),
 	N_("F1:    Open Help Screen"),
 	N_("Esc:   Display Main Menu"),
@@ -41,16 +48,34 @@ const char *const HelpText[] = {
 	N_("Z: Zoom Game Screen"),
 	N_("+ / -: Zoom Automap"),
 	N_("1 - 8: Use Belt item"),
+	N_("W:     Swap weapon set"),
 	N_("F5, F6, F7, F8:     Set hotkey for skill or spell"),
+	N_("F2:    Quick save (single player)"),
+	N_("F3:    Quick load (single player)"),
 	N_("Shift + Left Mouse Button: Attack without moving"),
 	N_("Shift + Left Mouse Button (on character screen): Assign all stat points"),
 	N_("Shift + Left Mouse Button (on inventory): Move item to belt or equip/unequip item"),
 	N_("Shift + Left Mouse Button (on belt): Move item to inventory"),
+	"",
+};
+
+/**
+ * @brief ed-3e: the mercenary shortcuts.
+ *
+ * Only listed in a game that can have a mercenary at all (single player expansion games), so a
+ * classic hero or a multiplayer game does not see entries for a companion it cannot get.
+ */
+const char *const HelpTextMercenary[] = {
+	N_("$Mercenary:"),
 	N_("U: Open the mercenary equipment screen"),
 	N_("O: Open the mercenary stats screen"),
 	N_("Shift + 1 - 8: Feed the belt potion to your mercenary"),
 	N_("Drag a potion onto the mercenary portrait to heal your mercenary"),
 	"",
+};
+
+/** @brief The rest of the manual: movement, combat and everything else. */
+const char *const HelpTextSections[] = {
 	N_("$Movement:"),
 	N_("If you hold the mouse button down while moving, the character "
 	   "will continue to move in that direction."),
@@ -58,6 +83,11 @@ const char *const HelpText[] = {
 	N_("$Combat:"),
 	N_("Holding down the shift key and then left-clicking allows the "
 	   "character to attack without moving."),
+	"",
+	N_("$Weapon Sets:"),
+	N_("Press W to switch between your two weapon sets. The second set is "
+	   "kept on the character screen, so a weapon and a shield can be "
+	   "exchanged for a bow without opening the inventory."),
 	"",
 	N_("$Auto-map:"),
 	N_("To access the auto-map, click the 'MAP' button on the "
@@ -166,30 +196,38 @@ void DrawHelpSlider(const Surface &out)
 	ClxDraw(out, { sliderXPos, sliderStart + ((static_cast<int>(SkipLines) * sliderLength) / scrollRange) }, (*pSTextSlidCels)[12]);
 }
 
+/** @brief ed-3e: (re)builds the wrapped help lines, so the mercenary block follows the game. */
+void BuildHelpText()
+{
+	HelpTextLines.clear();
+
+	const auto appendParagraphs = [](const char *const *begin, const char *const *end) {
+		for (const char *const *text = begin; text != end; text++) {
+			const std::string paragraph = WordWrapString(_(*text), ContentTextWidth);
+
+			size_t previous = 0;
+			while (true) {
+				const size_t next = paragraph.find('\n', previous);
+				HelpTextLines.emplace_back(paragraph.substr(previous, next - previous));
+				if (next == std::string::npos)
+					break;
+				previous = next + 1;
+			}
+		}
+	};
+
+	appendParagraphs(std::begin(HelpTextShortcuts), std::end(HelpTextShortcuts));
+	if (IsMercenaryAllowed())
+		appendParagraphs(std::begin(HelpTextMercenary), std::end(HelpTextMercenary));
+	appendParagraphs(std::begin(HelpTextSections), std::end(HelpTextSections));
+}
+
 } // namespace
 
 void InitHelp()
 {
-	static bool Initialized = false;
-	if (Initialized)
-		return;
-
 	HelpFlag = false;
-
-	for (const auto *text : HelpText) {
-		const std::string paragraph = WordWrapString(_(text), ContentTextWidth);
-
-		size_t previous = 0;
-		while (true) {
-			const size_t next = paragraph.find('\n', previous);
-			HelpTextLines.emplace_back(paragraph.substr(previous, next - previous));
-			if (next == std::string::npos)
-				break;
-			previous = next + 1;
-		}
-	}
-
-	Initialized = true;
+	BuildHelpText();
 }
 
 void DrawHelp(const Surface &out)
@@ -248,6 +286,9 @@ void DisplayHelp()
 	SkipLines = 0;
 	HelpFlag = true;
 	ChatLogFlag = false;
+	// ed-3e: the mercenary block depends on the game, so the text is rebuilt every time the help
+	// is opened (a mercenary hired during the session has to appear).
+	BuildHelpText();
 }
 
 void HelpScrollUp()
