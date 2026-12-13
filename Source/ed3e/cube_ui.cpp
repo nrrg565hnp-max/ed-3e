@@ -269,19 +269,44 @@ void PutInCubeAt(Point cell)
  *     be different bases and may be unidentified; the result is identified and its affix level is
  *     the hero's level.
  *
- * One recipe takes seven items:
+ * Two recipes take seven items:
  *   - six perfect skulls + any one magic item -> the same item with its affixes rolled again at the
- *     hero's level (the item itself, base and all, stays the same).
+ *     hero's level (the item itself, base and all, stays the same),
+ *   - any magic or unique gear (no jewelry) + one perfect gem of each kind + rune number 12 -> the
+ *     same item with one empty socket. It only works once per item.
  */
 
 /** @brief The six skulls a reroll needs. */
 constexpr int PerfectSkullsPerReroll = 6;
-/** @brief The items a reroll puts in: six skulls and the item to reroll. */
-constexpr size_t RerollRecipeItems = PerfectSkullsPerReroll + 1;
+/** @brief The gems the socket formula needs: one perfect gem of every kind. */
+constexpr int PerfectGemsPerSocket = 5;
+/** @brief Both seven item recipes take this many items, so the panel tries them in turn. */
+constexpr size_t SevenItemRecipeCount = 7;
+static_assert(SevenItemRecipeCount == static_cast<size_t>(PerfectSkullsPerReroll) + 1);
+static_assert(SevenItemRecipeCount == static_cast<size_t>(1 + PerfectGemsPerSocket + 1));
 
 bool IsPerfectSkull(const Item &item)
 {
 	return item.IDidx == IDI_GEM_PERFECT_SKULL;
+}
+
+/** @brief Whether the item is a perfect gem of any kind. */
+bool IsPerfectGem(const Item &item)
+{
+	if (!IsEd3eGemItem(item))
+		return false;
+	constexpr int GemsPerTier = 5;
+	constexpr int GemTiers = 5;
+	const int index = static_cast<int>(item.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+	return index >= 0 && index / GemsPerTier == GemTiers - 1;
+}
+
+/** @brief Which of the five gem kinds the item is (0 ruby .. 4 skull), or -1. */
+int GemKindOf(const Item &item)
+{
+	if (!IsEd3eGemItem(item))
+		return -1;
+	return (static_cast<int>(item.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY)) % 5;
 }
 
 /** @brief True when the item is a magic (blue) ring or amulet, identified or not. */
@@ -342,28 +367,80 @@ std::optional<ItemType> CraftedJewelryType()
 	return jewelryType;
 }
 
+/**
+ * @brief The seven item recipes: six perfect skulls reroll a magic item, or gear plus one perfect
+ * gem of every kind and rune 12 socket it. Both take the same number of items, so the caller tries
+ * them in turn.
+ */
+
+/** @brief Six perfect skulls and one magic item: the item with its affixes rolled again. */
+bool CraftReroll(Item &result)
+{
+	const Item *rerolled = nullptr;
+	int skulls = 0;
+	for (const Item &item : CubeItems) {
+		if (IsPerfectSkull(item)) {
+			skulls++;
+			continue;
+		}
+		if (rerolled != nullptr)
+			return false;
+		rerolled = &item;
+	}
+	if (skulls != PerfectSkullsPerReroll || rerolled == nullptr || rerolled->_iMagical != ITEM_QUALITY_MAGIC)
+		return false;
+	// The item keeps its base (a ring stays a ring, an armour stays that armour), only the affixes
+	// and their values are rolled again, at the hero's level.
+	result = CreateMagicItem(*MyPlayer, rerolled->IDidx, MyPlayer->getCharacterLevel());
+	return true;
+}
+
+/** @brief Gear + one perfect gem of every kind + rune 12: the same gear with one empty socket. */
+bool CraftSocket(Item &result)
+{
+	constexpr int RuneNumber = 12;
+	const Item *socketed = nullptr;
+	bool gemKinds[PerfectGemsPerSocket] = {};
+	int gems = 0;
+	bool hasRune = false;
+	for (const Item &item : CubeItems) {
+		if (IsPerfectGem(item)) {
+			const int kind = GemKindOf(item);
+			if (kind < 0 || kind >= PerfectGemsPerSocket || gemKinds[kind])
+				return false;
+			gemKinds[kind] = true;
+			gems++;
+			continue;
+		}
+		if (Ed3eIsRuneItem(item)) {
+			// Runes are indexed from 0, so the twelfth one is number 12.
+			if (hasRune || Ed3eRuneIndex(item) != RuneNumber - 1)
+				return false;
+			hasRune = true;
+			continue;
+		}
+		if (socketed != nullptr)
+			return false;
+		socketed = &item;
+	}
+	if (gems != PerfectGemsPerSocket || !hasRune || socketed == nullptr)
+		return false;
+	if (socketed->_iMagical != ITEM_QUALITY_MAGIC && socketed->_iMagical != ITEM_QUALITY_UNIQUE)
+		return false;
+	// Jewelry is excluded (it is not socketable), and a second use on the same item is refused.
+	if (!Ed3eIsSocketable(*socketed) || Ed3eSocketCount(*socketed) != 0)
+		return false;
+	result = *socketed;
+	return Ed3eAddSocket(result);
+}
+
 bool TryCraft()
 {
 	Item result;
 
-	if (CubeItems.size() == RerollRecipeItems) {
-		// ed-3e: six perfect skulls and one magic item reroll that item's affixes. The item keeps
-		// its base (a ring stays a ring, an armour stays that armour), only the affixes and their
-		// values are rolled again, at the hero's level.
-		const Item *rerolled = nullptr;
-		int skulls = 0;
-		for (const Item &item : CubeItems) {
-			if (IsPerfectSkull(item)) {
-				skulls++;
-				continue;
-			}
-			if (rerolled != nullptr)
-				return false;
-			rerolled = &item;
-		}
-		if (skulls != PerfectSkullsPerReroll || rerolled == nullptr || rerolled->_iMagical != ITEM_QUALITY_MAGIC)
+	if (CubeItems.size() == SevenItemRecipeCount) {
+		if (!CraftReroll(result) && !CraftSocket(result))
 			return false;
-		result = CreateMagicItem(*MyPlayer, rerolled->IDidx, MyPlayer->getCharacterLevel());
 	} else if (CubeItems.size() == 3) {
 		if (const std::optional<ItemType> jewelry = CraftedJewelryType(); jewelry.has_value()) {
 			// Three magic rings make one magic amulet and the other way round, at the hero's level.
@@ -803,12 +880,73 @@ bool Ed3eCubeSelfCheck()
 	CubeItems.push_back(magicSword); // two magic items
 	const bool twoItemsRejected = !TryCraft();
 
+	// The socket formula: magic gear + one perfect gem of every kind + rune 12 gives one socket,
+	// and only once per item.
+	Item socketGem[PerfectGemsPerSocket];
+	InitializeItem(socketGem[0], IDI_GEM_PERFECT_RUBY);
+	InitializeItem(socketGem[1], IDI_GEM_PERFECT_TOPAZ);
+	InitializeItem(socketGem[2], IDI_GEM_PERFECT_AMETHYST);
+	InitializeItem(socketGem[3], IDI_GEM_PERFECT_DIAMOND);
+	InitializeItem(socketGem[4], IDI_GEM_PERFECT_SKULL);
+	for (Item &item : socketGem)
+		item._iIdentified = true;
+	Item runeTwelve;
+	InitializeItem(runeTwelve, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(RuneCount - 1)));
+	runeTwelve._iIdentified = true;
+
+	CubeItems.clear();
+	CubeItems.push_back(magicSword);
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	CubeItems.push_back(runeTwelve);
+	const bool socketCrafted = TryCraft();
+	const bool socketOk = socketCrafted && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == magicSword.IDidx && CubeItems[0]._iMagical == ITEM_QUALITY_MAGIC
+	    && Ed3eSocketCount(CubeItems[0]) == 1 && CubeItems[0]._iSockGems[0] == 0;
+
+	// The same item again: refused, the formula only adds one socket ever.
+	const Item socketedSword = CubeItems[0];
+	CubeItems.clear();
+	CubeItems.push_back(socketedSword);
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	CubeItems.push_back(runeTwelve);
+	const bool secondSocketRejected = !TryCraft();
+
+	// Jewelry is excluded, a plain item is excluded, and only one gem of each kind is allowed.
+	CubeItems.clear();
+	CubeItems.push_back(ringLow); // magic ring, not socketable
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	CubeItems.push_back(runeTwelve);
+	const bool jewelryRejected = !TryCraft();
+
+	CubeItems.clear();
+	Item plainSword = magicSword;
+	plainSword._iMagical = ITEM_QUALITY_NORMAL; // socketable, but only magic or unique gear counts
+	CubeItems.push_back(plainSword);
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	CubeItems.push_back(runeTwelve);
+	const bool plainSocketRejected = !TryCraft();
+
+	CubeItems.clear();
+	CubeItems.push_back(magicSword);
+	CubeItems.push_back(socketGem[0]);
+	CubeItems.push_back(socketGem[0]); // two rubies, no skull
+	CubeItems.push_back(socketGem[1]);
+	CubeItems.push_back(socketGem[2]);
+	CubeItems.push_back(socketGem[3]);
+	CubeItems.push_back(runeTwelve);
+	const bool duplicateGemRejected = !TryCraft();
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
 	    && badPotionRejected && ringsOk && amuletsOk && plainRingRejected && uniqueRingRejected
 	    && mixedJewelryRejected && lowLevelOk && rerollOk && fewSkullsRejected && plainRerollRejected
-	    && uniqueRerollRejected && twoItemsRejected;
+	    && uniqueRerollRejected && twoItemsRejected && socketOk && secondSocketRejected
+	    && jewelryRejected && plainSocketRejected && duplicateGemRejected;
 }
 
 } // namespace devilution

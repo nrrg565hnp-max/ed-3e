@@ -340,6 +340,20 @@ void Ed3eStoreSocketCount(Item &item)
 	item.dwBuff = Ed3eSaveSockets(item, item.dwBuff);
 }
 
+bool Ed3eAddSocket(Item &item)
+{
+	// ed-3e: the crafting formula gives a socket to gear that has none. It may only be used once
+	// per item: an item that already has a socket (crafted, or rolled for a white one) is refused.
+	if (!Ed3eIsSocketable(item) || Ed3eSocketCount(item) != 0)
+		return false;
+
+	item._iSockets = 1;
+	Ed3eStoreSocketCount(item);
+	Ed3eApplySocketBonuses(item);
+	Ed3eUpdateSocketName(item);
+	return true;
+}
+
 void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 {
 	// ed-3e: dwBuff carries unrelated flag bits as well, and some load paths call this before the
@@ -351,8 +365,9 @@ void Ed3eLoadSockets(Item &item, uint32_t dwBuff)
 	item._iSockGems[2] = 0;
 
 	// The count is rolled from the item seed, but not every recreation path runs SetupItem(), so
-	// the saved value wins when the item can carry sockets.
-	if (Ed3eIsSocketable(item) && item._iMagical == ITEM_QUALITY_NORMAL) {
+	// the saved value wins when the item can carry sockets. Magic and unique items get their
+	// sockets from the crafting formula, white ones from the seed roll.
+	if (Ed3eIsSocketable(item)) {
 		const int stored = static_cast<int>((dwBuff >> SocketCountShift) & SocketCountMask);
 		if (stored > 0 && stored <= 3)
 			item._iSockets = static_cast<uint8_t>(stored);
@@ -617,10 +632,10 @@ bool Ed3eTryInsertSocketContent(Player &player, Item &target)
 		return false;
 	if (target.isEmpty() || target.IDidx == IDI_GOLD)
 		return false;
-	if (target._iMagical != ITEM_QUALITY_NORMAL || Ed3eSocketCount(target) == 0)
-		return false;
-	// ed-3e: only gear can hold a gem or a rune, never another one of them.
-	if (!Ed3eIsSocketable(target))
+	// ed-3e: only gear can hold a gem or a rune, never another one of them. The quality does not
+	// matter: a white item rolls its sockets from the seed, a magic or unique one gets the single
+	// socket of the crafting formula.
+	if (!Ed3eIsSocketable(target) || Ed3eSocketCount(target) == 0)
 		return false;
 
 	int freeSocket = -1;

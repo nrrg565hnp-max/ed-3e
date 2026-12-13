@@ -15,8 +15,9 @@ struct Surface;
 /**
  * @brief True when the item type can carry sockets.
  *
- * Sockets go on normal (white) swords, axes, maces, staves, bows, shields and armour (up to three)
- * and on normal helmets (up to two). Everything else, and every magic or unique item, stays plain.
+ * Sockets go on swords, axes, maces, staves, bows, shields and armour (up to three) and on helmets
+ * (up to two). Drops roll them on normal (white) gear only; a magic or unique item gets exactly one
+ * from the socket crafting formula (Ed3eAddSocket()).
  */
 bool Ed3eIsSocketable(const Item &item);
 
@@ -64,6 +65,15 @@ void Ed3eRollSockets(Item &item);
 
 /** @brief Writes the rolled socket count into the item dwBuff, so it survives a reload. */
 void Ed3eStoreSocketCount(Item &item);
+
+/**
+ * @brief Gives a gear item that has no sockets exactly one (the socket crafting formula).
+ *
+ * It may only be used once per item: an item that already carries a socket - crafted earlier, or
+ * rolled for a white item - is refused. The socket is empty and works like a rolled one.
+ * @return true when the socket was added.
+ */
+bool Ed3eAddSocket(Item &item);
 
 /** @brief Restores the inserted gems and runes from a packed dwBuff. */
 void Ed3eLoadSockets(Item &item, uint32_t dwBuff);
