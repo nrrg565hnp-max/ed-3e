@@ -22,6 +22,7 @@
 #endif
 
 #include "control/control.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "controls/input.h"
 #include "engine/clx_sprite.hpp"
@@ -328,6 +329,8 @@ void DoLoad(interface_mode uMsg)
 	case WM_DIABNEWGAME:
 		// ed-3e: a new game starts without the mercenary of the previous one.
 		ResetMercenarySession();
+		// ed-3e: and without whatever was left in the previous game's combine slots.
+		Ed3eSetCubeItems({});
 		myPlayer.pOriginalCathedral = !gbIsHellfire;
 		IncProgress();
 		FreeGameMem();

@@ -22,6 +22,7 @@
 #include <cstdlib>
 #include <iterator>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "control/control.hpp"
@@ -705,6 +706,17 @@ Rectangle GetCubePanelRect()
 	return { { x, y }, { CubePanelWidth, CubePanelHeight } };
 }
 
+std::vector<Item> &Ed3eGetCubeItems()
+{
+	return CubeItems;
+}
+
+void Ed3eSetCubeItems(std::vector<Item> items)
+{
+	CubeItems = std::move(items);
+	IsCubeOpen = false;
+}
+
 void OpenCubePanel()
 {
 	// ed-3e: combining is expansion content. The smith's menu does not offer it to a classic hero,
@@ -735,20 +747,22 @@ void CloseCubePanel()
 	if (!IsCubeOpen)
 		return;
 
-	// The slots are not saved, so everything has to go back to the player. Anything that does not
-	// fit stays in its slot and keeps the panel open - dropping it somewhere would be a surprise.
+	// Everything still in the slots has to go back to the player. Anything that does not fit stays
+	// in its slot and keeps the panel open - dropping it somewhere would be a surprise. (The save
+	// file keeps the slots as well, so even quitting here no longer loses the items.)
+	// Every item that does fit is erased from the slots right away: AutoPlaceItemInInventory()
+	// copies the item into the backpack, so keeping the source would duplicate it on every close
+	// attempt (a failed close is retried from Escape, the backpack button and Space).
 	if (HasItemsInSlots() && MyPlayer != nullptr) {
-		bool allMoved = true;
-		for (const Item &item : CubeItems) {
-			if (AutoPlaceItemInInventory(*MyPlayer, item, true))
-				continue;
-			allMoved = false;
+		for (auto it = CubeItems.begin(); it != CubeItems.end();) {
+			if (AutoPlaceItemInInventory(*MyPlayer, *it, true))
+				it = CubeItems.erase(it);
+			else
+				++it;
 		}
-		if (allMoved)
-			CubeItems.clear();
 		CalcPlrInv(*MyPlayer, true);
 		RedrawEverything();
-		if (!allMoved) {
+		if (HasItemsInSlots()) {
 			InitDiabloMsg(_("The backpack has no room for the items in the slots."));
 			// Keep the backpack reachable so the items can be moved out by hand.
 			invflag = true;

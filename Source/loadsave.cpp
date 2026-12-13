@@ -13,6 +13,7 @@
 #include "ed3e/progress.hpp"
 #include "ed3e/ending.hpp"
 #include "ed3e/cow_level.hpp"
+#include "ed3e/cube_ui.hpp"
 #include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
 
@@ -23,6 +24,8 @@
 #include <expected>
 #include <numeric>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include <ankerl/unordered_dense.h>
 
@@ -2447,6 +2450,9 @@ void LoadHeroItems(Player &player)
 
 constexpr uint8_t StashVersion = 0;
 
+/** @brief ed-3e: version of the "cubeitems" entry (the items in the combine slots). */
+constexpr uint8_t CubeSaveVersion = 1;
+
 void LoadStash()
 {
 	const char *filename;
@@ -2884,6 +2890,60 @@ void Ed3eLoadProgressForMenu(int saveNumber)
 		Ed3eResetProgress();
 }
 
+namespace {
+
+/**
+ * @brief ed-3e: restores the combine slots and gives back whatever fits in the backpack.
+ *
+ * Anything that does not fit stays in the slots (and in the next save); LoadGameLevelFirstFlagEntry()
+ * opens the panel afterwards so the player can see it.
+ */
+void LoadCubeItems(Player &player)
+{
+	std::vector<Item> items;
+	{
+		LoadHelper file(OpenSaveArchive(gSaveNumber), "cubeitems");
+		if (file.IsValid()) {
+			const uint8_t version = file.NextLE<uint8_t>();
+			if (version == CubeSaveVersion) {
+				const bool wasHellfireSaveGame = gbIsHellfireSaveGame;
+				const bool fileHellfire = file.NextBool8();
+				const uint16_t count = file.NextLE<uint16_t>();
+				const size_t itemSize = fileHellfire ? HellfireItemSaveSize : DiabloItemSaveSize;
+				// Refuse a record whose size does not match its item count: a truncated file would
+				// otherwise be decoded into garbage items (and rows that fail to decode even leave
+				// the stream misaligned).
+				if (file.Size() == (sizeof(uint8_t) * 2) + sizeof(uint16_t) + static_cast<size_t>(count) * itemSize) {
+					gbIsHellfireSaveGame = fileHellfire;
+					for (uint16_t i = 0; i < count; i++) {
+						Item item;
+						if (!LoadItemData(file, item))
+							break;
+						RemoveInvalidItem(item);
+						if (!item.isEmpty())
+							items.push_back(item);
+					}
+					gbIsHellfireSaveGame = wasHellfireSaveGame;
+				}
+			}
+		}
+	}
+
+	Ed3eSetCubeItems(std::move(items));
+
+	std::vector<Item> &cubeItems = Ed3eGetCubeItems();
+	for (auto it = cubeItems.begin(); it != cubeItems.end();) {
+		if (AutoPlaceItemInInventory(player, *it, false))
+			it = cubeItems.erase(it);
+		else
+			++it;
+	}
+	if (!cubeItems.empty())
+		LogInfo("ed-3e: {} item(s) stay in the combine slots", cubeItems.size());
+}
+
+} // namespace
+
 std::expected<void, std::string> LoadGame(bool firstflag)
 {
 	// ed-3e: if the archive was damaged by an interrupted write, fall back to the
@@ -2950,6 +3010,10 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 
 	// ed-3e: gold is kept in a single pile outside the inventory grid.
 	Ed3eEnsureGoldPile();
+
+	// ed-3e: items that were still in the combine slots when the save was written come back. The
+	// ones that fit go straight into the backpack; the rest stay in the slots for the panel.
+	LoadCubeItems(myPlayer);
 
 	// ed-3e: the difficulty the player picked in the menu wins over whatever the save was
 	// written with. Without this the automap, monster levels and drops silently fell back to
@@ -3035,6 +3099,24 @@ void SaveHeroItems(SaveWriter &saveWriter, Player &player)
 	for (int i = 0; i < InventoryGridCells; i++)
 		SaveItem(file, player.InvList[i]);
 	for (const Item &item : player.SpdList)
+		SaveItem(file, item);
+}
+
+void SaveCubeItems(SaveWriter &saveWriter)
+{
+	// ed-3e: the combine slots are part of the game state now. Before this entry existed, items
+	// left in the slots were simply missing from the save, so quitting with a full backpack lost
+	// them. The entry is always written (an empty one when the slots are free) so a stale file
+	// from an earlier save can never resurrect items the player has already taken out.
+	const std::vector<Item> &items = Ed3eGetCubeItems();
+	const size_t itemSize = gbIsHellfire ? HellfireItemSaveSize : DiabloItemSaveSize;
+	SaveHelper file(saveWriter, "cubeitems",
+	    sizeof(uint8_t) + sizeof(uint8_t) + sizeof(uint16_t) + items.size() * itemSize);
+
+	file.WriteLE<uint8_t>(CubeSaveVersion);
+	file.WriteLE<uint8_t>(gbIsHellfire ? 1 : 0);
+	file.WriteLE<uint16_t>(static_cast<uint16_t>(items.size()));
+	for (const Item &item : items)
 		SaveItem(file, item);
 }
 

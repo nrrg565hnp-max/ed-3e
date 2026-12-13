@@ -5,6 +5,29 @@
 
 ## v1.0
 
+### 2026-12-13（查 BUG 后第一批修复：合成框复制/丢档、正式版混编、F12 越界）
+
+- **合成框部分放回会复制物品**：`CloseCubePanel()` 以前只在全部物品都放回成功时才清空
+  `CubeItems`，而 `AutoPlaceItemInInventory()` 是复制进背包、不删源；背包放不下最后一件时，
+  已放回的那几件同时留在框里，再按 ESC / 空格 / 点世界（一次按键会反复调用关闭）就继续复制。
+  现在每成功放回一件就立即从 `CubeItems` 里 erase，失败（放不下）才保留；面板仍会保持打开。
+- **合成框内容进存档**：新增存档条目 `cubeitems`（版本 1、hellfire 标记、数量、逐件 `SaveItem`），
+  `pfile_write_hero()` 每次写游戏数据时都重写它（空框也写，避免旧文件复活物品）。
+  `LoadGame()` 读取后先清空再恢复，能放进背包的直接放回，放不下的留在框里；
+  `LoadGameLevelFirstFlagEntry()` 在框里还有物品时打开合成面板，让玩家立刻看到（不再“消失”）。
+  新游戏（`WM_DIABNEWGAME`）会清空合成框，不会把上一角色的物品带过来。
+  `CompactSaveArchive()` 的固定条目白名单里也加上了 `cubeitems`，否则每次压缩存档都会把它丢掉。
+- **正式版混入测试编译单元**：`Set-TestFlag` 原来只 touch 6 个文件，先 test 后 release 时其余
+  260 多个目标文件仍是 `ED3E_TEST_BUILD=1` 的，正式版里因此留着 `msg.cpp` 的 `ed3e-pick:` 日志
+  和 `inv.cpp` 的 `ed3e: pickup refused`。现在 `Set-TestFlag` 会扫描 `Source` 下所有引用
+  `build_flags.hpp` / `ED3E_TEST_BUILD` / `Ed3eTestBuild` 的 `.cpp` 并全部 touch；构建脚本也新增
+  标记检查：测试版必须含 `ed3e-pick:`，正式版必须不含它和 `ed3e: pickup refused`。
+- **F12 越界**：GM 键每次创建 5 件物品直接 `PlaceItemInWorld()`，而该函数只有 `assert`（RelWithDebInfo
+  的 `NDEBUG` 下不生效）；物品数到 `MAXITEMS` 后再按会越界读 `ActiveItems[]`、越界写 `Items[]`。
+  现在循环在 `ActiveItemCount >= MAXITEMS` 时停止，一件都放不下时只写日志，不弹“已丢在地上”的提示。
+- 说明：这几条都是审计确认的问题；本轮没有动 P1/P2（合成框位置、悬停提示、打孔改名、
+  手工抗性位重叠等），留到下一批。
+
 ### 2026-12-13（修构建：混合 ABI 导致的“走不动 / 退出崩溃”）
 
 - 现象：测试版进城镇后自检 `1 failure`，角色无法移动，退出游戏时进程崩溃（Windows 事件

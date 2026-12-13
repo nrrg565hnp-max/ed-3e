@@ -3330,6 +3330,11 @@ void LoadGameLevelFirstFlagEntry()
 	}
 	InitStores();
 	InitAutomapOnce();
+	// ed-3e: the combine slots were restored from the save. Show them right away: whatever did
+	// not fit into the backpack at load time would otherwise stay invisible until the next visit
+	// to the smith, which is exactly the "my item disappeared" surprise this restores.
+	if (!HeadlessMode && !Ed3eGetCubeItems().empty())
+		OpenCubePanel();
 }
 
 void LoadGameLevelStores()

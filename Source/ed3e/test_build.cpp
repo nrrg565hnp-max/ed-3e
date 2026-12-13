@@ -277,13 +277,22 @@ bool Ed3eTestBuildHandleKey(uint32_t vkey)
 				Ed3eCreateCraftedRing(IDI_ED3E_CRAFTED_RING_MAGIC, Ed3eRollCraftedResist(level, CraftedRingMaxResist)),
 				Ed3eCreateD2Ring(GenerateRnd(2) == 0 ? IDI_ED3E_SOJ : IDI_ED3E_MANALD),
 			};
+			int dropped = 0;
 			for (Item &item : made) {
+				// PlaceItemInWorld() only has an assert for this, and the build is RelWithDebInfo
+				// (NDEBUG), so the key would write past Items[] once the world is full.
+				if (ActiveItemCount >= MAXITEMS)
+					break;
 				const Point spot = GetSuperItemLoc(MyPlayer->position.tile);
 				if (spot.x == 0 && spot.y == 0)
 					break; // no free tile nearby
 				PlaceItemInWorld(std::move(item), spot);
+				dropped++;
 			}
-			InitDiabloMsg(_("Test: crafted items dropped"));
+			if (dropped > 0)
+				InitDiabloMsg(_("Test: crafted items dropped"));
+			else
+				LogInfo("ed-3e: F12 found no room for another crafted item");
 		}
 		return true;
 	default:
