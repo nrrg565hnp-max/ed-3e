@@ -6,6 +6,12 @@ carried an invisible weapon. This tool draws both layers into the same frame and
 them the same way `d2_cow_cl2.py` does (row order reversed, eight directions rotated to the
 Diablo 1 order).
 
+Both DCC files describe their frames in the same screen space (a box relative to the unit's
+origin), so the halberd has to be placed at the body's position plus the difference of the two
+boxes - it must not be re-centred on its own. The body keeps the exact position it has in the
+body-only artwork: horizontally centred on the canvas, with its lowest row at the bottom of the
+canvas, because the engine draws a monster sprite bottom-aligned on the tile it stands on.
+
 Usage:
     python d2_cow_weapon.py <dcc dir> <d1 palette> <d2 palette> <out dir> [weapon]
 """
@@ -19,50 +25,52 @@ import d2_dcc  # noqa: E402
 import validate_cl2  # noqa: E402
 
 SPRITE_WIDTH = d2_cow_cl2.SPRITE_WIDTH
+TRANSPARENT = d2_cow_cl2.TRANSPARENT
 
 
-def frame_pixels(frame, box):
-    """Pixels of one DCC frame together with the box they have to be drawn in."""
-    return frame.pixels, box
+def draw_layer(canvas, canvas_width, canvas_height, frame, box, left, top):
+    """Draws one DCC frame at the given canvas position, clipping to the canvas."""
+    frame_width, frame_height = box[2], box[3]
+    for y in range(frame_height):
+        canvas_y = top + y
+        if canvas_y < 0 or canvas_y >= canvas_height:
+            continue
+        row = y * frame_width
+        for x in range(frame_width):
+            value = frame.pixels[row + x]
+            if value == TRANSPARENT:
+                continue
+            canvas_x = left + x
+            if canvas_x < 0 or canvas_x >= canvas_width:
+                continue
+            canvas[canvas_y * canvas_width + canvas_x] = value
 
 
-def composite(body_pattern, weapon_pattern, frame_index, color_map):
-    """Draws the weapon frame over the body frame and centres the result on the CL2 canvas."""
+def composite(body_pattern, weapon_pattern, frame_index):
+    """Draws the weapon frame over the body frame, keeping the body exactly where it was."""
     body_frame = body_pattern.frames[frame_index]
+    body_box = body_pattern.box
     weapon_frame = None
     if weapon_pattern is not None and frame_index < len(weapon_pattern.frames):
         weapon_frame = weapon_pattern.frames[frame_index]
 
-    boxes = [body_pattern.box]
+    # The body's lowest row has to stay on the bottom of the canvas (the engine draws the
+    # sprite bottom-aligned on its tile), so the halberd may only make the canvas taller by
+    # adding rows *above* the body. Anything below the body is clipped.
+    extra_top = 0
     if weapon_frame is not None:
-        boxes.append(weapon_pattern.box)
-    left = min(box[0] for box in boxes)
-    top = min(box[1] for box in boxes)
-    right = max(box[0] + box[2] for box in boxes)
-    bottom = max(box[1] + box[3] for box in boxes)
-    width = right - left
-    height = bottom - top
-
-    layer = [0] * (width * height)
-    for frame, box in ((body_frame, body_pattern.box), (weapon_frame, weapon_pattern.box if weapon_frame else None)):
-        if frame is None or box is None:
-            continue
-        frame_width, frame_height = box[2], box[3]
-        for y in range(frame_height):
-            for x in range(frame_width):
-                value = frame.pixels[y * frame_width + x]
-                if value == 0:
-                    continue
-                layer[(box[1] - top + y) * width + (box[0] - left + x)] = value
-
-    # Centre on the fixed canvas the engine expects.
+        extra_top = max(0, body_box[1] - weapon_pattern.box[1])
     canvas_width = SPRITE_WIDTH
-    canvas = [0] * (canvas_width * height)
-    offset = max(0, (canvas_width - width) // 2)
-    for y in range(height):
-        for x in range(min(width, canvas_width - offset)):
-            canvas[y * canvas_width + offset + x] = layer[y * width + x]
-    return canvas_width, height, canvas
+    canvas_height = body_box[3] + extra_top
+    canvas = [0] * (canvas_width * canvas_height)
+
+    body_left = (canvas_width - body_box[2]) // 2
+    draw_layer(canvas, canvas_width, canvas_height, body_frame, body_box, body_left, extra_top)
+    if weapon_frame is not None:
+        weapon_left = body_left + (weapon_pattern.box[0] - body_box[0])
+        weapon_top = extra_top + (weapon_pattern.box[1] - body_box[1])
+        draw_layer(canvas, canvas_width, canvas_height, weapon_frame, weapon_pattern.box, weapon_left, weapon_top)
+    return canvas_width, canvas_height, canvas
 
 
 def main():
@@ -92,7 +100,7 @@ def main():
             body_pattern = body["dirs"][d2_cow_cl2.DIRECTION_MAP[direction]]
             weapon_pattern = weapon_dcc["dirs"][d2_cow_cl2.DIRECTION_MAP[direction]] if weapon_dcc is not None else None
             count = len(body_pattern.frames)
-            frames = [composite(body_pattern, weapon_pattern, index, color_map) for index in range(count)]
+            frames = [composite(body_pattern, weapon_pattern, index) for index in range(count)]
             groups.append(d2_cow_cl2.build_group(frames, color_map))
         # Diablo 1 direction d shows the Diablo 2 direction (d + 4) % 8.
         groups = d2_cow_cl2.remap_directions(groups)

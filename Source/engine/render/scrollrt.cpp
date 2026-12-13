@@ -376,6 +376,47 @@ void DrawMissile(const Surface &out, WorldTilePosition tilePosition, Point targe
 }
 
 /**
+ * @brief ed-3e: where the mercenary was drawn this frame, so a monster covering it can be found.
+ *
+ * The mercenary is drawn inside the tile pass, which is what keeps walls and objects in front of
+ * it on top (the hero is drawn the same way). A monster with a large sprite covers it whenever it
+ * happens to be drawn later in the same pass, even when it stands beside or behind the mercenary:
+ * the cows are 256 pixels wide and up to 158 tall, so their sprites reach over two tiles. When
+ * that happens the stored sprite is drawn once more after the whole level, so the companion never
+ * disappears behind a cow.
+ */
+struct MercenaryDrawState {
+	/** @brief True when the sprite was drawn by this frame's tile pass. */
+	bool drawn = false;
+	/** @brief True when a monster was drawn over the sprite afterwards. */
+	bool covered = false;
+	/** @brief Draw order inside the pass; a monster drawn later covers the sprite. */
+	int order = 0;
+	/** @brief Buffer position the sprite was drawn at. */
+	Point position {};
+	/** @brief The sprite that was drawn. */
+	OptionalClxSprite sprite;
+};
+
+MercenaryDrawState MercenaryDraw;
+/** @brief Draw order of the sprites of the current tile pass. */
+int SpriteDrawOrder;
+
+/**
+ * @brief ed-3e: true when two bottom-aligned sprite rectangles share a pixel.
+ *
+ * A sprite is drawn with its last row on `position.y`, so it covers the rows above it.
+ */
+bool SpritesOverlap(Point leftPosition, const ClxSprite &left, Point rightPosition, const ClxSprite &right)
+{
+	const bool horizontal = leftPosition.x < rightPosition.x + right.width()
+	    && rightPosition.x < leftPosition.x + left.width();
+	const bool vertical = leftPosition.y - left.height() < rightPosition.y
+	    && rightPosition.y - right.height() < leftPosition.y;
+	return horizontal && vertical;
+}
+
+/**
  * @brief Render a monster sprite
  * @param out Output buffer
  * @param tilePosition dPiece coordinates
@@ -829,6 +870,15 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 		ClxDrawOutlineSkipColorZero(out, OutlineColorsMonster, monsterRenderPosition, sprite);
 	}
 	DrawMonster(out, tilePosition, monsterRenderPosition, monster, lightTableIndex);
+
+	// ed-3e: a monster drawn after the mercenary whose sprite reaches over it hides it; note that
+	// so the mercenary can be drawn once more after the level.
+	if (MercenaryDraw.drawn) {
+		const int order = ++SpriteDrawOrder;
+		if (!MercenaryDraw.covered && order > MercenaryDraw.order
+		    && SpritesOverlap(monsterRenderPosition, sprite, MercenaryDraw.position, *MercenaryDraw.sprite))
+			MercenaryDraw.covered = true;
+	}
 }
 
 /**
@@ -952,7 +1002,14 @@ void DrawDungeon(const Surface &out, const Lightmap &lightmap, Point tilePositio
 				tempTargetBufferPosition += { -TILE_WIDTH, 0 };
 			}
 			const ClxSprite sprite = merc.currentSprite();
-			ClxDraw(out, tempTargetBufferPosition + merc.getRenderingOffset(sprite), sprite);
+			const Point mercPosition = tempTargetBufferPosition + merc.getRenderingOffset(sprite);
+			// ed-3e: remember it, see MercenaryDrawState.
+			MercenaryDraw.drawn = true;
+			MercenaryDraw.covered = false;
+			MercenaryDraw.order = ++SpriteDrawOrder;
+			MercenaryDraw.position = mercPosition;
+			MercenaryDraw.sprite = sprite;
+			ClxDraw(out, mercPosition, sprite);
 		}
 	}
 
@@ -1086,6 +1143,10 @@ void DrawFloor(const Surface &out, const Lightmap &lightmap, Point tilePosition,
  */
 void DrawTileContent(const Surface &out, const Lightmap &lightmap, Point tilePosition, Point targetBufferPosition, int rows, int columns)
 {
+	// ed-3e: the mercenary covering check starts fresh for every frame.
+	MercenaryDraw = {};
+	SpriteDrawOrder = 0;
+
 	// Keep evaluating until MicroTiles can't affect screen
 	rows += MicroTileLen;
 
@@ -1378,6 +1439,18 @@ void DrawGame(const Surface &fullOut, Point position, Displacement offset)
 	DrawFloor(out, lightmap, position, Point {} + offset, rows, columns);
 	DrawTileContent(out, lightmap, position, Point {} + offset, rows, columns);
 	DrawOOB(out, lightmap, position, Point {} + offset, rows, columns);
+
+	// ed-3e: a monster covered the mercenary during the tile pass; draw it once more on top, so
+	// the companion stays visible next to the cows (a 256 pixel wide sprite reaches over him even
+	// when the monster is not standing in front of him).
+	if (MercenaryDraw.drawn && MercenaryDraw.covered) {
+		static int redrawsLogged = 0;
+		if (redrawsLogged < 5) {
+			redrawsLogged++;
+			LogInfo("ed3e: mercenary drawn again over a monster at {}, {}", MercenaryDraw.position.x, MercenaryDraw.position.y);
+		}
+		ClxDraw(out, MercenaryDraw.position, *MercenaryDraw.sprite);
+	}
 
 	if (*GetOptions().Graphics.zoom) {
 		Zoom(fullOut.subregionY(0, gnViewportHeight));

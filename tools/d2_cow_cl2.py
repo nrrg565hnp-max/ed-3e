@@ -18,7 +18,11 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import d2_dcc  # noqa: E402
 
-SPRITE_WIDTH = 128
+# Canvas width of every cow frame. Diablo 1 centres a monster sprite on its tile with
+# `CalculateSpriteTileCenterX(width)`, so the canvas width is free as long as every animation of
+# the monster uses the same one (the engine decodes the files with `monsterData.width`). 256 is
+# wide enough for the halberd the cows carry: at 128 the weapon swings would be cut in half.
+SPRITE_WIDTH = 256
 TRANSPARENT = 0
 
 # Animation letter -> DCC file name suffix (neutral / walk / attack1 / get hit / death).

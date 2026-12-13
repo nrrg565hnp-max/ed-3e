@@ -201,6 +201,7 @@ bool CheckCowFrames(CMonster &levelType, const MonsterData &data)
 	unsigned frames = 0;
 	unsigned low = 0xFFFF;
 	unsigned high = 0;
+	unsigned canvasWidth = 0;
 	for (size_t anim = 0; anim < 6; anim++) {
 		if (!data.hasAnim(anim))
 			continue;
@@ -213,6 +214,7 @@ bool CheckCowFrames(CMonster &levelType, const MonsterData &data)
 				frames++;
 				low = std::min(low, static_cast<unsigned>(sprite.height()));
 				high = std::max(high, static_cast<unsigned>(sprite.height()));
+				canvasWidth = std::max(canvasWidth, static_cast<unsigned>(sprite.width()));
 				const std::string problem = CowFrameProblem(sprite);
 				if (!problem.empty()) {
 					LogError("ed-3e: cow frame is broken: anim {} direction {} frame {} ({}x{}): {}", anim, direction,
@@ -222,8 +224,9 @@ bool CheckCowFrames(CMonster &levelType, const MonsterData &data)
 			}
 		}
 	}
-	LogInfo("ed-3e: cow sprites ok: {} frames, height {}..{} ({})", frames, low, high,
-	    high > 162 ? "halberd layer loaded" : "body only");
+	// The canvas width is what tells the two artwork sets apart in a log: the body-only set is 128
+	// pixels wide, the set with the halberd layer is 256 (the weapon swings would be cut otherwise).
+	LogInfo("ed-3e: cow sprites ok: {} frames, canvas {} wide, height {}..{}", frames, canvasWidth, low, high);
 	return true;
 }
 
