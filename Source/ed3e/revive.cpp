@@ -56,12 +56,13 @@ constexpr int PortraitGap = 2;
 
 Point RevivePortraitPosition()
 {
-	// Well below the mercenary portrait: it sits at (8, 56), has a 7 pixel bar and a 48 pixel
-	// frame, and the revive portrait keeps a visible gap under it.
-	constexpr int MercenaryPortraitTop = 56;
-	constexpr int MercenaryPortraitHeight = 7 + 48;
-	constexpr int Gap = 8;
-	return { 8, MercenaryPortraitTop + MercenaryPortraitHeight + Gap };
+	// The picture is the monster's own stand frame, drawn centred on the 32x32 box, and a monster
+	// frame is much taller than the box (the cow's is 118 pixels). The box therefore has to sit far
+	// enough below the mercenary portrait - that one is at (8, 56) with a 7 pixel bar and a 48
+	// pixel frame, so it ends at 111 - for the picture not to reach up into it. At 168 the cow's
+	// picture starts at 129, which keeps a clear gap under the mercenary portrait.
+	constexpr int CompanionPortraitTop = 168;
+	return { 8, CompanionPortraitTop };
 }
 
 } // namespace

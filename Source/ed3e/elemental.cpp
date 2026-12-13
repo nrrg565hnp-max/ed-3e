@@ -571,10 +571,10 @@ void Ed3eDrawElementalPortrait(const Surface &out)
 	constexpr int PortraitSize = 32;
 	constexpr int HealthBarHeight = 4;
 	// The revive portrait sits at the same spot, and only one companion exists at a time.
-	constexpr int MercenaryPortraitTop = 56;
-	constexpr int MercenaryPortraitHeight = 7 + 48;
-	constexpr int Gap = 8;
-	const Point position { 8, MercenaryPortraitTop + MercenaryPortraitHeight + Gap };
+	// Same position as the revive portrait: low enough that the picture (the monster's own stand
+	// frame, which is much taller than the box) stays clear of the mercenary portrait above it.
+	constexpr int CompanionPortraitTop = 168;
+	const Point position { 8, CompanionPortraitTop };
 
 	FillRect(out, position.x, position.y, PortraitSize, HealthBarHeight, PAL8_BLUE + 3);
 	const int maxHitPoints = std::max(1, monster->maxHitPoints.whole());
