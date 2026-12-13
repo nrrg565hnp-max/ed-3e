@@ -602,7 +602,7 @@ bool CraftD2Ring(Item &result)
 	if (rings != RingCount || gems != PerfectGemsPerSocket || runes != RunesNeeded)
 		return false;
 
-	result = Ed3eCreateD2Ring(*MyPlayer, GenerateRnd(2) == 0 ? IDI_ED3E_SOJ : IDI_ED3E_MANALD);
+	result = Ed3eCreateD2Ring(GenerateRnd(2) == 0 ? IDI_ED3E_SOJ : IDI_ED3E_MANALD);
 	return true;
 }
 
@@ -1247,14 +1247,16 @@ bool Ed3eCubeSelfCheck()
 	const bool amuletGemRejected = !TryCraft();
 
 	// The Diablo II ring recipe: the five classic unique rings, one perfect gem of every kind and
-	// two rune 12 make one of the two D2 rings, fifty-fifty.
+	// two rune 12 make one of the two crafted D2 rings, fifty-fifty.
 	const _item_indexes ringBase = JewelryBase(ItemType::Ring, 0);
 	const auto legacyRing = [ringBase](_unique_items uid) {
+		// Only the three fields the recipe looks at matter here: quality, ring type and unique id.
 		Item ring;
 		InitializeItem(ring, ringBase);
 		ring._iSeed = AdvanceRndSeed();
-		Ed3eApplyUniqueItem(*MyPlayer, ring, uid);
-		SetupItem(ring);
+		ring._iCreateInfo = CF_UNIQUE;
+		ring._iMagical = ITEM_QUALITY_UNIQUE;
+		ring._iUid = static_cast<int>(uid);
 		ring._iIdentified = true;
 		return ring;
 	};
@@ -1292,7 +1294,7 @@ bool Ed3eCubeSelfCheck()
 		const Item &made = CubeItems[0];
 		const bool isSoJ = made.IDidx == IDI_ED3E_SOJ;
 		const bool isManald = made.IDidx == IDI_ED3E_MANALD;
-		const bool qualityOk = made._iMagical == ITEM_QUALITY_UNIQUE && made._iIdentified && Ed3eIsD2RingItem(made);
+		const bool qualityOk = made._iMagical == ITEM_QUALITY_CRAFTED && made._iIdentified && Ed3eIsD2RingItem(made);
 		// Only the ring's own two bonuses may be on it, whichever one came out.
 		const bool bonusOk = isSoJ
 		    ? (made._iPLMag == 20 && made._iPLMana == 100 && made._iPLVit == 0 && made._iPLHP == 0)

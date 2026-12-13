@@ -3694,9 +3694,9 @@ void RecreateItem(const Player &player, Item &item, _item_indexes idx, uint16_t 
 	}
 
 	if (Ed3eIsD2RingIndex(idx)) {
-		// ed-3e: same for the two Diablo II unique rings - their unique row can never be reached by
-		// the unique item generator, so the record rebuilds them directly.
-		Ed3eRecreateD2Ring(player, item, idx, icreateinfo, iseed, dwBuff);
+		// ed-3e: same for the two crafted Diablo II rings - there is no affix roll to regenerate,
+		// the record rebuilds them from their own row.
+		Ed3eRecreateD2Ring(item, idx, icreateinfo, iseed, dwBuff);
 		gbIsHellfire = tmpIsHellfire;
 		return;
 	}
@@ -4359,6 +4359,13 @@ void PrintItemDetails(const Item &item)
 	// ed-3e: a crafted item has no affixes; its rolled bonus is printed from its own fields.
 	if (const std::string craftedLine = Ed3eCraftedBonusLine(item); !craftedLine.empty()) {
 		AddItemInfoBoxString(craftedLine);
+	}
+	// ed-3e: the two crafted Diablo II rings carry two fixed bonuses (magic and mana, or vitality
+	// and life), printed from the same fields every other item uses.
+	if (Ed3eIsD2RingItem(item)) {
+		const bool stoneOfJordan = item.IDidx == IDI_ED3E_SOJ;
+		AddItemInfoBoxString(PrintItemPower(stoneOfJordan ? IPL_MAG : IPL_VIT, item));
+		AddItemInfoBoxString(PrintItemPower(stoneOfJordan ? IPL_MANA : IPL_LIFE, item));
 	}
 	if (item._iMagical == ITEM_QUALITY_UNIQUE) {
 		AddItemInfoBoxString(_("unique item"));
@@ -5281,11 +5288,6 @@ void UpdateHellfireFlag(Item &item, const char *identifiedItemName)
 		// This item should be a vanilla hellfire item that has CF_HELLFIRE missing, cause only then the item name matches
 		item.dwBuff |= CF_HELLFIRE;
 	}
-}
-
-void Ed3eApplyUniqueItem(const Player &player, Item &item, _unique_items uid)
-{
-	GetUniqueItem(player, item, uid);
 }
 
 } // namespace devilution
