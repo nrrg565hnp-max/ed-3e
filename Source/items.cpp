@@ -3684,7 +3684,7 @@ void RecreateItem(const Player &player, Item &item, _item_indexes idx, uint16_t 
 		return;
 	}
 
-	if (idx == IDI_ED3E_CRAFTED_AMULET) {
+	if (Ed3eIsCraftedItemIndex(idx)) {
 		// ed-3e: crafted items never come out of the normal generation (there is no affix roll and
 		// no seed to regenerate them from), so they are rebuilt from their own record.
 		Ed3eRecreateCraftedItem(item, idx, icreateinfo, iseed, dwBuff);

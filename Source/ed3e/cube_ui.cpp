@@ -280,6 +280,11 @@ void PutInCubeAt(Point cell)
  * One recipe takes six items:
  *   - one magic amulet + one perfect gem of each kind -> the crafted all resistance amulet, with
  *     its resistance rolled from the hero's level (see ed3e/crafted.*).
+ *
+ * Three recipes take two items:
+ *   - one magic ring + one perfect ruby -> the crafted fire resistance ring,
+ *   - one magic ring + one perfect topaz -> the crafted lightning resistance ring,
+ *   - one magic ring + one perfect diamond -> the crafted magic resistance ring.
  */
 
 /** @brief The six skulls a reroll needs. */
@@ -474,7 +479,54 @@ bool CraftAllResAmulet(Item &result)
 	if (amulet->_itype != ItemType::Amulet || amulet->_iMagical != ITEM_QUALITY_MAGIC)
 		return false;
 
-	result = Ed3eCreateCraftedAmulet(Ed3eRollCraftedResist(MyPlayer->getCharacterLevel()));
+	result = Ed3eCreateCraftedAmulet(Ed3eRollCraftedResist(MyPlayer->getCharacterLevel(), CraftedAmuletMaxResist));
+	return true;
+}
+
+/** @brief One magic ring + one perfect gem: the crafted resistance rings (fire, lightning, magic). */
+bool CraftResistanceRing(Item &result)
+{
+	// Only these three gems are recipes; amethyst and skull are not.
+	constexpr int Ruby = 0;
+	constexpr int Topaz = 1;
+	constexpr int Diamond = 3;
+
+	const Item *ring = nullptr;
+	const Item *gem = nullptr;
+	for (const Item &item : CubeItems) {
+		if (IsEd3eGemItem(item)) {
+			if (gem != nullptr)
+				return false;
+			gem = &item;
+			continue;
+		}
+		if (ring != nullptr)
+			return false;
+		ring = &item;
+	}
+	if (ring == nullptr || gem == nullptr)
+		return false;
+	if (ring->_itype != ItemType::Ring || ring->_iMagical != ITEM_QUALITY_MAGIC)
+		return false;
+	if (!IsPerfectGem(*gem))
+		return false;
+
+	_item_indexes ringIndex;
+	switch (GemKindOf(*gem)) {
+	case Ruby:
+		ringIndex = IDI_ED3E_CRAFTED_RING_FIRE;
+		break;
+	case Topaz:
+		ringIndex = IDI_ED3E_CRAFTED_RING_LIGHTNING;
+		break;
+	case Diamond:
+		ringIndex = IDI_ED3E_CRAFTED_RING_MAGIC;
+		break;
+	default:
+		return false;
+	}
+
+	result = Ed3eCreateCraftedRing(ringIndex, Ed3eRollCraftedResist(MyPlayer->getCharacterLevel(), CraftedRingMaxResist));
 	return true;
 }
 
@@ -487,6 +539,9 @@ bool TryCraft()
 			return false;
 	} else if (CubeItems.size() == AllResAmuletRecipeCount) {
 		if (!CraftAllResAmulet(result))
+			return false;
+	} else if (CubeItems.size() == 2) {
+		if (!CraftResistanceRing(result))
 			return false;
 	} else if (CubeItems.size() == 3) {
 		if (const std::optional<ItemType> jewelry = CraftedJewelryType(); jewelry.has_value()) {
@@ -1046,6 +1101,54 @@ bool Ed3eCubeSelfCheck()
 	const bool craftedChanceCapped = bestChanceAtMax > 0 && bestChanceAtMax <= 60
 	    && Ed3eCraftedBestChancePercent(1) < bestChanceAtMax;
 
+	// One magic ring + one perfect gem makes the matching crafted resistance ring.
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(socketGem[0]); // perfect ruby
+	const bool fireRingOk = TryCraft() && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == IDI_ED3E_CRAFTED_RING_FIRE && CubeItems[0]._iMagical == ITEM_QUALITY_CRAFTED
+	    && CubeItems[0]._iPLFR >= 1 && CubeItems[0]._iPLFR <= CraftedRingMaxResist
+	    && CubeItems[0]._iPLLR == 0 && CubeItems[0]._iPLMR == 0
+	    && !Ed3eCraftedBonusLine(CubeItems[0]).empty();
+
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(socketGem[1]); // perfect topaz
+	const bool lightningRingOk = TryCraft() && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == IDI_ED3E_CRAFTED_RING_LIGHTNING
+	    && CubeItems[0]._iPLLR >= 1 && CubeItems[0]._iPLLR <= CraftedRingMaxResist
+	    && CubeItems[0]._iPLFR == 0 && CubeItems[0]._iPLMR == 0;
+
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(socketGem[3]); // perfect diamond
+	const bool magicRingOk = TryCraft() && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == IDI_ED3E_CRAFTED_RING_MAGIC
+	    && CubeItems[0]._iPLMR >= 1 && CubeItems[0]._iPLMR <= CraftedRingMaxResist
+	    && CubeItems[0]._iPLFR == 0 && CubeItems[0]._iPLLR == 0;
+
+	// Amethyst and skull have no ring recipe, a plain ring does not count, and a magic amulet plus a
+	// gem is not a ring either.
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(socketGem[2]); // perfect amethyst
+	const bool amethystRingRejected = !TryCraft();
+
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(socketGem[4]); // perfect skull
+	const bool skullRingRejected = !TryCraft();
+
+	CubeItems.clear();
+	CubeItems.push_back(plainRing);
+	CubeItems.push_back(socketGem[0]);
+	const bool plainRingGemRejected = !TryCraft();
+
+	CubeItems.clear();
+	CubeItems.push_back(amulet);
+	CubeItems.push_back(socketGem[0]);
+	const bool amuletGemRejected = !TryCraft();
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
@@ -1054,7 +1157,9 @@ bool Ed3eCubeSelfCheck()
 	    && uniqueRerollRejected && twoItemsRejected && socketOk && secondSocketRejected
 	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket
 	    && craftedAmuletOk && craftedRingRejected && plainAmuletRejected && badGemMixRejected
-	    && craftedNotSocketable && craftedNeverDrops && craftedChanceCapped;
+	    && craftedNotSocketable && craftedNeverDrops && craftedChanceCapped
+	    && fireRingOk && lightningRingOk && magicRingOk && amethystRingRejected && skullRingRejected
+	    && plainRingGemRejected && amuletGemRejected;
 }
 
 } // namespace devilution

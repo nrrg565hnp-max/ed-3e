@@ -5,8 +5,13 @@
  * get one is the smith's combine window. It is its own item quality, so it is drawn with an orange
  * name and the socket formula (which only takes magic and unique gear) leaves it alone.
  *
- * The first crafted item is the all resistance amulet, made from one magic amulet and one perfect
- * gem of every kind. Its resistance is rolled from the hero's level, see Ed3eRollCraftedResist().
+ * The crafted items so far:
+ *   - all resistance amulet: one magic amulet + one perfect gem of every kind, 1..30% all res,
+ *   - fire resistance ring: one magic ring + one perfect ruby, 1..75% fire res,
+ *   - lightning resistance ring: one magic ring + one perfect topaz, 1..75% lightning res,
+ *   - magic resistance ring: one magic ring + one perfect diamond, 1..75% magic res.
+ *
+ * The resistance is rolled from the hero's level, see Ed3eRollCraftedResist().
  */
 #pragma once
 
@@ -19,8 +24,11 @@ namespace devilution {
 /** @brief True when the item is a crafted item (any of them). */
 bool Ed3eIsCraftedItem(const Item &item);
 
+/** @brief True when the item table index is one of the crafted items. */
+bool Ed3eIsCraftedItemIndex(_item_indexes idx);
+
 /**
- * @brief The chance in percent that a craft gives the best resistance (30) at the given level.
+ * @brief The chance in percent that a craft gives the best possible resistance at the given level.
  *
  * It grows linearly with the level and stops at 60, so even a maximum level hero gets the best
  * roll less often than not.
@@ -28,15 +36,23 @@ bool Ed3eIsCraftedItem(const Item &item);
 int Ed3eCraftedBestChancePercent(int level);
 
 /**
- * @brief Rolls the all resistance of a freshly crafted amulet, 1..30.
+ * @brief Rolls a resistance for a freshly crafted item, 1..maxResist.
  *
- * The best value (30) has Ed3eCraftedBestChancePercent() percent chance; everything else is
- * uniform in 1..29.
+ * The best value (maxResist) has Ed3eCraftedBestChancePercent() percent chance; everything else is
+ * uniform in 1..maxResist-1.
  */
-int Ed3eRollCraftedResist(int level);
+int Ed3eRollCraftedResist(int level, int maxResist);
+
+/** @brief The highest resistance the all resistance amulet can roll. */
+constexpr int CraftedAmuletMaxResist = 30;
+/** @brief The highest resistance the single resistance rings can roll. */
+constexpr int CraftedRingMaxResist = 75;
 
 /** @brief Builds a crafted all resistance amulet with the given resistance (clamped to 1..30). */
 Item Ed3eCreateCraftedAmulet(int resist);
+
+/** @brief Builds a crafted ring of the given resistance with the given value (clamped to 1..75). */
+Item Ed3eCreateCraftedRing(_item_indexes ringIndex, int resist);
 
 /**
  * @brief Rebuilds a crafted item from a hero record (the RecreateItem() path).
@@ -46,7 +62,7 @@ Item Ed3eCreateCraftedAmulet(int resist);
  */
 void Ed3eRecreateCraftedItem(Item &item, _item_indexes idx, uint32_t icreateinfo, uint32_t iseed, uint32_t dwBuff);
 
-/** @brief The "+X% To all Resistances" line for the info box, empty when it is not crafted. */
+/** @brief The "+X% ... Resistance" line for the info box, empty when it is not crafted. */
 std::string Ed3eCraftedBonusLine(const Item &item);
 
 } // namespace devilution

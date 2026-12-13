@@ -1021,3 +1021,12 @@ msgstr "按 W 在两组武器之间切换。副手那一组放在角色界面上
 # ed-3e: the crafted all resistance amulet (made at the combine window only).
 msgid "Crafted Amulet"
 msgstr "全抗项链"
+
+msgid "Crafted Fire Ring"
+msgstr "火抗戒指"
+
+msgid "Crafted Lightning Ring"
+msgstr "电抗戒指"
+
+msgid "Crafted Magic Ring"
+msgstr "魔抗戒指"
