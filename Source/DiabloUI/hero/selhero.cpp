@@ -791,7 +791,7 @@ static void UiSelHeroDialog(
 				char dialogTitle[128];
 				char dialogText[256];
 				CopyUtf8(dialogTitle, _("Convert to expansion"), sizeof(dialogTitle));
-				strcpy(dialogText, FormatRuntime(_("Convert \"{:s}\" to an expansion hero?\n\nAn expansion hero can hire a mercenary and finds gems, runes, sockets and the cow level."), selhero_heroInfo.name).c_str());
+				strcpy(dialogText, FormatRuntime(_("Convert \"{:s}\" to an expansion hero?\n\nOnly expansion heroes can use the mercenary, gems, runes, item sockets, the cow level and the combine window. The conversion cannot be undone."), selhero_heroInfo.name).c_str());
 				if (UiSelHeroYesNoDialog(dialogTitle, dialogText)
 				    && !pfile_ui_set_hero_expansion(&selhero_heroInfo, true))
 					LogError("ed-3e: could not convert save {} to an expansion hero", selhero_heroInfo.saveNumber);

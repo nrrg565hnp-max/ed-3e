@@ -981,5 +981,5 @@ msgstr "[经典·专家]"
 msgid "Convert to expansion"
 msgstr "转换为资料片角色"
 
-msgid "Convert \"{:s}\" to an expansion hero?\n\nAn expansion hero can hire a mercenary and finds gems, runes, sockets and the cow level."
-msgstr "把「{:s}」转换为资料片角色吗？\n\n资料片角色可以雇佣兵、会掉宝石/符文、装备带孔、还能进奶牛关。"
+msgid "Convert \"{:s}\" to an expansion hero?\n\nOnly expansion heroes can use the mercenary, gems, runes, item sockets, the cow level and the combine window. The conversion cannot be undone."
+msgstr "要把「{:s}」转换为资料片角色吗？\n\n只有资料片角色才能使用佣兵、宝石、符文、装备镶嵌孔、奶牛关和合成。转换之后不能改回经典角色。"
