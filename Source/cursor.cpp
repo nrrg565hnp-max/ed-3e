@@ -863,6 +863,7 @@ void ResetCursorInfo()
 	PlayerUnderCursor = nullptr;
 	ShowUniqueItemInfoBox = false;
 	MainPanelFlag = false;
+	CubePanelItemHovered = false;
 	trigflag = false;
 }
 

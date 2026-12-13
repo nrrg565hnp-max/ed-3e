@@ -59,6 +59,7 @@
 namespace devilution {
 
 bool IsCubeOpen;
+bool CubePanelItemHovered;
 
 namespace {
 
@@ -701,7 +702,7 @@ Rectangle GetCubePanelRect()
 	// Centred over the world view (the main panel sits below it), the same math for drawing and
 	// for hit testing so the two can never drift apart.
 	const Rectangle &mainPanel = GetMainPanel();
-	const int x = (mainPanel.size.width - CubePanelWidth) / 2;
+	const int x = mainPanel.position.x + (mainPanel.size.width - CubePanelWidth) / 2;
 	const int y = (mainPanel.position.y - CubePanelHeight) / 2;
 	return { { x, y }, { CubePanelWidth, CubePanelHeight } };
 }
@@ -793,6 +794,7 @@ void DrawCubePanel(const Surface &out)
 
 void CubePanelHover(Point mouse)
 {
+	CubePanelItemHovered = false;
 	if (!IsCubeOpen)
 		return;
 	const std::optional<Point> cell = CellAt(mouse);
@@ -801,6 +803,7 @@ void CubePanelHover(Point mouse)
 	const Item *item = ItemAtCell(*cell);
 	if (item == nullptr || item->isEmpty())
 		return;
+	CubePanelItemHovered = true;
 
 	InfoColor = item->getTextColor();
 	InfoString = Ed3eItemTooltip(*item);
@@ -1218,6 +1221,23 @@ bool Ed3eCubeSelfCheck()
 			craftedRollOk = false;
 	}
 
+	// The rolled value moved from dwBuff to the low bits of _iCreateInfo; an old record (createinfo
+	// zero, value in dwBuff or only in the stat fields) has to come out unchanged and migrated.
+	Item legacyCrafted = Ed3eCreateCraftedAmulet(30);
+	legacyCrafted._iCreateInfo = 0;
+	legacyCrafted._iPLFR = 30;
+	legacyCrafted._iPLLR = 30;
+	legacyCrafted._iPLMR = 30;
+	legacyCrafted.dwBuff = 30u << 25;
+	Ed3eMigrateCraftedItem(legacyCrafted);
+	const bool craftedMigrationOk = (legacyCrafted._iCreateInfo & 0x7F) == 30
+	    && legacyCrafted._iPLFR == 30 && legacyCrafted._iPLLR == 30 && legacyCrafted._iPLMR == 30
+	    && ((legacyCrafted.dwBuff >> 25) & 0x7F) == 0;
+	Item legacyRebuilt;
+	Ed3eRecreateCraftedItem(legacyRebuilt, IDI_ED3E_CRAFTED_RING_FIRE, 0, 7, 42u << 25);
+	const bool craftedRebuildMigrationOk = (legacyRebuilt._iCreateInfo & 0x7F) == 42
+	    && legacyRebuilt._iPLFR == 42 && ((legacyRebuilt.dwBuff >> 25) & 0x7F) == 0;
+
 	// One magic ring + one perfect gem makes the matching crafted resistance ring.
 	CubeItems.clear();
 	CubeItems.push_back(ringLow);
@@ -1358,6 +1378,7 @@ bool Ed3eCubeSelfCheck()
 	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket
 	    && craftedAmuletOk && craftedRingRejected && plainAmuletRejected && badGemMixRejected
 	    && craftedNotSocketable && craftedNeverDrops && craftedChanceMaxOnly && craftedRollOk
+	    && craftedMigrationOk && craftedRebuildMigrationOk
 	    && fireRingOk && lightningRingOk && magicRingOk && amethystRingRejected && skullRingRejected
 	    && plainRingGemRejected && amuletGemRejected && d2RingOk && d2DuplicateRingRejected
 	    && d2FewRunesRejected && d2WrongRuneRejected && d2DuplicateGemRejected && d2PlainRingRejected;

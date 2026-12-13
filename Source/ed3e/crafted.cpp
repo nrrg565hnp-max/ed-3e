@@ -18,13 +18,19 @@ namespace devilution {
 namespace {
 
 /**
- * @brief Where the rolled resistance of a crafted item is remembered in its dwBuff.
- *
- * The socket bookkeeping uses bits 5 to 24 (see sockets.cpp), so the seven bits above it are free.
- * The value is 1..75 here; 0 means "no crafted value stored".
+ * @brief Where the rolled resistance of a crafted item is stored: the low seven bits of the item's
+ * create info. That field is unused for crafted items (they have no affix level and RecreateItem()
+ * dispatches them by item index before looking at it), and unlike dwBuff it cannot collide with the
+ * socket/rune-word bookkeeping.
  */
-constexpr uint32_t CraftedValueShift = 25;
-constexpr uint32_t CraftedValueMask = 0x7F;
+constexpr uint16_t CraftedValueMask = 0x7F;
+
+/**
+ * @brief The obsolete dwBuff location (bits 25..31) used by builds before the create-info move.
+ *
+ * Kept only so a save written by one of those builds can be migrated on load.
+ */
+constexpr uint32_t LegacyCraftedValueShift = 25;
 
 constexpr int MinCraftedResist = 1;
 
@@ -50,19 +56,13 @@ CraftedResistance ResistanceForIndex(_item_indexes idx)
 	}
 }
 
-void StoreCraftedValue(Item &item, int resist)
-{
-	item.dwBuff &= ~(CraftedValueMask << CraftedValueShift);
-	item.dwBuff |= (static_cast<uint32_t>(resist) & CraftedValueMask) << CraftedValueShift;
-}
-
 int LoadCraftedValue(uint32_t dwBuff)
 {
-	return static_cast<int>((dwBuff >> CraftedValueShift) & CraftedValueMask);
+	return static_cast<int>((dwBuff >> LegacyCraftedValueShift) & CraftedValueMask);
 }
 
-/** @brief Sets the resistance field(s) of the item and remembers the value for the hero record. */
-void ApplyCraftedResistance(Item &item, CraftedResistance resistance, int resist, int maxResist)
+/** @brief Sets the resistance field(s) of the item and returns the value that was stored. */
+int ApplyCraftedResistance(Item &item, CraftedResistance resistance, int resist, int maxResist)
 {
 	const int value = std::clamp(resist, MinCraftedResist, maxResist);
 	item._iPLFR = 0;
@@ -84,7 +84,27 @@ void ApplyCraftedResistance(Item &item, CraftedResistance resistance, int resist
 		item._iPLMR = static_cast<int16_t>(value);
 		break;
 	}
-	StoreCraftedValue(item, value);
+	return value;
+}
+
+int MaxCraftedResist(_item_indexes idx)
+{
+	return idx == IDI_ED3E_CRAFTED_AMULET ? CraftedAmuletMaxResist : CraftedRingMaxResist;
+}
+
+/** @brief The resistance currently set on the item's stat fields, or 0 when none is set. */
+int CraftedResistFromFields(const Item &item)
+{
+	switch (ResistanceForIndex(item.IDidx)) {
+	case CraftedResistance::All:
+	case CraftedResistance::Fire:
+		return item._iPLFR;
+	case CraftedResistance::Lightning:
+		return item._iPLLR;
+	case CraftedResistance::Magic:
+		return item._iPLMR;
+	}
+	return 0;
 }
 
 Item CreateCraftedItem(_item_indexes idx, CraftedResistance resistance, int resist, int maxResist)
@@ -92,9 +112,8 @@ Item CreateCraftedItem(_item_indexes idx, CraftedResistance resistance, int resi
 	Item item;
 	InitializeItem(item, idx);
 	item._iSeed = AdvanceRndSeed();
-	item._iCreateInfo = 0;
 	item._iMagical = ITEM_QUALITY_CRAFTED;
-	ApplyCraftedResistance(item, resistance, resist, maxResist);
+	item._iCreateInfo = static_cast<uint16_t>(ApplyCraftedResistance(item, resistance, resist, maxResist));
 
 	// SetupItem() rolls the sockets (crafted gear never gets any) and records the socket count in
 	// dwBuff; it clears the identified flag, which a craft immediately earns back.
@@ -146,15 +165,39 @@ void Ed3eRecreateCraftedItem(Item &item, _item_indexes idx, uint32_t icreateinfo
 	item = {};
 	InitializeItem(item, idx);
 	item._iSeed = iseed;
-	item._iCreateInfo = static_cast<uint16_t>(icreateinfo);
 	item._iMagical = ITEM_QUALITY_CRAFTED;
 	item.dwBuff = dwBuff;
 
-	const int maxResist = idx == IDI_ED3E_CRAFTED_AMULET ? CraftedAmuletMaxResist : CraftedRingMaxResist;
-	ApplyCraftedResistance(item, ResistanceForIndex(idx), LoadCraftedValue(dwBuff), maxResist);
+	// The create info carries the resist now. Older saves only have it in the dwBuff bits, so fall
+	// back to them once and migrate the item to the create info on the way out.
+	int resist = static_cast<int>(icreateinfo & CraftedValueMask);
+	if (resist < MinCraftedResist)
+		resist = LoadCraftedValue(dwBuff);
+	const int value = ApplyCraftedResistance(item, ResistanceForIndex(idx), resist, MaxCraftedResist(idx));
+	item._iCreateInfo = static_cast<uint16_t>(value);
+	item.dwBuff &= ~(static_cast<uint32_t>(CraftedValueMask) << LegacyCraftedValueShift);
 
 	SetupItem(item);
 	item._iIdentified = true;
+}
+
+void Ed3eMigrateCraftedItem(Item &item)
+{
+	if (!Ed3eIsCraftedItemIndex(item.IDidx))
+		return;
+
+	// Whatever happens, the obsolete dwBuff value must not survive: it overlaps the rune-word bits.
+	const int legacyResist = LoadCraftedValue(item.dwBuff);
+	item.dwBuff &= ~(static_cast<uint32_t>(CraftedValueMask) << LegacyCraftedValueShift);
+
+	if ((item._iCreateInfo & CraftedValueMask) >= MinCraftedResist)
+		return;
+
+	int resist = CraftedResistFromFields(item);
+	if (resist < MinCraftedResist)
+		resist = legacyResist;
+	const int value = ApplyCraftedResistance(item, ResistanceForIndex(item.IDidx), resist, MaxCraftedResist(item.IDidx));
+	item._iCreateInfo = static_cast<uint16_t>(value);
 }
 
 std::string Ed3eCraftedBonusLine(const Item &item)

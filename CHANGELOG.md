@@ -5,6 +5,26 @@
 
 ## v1.0
 
+### 2026-12-13（查 BUG 第二批：合成框提示/位置、镶孔改名、手工抗性位）
+
+- **合成框物品没有提示框**：`CubePanelHover()` 只设置 `InfoString/FloatingInfoString`，没有告诉信息框
+  “面板占着光标”，`DrawInfoBox()` / `DrawFloatingInfoBox()` 每帧都会把它们清空。新增
+  `CubePanelItemHovered` 标志：`ResetCursorInfo()` 复位、悬停到物品时置位，两处清空条件都放行。
+- **合成窗口在宽窗口下偏左**：`GetCubePanelRect()` 的 x 漏加 `mainPanel.position.x`，1280 宽时
+  画在 257 而不是 577；现在补上，绘制和点击判定共用同一矩形。
+- **打孔后魔法/暗金名字丢失**：`Ed3eUpdateSocketName()` 以前用基础名 `_iName` 拼 “Gemmed/Runed”，
+  把魔法全名/暗金名永久覆盖。新增 `GetItemBaseDisplayName()`：按品质重新生成翻译后的名字
+  （魔法走 `GetTranslatedItemNameMagical`，暗金走 `UniqueItems[].UIName`，普通走物品表名），再拼
+  “Gemmed/Runed”；读档时也按同样规则重建，所以老存档里已经被写成“Gemmed 基础名”的物品会恢复
+  成完整名字。
+- **手工抗性与符文之语共用 dwBuff 位**：手工抗性从 `dwBuff` bit25..31 移到 `_iCreateInfo` 的低 7 位
+  （这个字段对手工物品本来是 0，`RecreateItem()` 按索引提前返回，不参与词缀等级）。读档时
+  `Ed3eMigrateCraftedItem()` 用 `_iPLFR/_iPLLR/_iPLMR` 迁移旧档（旧 dwBuff 值只作最后兜底），并清掉
+  旧位；`Ed3eRecreateCraftedItem()` 同样支持旧 dwBuff 兜底后再迁移。多人校验对 CRAFTED 品质直接
+  放行（`items/validation.cpp`）。
+- **重铸符文之语（第 9 条）不修**：重铸只收 MAGIC 品质，而打孔公式给魔法/暗金装备的孔固定是 1 个，
+  魔法装备不可能凑成多符文的符文之语；实际游戏不可达，按误报处理。
+
 ### 2026-12-13（查 BUG 后第一批修复：合成框复制/丢档、正式版混编、F12 越界）
 
 - **合成框部分放回会复制物品**：`CloseCubePanel()` 以前只在全部物品都放回成功时才清空

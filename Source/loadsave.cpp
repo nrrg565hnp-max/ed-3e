@@ -13,6 +13,7 @@
 #include "ed3e/progress.hpp"
 #include "ed3e/ending.hpp"
 #include "ed3e/cow_level.hpp"
+#include "ed3e/crafted.hpp"
 #include "ed3e/cube_ui.hpp"
 #include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
@@ -397,6 +398,9 @@ struct LevelConversionData {
 	// item that already exists (Quick Load overwrites the slots in place) used to keep the previous
 	// item's sockets and gems, and the next save wrote them onto the new item.
 	Ed3eLoadSockets(item, item.dwBuff);
+	// ed-3e: crafted items used to keep their rolled resistance in the dwBuff bits that the socket
+	// code also uses. Move it into the create info (and clear the old bits) for every loaded item.
+	Ed3eMigrateCraftedItem(item);
 
 	return true;
 }

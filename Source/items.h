@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 #include "DiabloUI/ui_flags.hpp"
 #include "cursor.h"
@@ -626,6 +627,13 @@ void DoRepair(Player &player, int cii);
 void DoRecharge(Player &player, int cii);
 bool DoOil(Player &player, int cii);
 [[nodiscard]] StringOrView PrintItemPower(char plidx, const Item &item);
+/**
+ * @brief ed-3e: the item's translated name without a "Gemmed"/"Runed" socket prefix.
+ *
+ * Used when a socketed item is renamed: the prefix has to go on top of the magic/unique name, not
+ * on top of the bare base item.
+ */
+std::string GetItemBaseDisplayName(const Item &item);
 void DrawUniqueInfo(const Surface &out);
 void PrintItemDetails(const Item &item);
 void PrintItemDur(const Item &item);

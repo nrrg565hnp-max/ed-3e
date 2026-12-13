@@ -5063,6 +5063,17 @@ void Item::updateRequiredStatsCacheForPlayer(const Player &player)
 	_iStatFlag = player.CanUseItem(*this);
 }
 
+std::string GetItemBaseDisplayName(const Item &item)
+{
+	// Rebuild the magic/unique name from the item's own seed and powers instead of reading _iIName:
+	// by the time a socketed item is renamed, _iIName already carries the "Gemmed"/"Runed" prefix.
+	if (item._iMagical == ITEM_QUALITY_UNIQUE)
+		return std::string(_(UniqueItems[item._iUid].UIName));
+	if (item._iMagical == ITEM_QUALITY_MAGIC && item._iCreateInfo != 0)
+		return GetTranslatedItemNameMagical(item, item.dwBuff & CF_HELLFIRE, true, std::nullopt);
+	return std::string(GetTranslatedItemName(item).str());
+}
+
 StringOrView Item::getName() const
 {
 	if (isEmpty()) {
@@ -5071,7 +5082,9 @@ StringOrView Item::getName() const
 	// ed-3e: an item with gems or runes in its sockets is named "Gemmed <name>" (stored in _iIName).
 	if (Ed3eHasFilledSockets(*this) && _iIName[0] != '\0')
 		return std::string_view(_iIName);
-	if (!_iIdentified || _iCreateInfo == 0 || _iMagical == ITEM_QUALITY_NORMAL) {
+	// Crafted items have no affix name and their create info carries the rolled resistance, so they
+	// have to take the plain item-table name path.
+	if (!_iIdentified || _iCreateInfo == 0 || _iMagical == ITEM_QUALITY_NORMAL || _iMagical == ITEM_QUALITY_CRAFTED) {
 		return GetTranslatedItemName(*this);
 	}
 	if (_iMagical == ITEM_QUALITY_UNIQUE) {

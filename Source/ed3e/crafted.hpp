@@ -58,9 +58,16 @@ Item Ed3eCreateCraftedRing(_item_indexes ringIndex, int resist);
  * @brief Rebuilds a crafted item from a hero record (the RecreateItem() path).
  *
  * The item record of a hero archive does not carry the stat fields, so the rolled resistance is
- * read back from the crafted value bits of dwBuff (see Ed3eCreateCraftedAmulet()).
+ * read back from the low seven bits of the create info. Saves written before that move only carry
+ * it in the old dwBuff bits, which are migrated here.
  */
 void Ed3eRecreateCraftedItem(Item &item, _item_indexes idx, uint32_t icreateinfo, uint32_t iseed, uint32_t dwBuff);
+
+/**
+ * @brief Moves a loaded crafted item's resistance into the create info (and clears the old dwBuff
+ * bits). Called for every loaded item; does nothing for items that already use the new field.
+ */
+void Ed3eMigrateCraftedItem(Item &item);
 
 /** @brief The "+X% ... Resistance" line for the info box, empty when it is not crafted. */
 std::string Ed3eCraftedBonusLine(const Item &item);

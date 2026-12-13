@@ -162,6 +162,10 @@ bool IsItemValid(const Player &player, const Item &item)
 
 	if (item.IDidx == IDI_EAR)
 		return true;
+	// ed-3e: a crafted item carries its rolled resistance in the create info, so the usual creation
+	// flag / item level checks would reject it. Crafted items never come from loot or vendors.
+	if (item._iMagical == ITEM_QUALITY_CRAFTED)
+		return true;
 	if (item.IDidx != IDI_GOLD && !IsCreationFlagComboValid(item._iCreateInfo))
 		return false;
 	if ((item._iCreateInfo & CF_TOWN) != 0)

@@ -65,6 +65,23 @@ constexpr uint32_t RuneWordMask = 0x1F;
  */
 constexpr uint8_t SocketHoldsRune = 0x80;
 
+/**
+ * @brief Removes a "Gemmed"/"Runed" prefix from a name.
+ *
+ * The magic-name helper falls back to the stored _iIName in a few corner cases, and that may
+ * already be prefixed; stripping keeps the name from becoming "Gemmed Gemmed ...".
+ */
+std::string StripSocketNamePrefix(std::string name)
+{
+	const std::string gemmed = FormatRuntime(_("Gemmed {:s}"), "");
+	if (name.starts_with(gemmed))
+		return name.substr(gemmed.size());
+	const std::string runed = FormatRuntime(_("Runed {:s}"), "");
+	if (name.starts_with(runed))
+		return name.substr(runed.size());
+	return name;
+}
+
 int GemKind(int gemIndex)
 {
 	return gemIndex % GemKindCount;
@@ -620,11 +637,14 @@ void Ed3eUpdateSocketName(Item &item)
 	if (!hasGem && !hasRune)
 		return;
 
-	// ed-3e: a rune changes the name the same way a gem does, only with its own wording.
+	// ed-3e: a rune changes the name the same way a gem does, only with its own wording. The base
+	// name is rebuilt from the item's magic/unique data, so a magic or unique item keeps its affix
+	// name instead of being reduced to the bare base item name.
+	const std::string baseName = StripSocketNamePrefix(GetItemBaseDisplayName(item));
 	if (hasRune)
-		CopyUtf8(item._iIName, FormatRuntime(_("Runed {:s}"), _(item._iName)), ItemNameLength);
+		CopyUtf8(item._iIName, FormatRuntime(_("Runed {:s}"), baseName), ItemNameLength);
 	else
-		CopyUtf8(item._iIName, FormatRuntime(_("Gemmed {:s}"), _(item._iName)), ItemNameLength);
+		CopyUtf8(item._iIName, FormatRuntime(_("Gemmed {:s}"), baseName), ItemNameLength);
 	item._iIdentified = true;
 }
 

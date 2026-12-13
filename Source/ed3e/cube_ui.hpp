@@ -21,6 +21,14 @@ struct Surface;
 extern bool IsCubeOpen;
 
 /**
+ * @brief True while the cursor hovers an item in the slots.
+ *
+ * The info box clears its text every frame unless one of the "panel owns the cursor" flags is
+ * set; the combine panel has no inventory index to hand over, so it has its own flag.
+ */
+extern bool CubePanelItemHovered;
+
+/**
  * @brief The items currently lying in the 3 x 4 slots.
  *
  * The slots are deliberately not saved: while they hold items the hero cannot move, and leaving
