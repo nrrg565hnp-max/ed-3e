@@ -6,6 +6,10 @@
 
 #include "ed3e/map_dump.hpp"
 
+#include "ed3e/build_flags.hpp"
+
+#if ED3E_TEST_BUILD
+
 #include <cstdio>
 #include <cstring>
 
@@ -134,3 +138,5 @@ void Ed3eDumpMap(const char *reason)
 }
 
 } // namespace devilution
+
+#endif // ED3E_TEST_BUILD

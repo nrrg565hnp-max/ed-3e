@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <string>
 
+#include "ed3e/build_flags.hpp"
 #include "player.h"
 #include "sound_effect_enums.h"
 
@@ -89,6 +90,7 @@ void Ed3eSetCowReturnPosition(Point position);
 /** @brief Finishes the cow return: the town load has used the remembered position. */
 void Ed3eClearCowReturn();
 
+#if ED3E_TEST_BUILD
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
 
@@ -100,5 +102,6 @@ void Ed3eDebugCowMonster(const Monster &monster);
 
 /** @brief Temporary diagnostics: logs the sprite geometry used for a cow. */
 void Ed3eDebugCowSprite(const ClxSprite &sprite, const Displacement &offset);
+#endif // ED3E_TEST_BUILD
 
 } // namespace devilution

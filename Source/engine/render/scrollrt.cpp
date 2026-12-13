@@ -860,10 +860,14 @@ void DrawMonsterHelper(const Surface &out, Point tilePosition, Point targetBuffe
 	if (!MonsterHasDrawableFrame(monster))
 		return;
 
+#if ED3E_TEST_BUILD
 	Ed3eDebugCowMonster(monster);
+#endif
 	const ClxSprite sprite = monster.animInfo.currentSprite();
 	const Displacement offset = monster.getRenderingOffset(sprite);
+#if ED3E_TEST_BUILD
 	Ed3eDebugCowSprite(sprite, offset);
+#endif
 
 	const Point monsterRenderPosition = targetBufferPosition + offset;
 	if (mi == pcursmonst) {

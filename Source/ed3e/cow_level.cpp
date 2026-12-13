@@ -575,6 +575,7 @@ void Ed3eEnterCowLevel()
 	LogInfo("ed-3e: entering the cow level");
 }
 
+#if ED3E_TEST_BUILD
 void Ed3eDebugCowMonster(const Monster &monster)
 {
 	static bool resolved = false;
@@ -661,5 +662,6 @@ bool Ed3eCowSelfCheck()
 	Ed3eActiveDifficulty = previousDifficulty;
 	return ok;
 }
+#endif // ED3E_TEST_BUILD
 
 } // namespace devilution
