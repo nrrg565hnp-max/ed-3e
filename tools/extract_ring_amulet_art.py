@@ -77,6 +77,9 @@ def decode_frames(data, widths):
                     pos += control
                     x += control
             rows.append(row)
+        # The CEL stream stores the rows bottom to top (the CLX decoder in clx_tool.py flips them
+        # the same way), so the PNG has to be assembled from the last row first.
+        rows.reverse()
         frames.append(rows)
     return frames
 
