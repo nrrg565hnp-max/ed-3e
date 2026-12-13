@@ -25,6 +25,7 @@
 #include "dead.h"
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/hardcore.hpp"
+#include "ed3e/mana_regen.hpp"
 #include "ed3e/mercenary.hpp"
 #include "ed3e/runes.hpp"
 #ifdef _DEBUG
@@ -3125,6 +3126,8 @@ void ProcessPlayers()
 				if (player.pManaShield && HasAnyOf(player._pIFlags, ItemSpecialEffect::NoMana)) {
 					NetSendCmd(true, CMD_REMSHIELD);
 				}
+				// ed-3e: passive mana regeneration, a full pool comes back within two minutes.
+				Ed3eProcessManaRegen(player, gnTickDelay);
 			}
 
 			bool tplayer = false;

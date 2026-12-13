@@ -35,6 +35,7 @@
 #include "diablo_msg.hpp"
 #include "ed3e/cube_ui.hpp"
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/mana_regen.hpp"
 #include "ed3e/runes.hpp"
 #include "ed3e/titles.hpp"
 #include "utils/log.hpp"
@@ -956,6 +957,17 @@ void RunSelfCheck()
 		    ", unidentified rejected ", hiddenRejected ? 1 : 0, ", identified accepted ",
 		    identifiedAccepted ? 1 : 0, ")"));
 		if (!equipmentOk)
+			failures++;
+	}
+
+	// 31. ed-3e: passive mana regeneration. Every second restores ceil(maxMana / 120), so a full
+	// pool is back within two minutes; a full pool, a dead hero and an item that takes the mana
+	// away all stay untouched.
+	{
+		const bool manaOk = Ed3eManaRegenSelfCheck();
+		LogInfo(StrCat("ed3e self-check: ", manaOk ? "PASS" : "FAIL",
+		    " passive mana regeneration (a full pool within two minutes)"));
+		if (!manaOk)
 			failures++;
 	}
 

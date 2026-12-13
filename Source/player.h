@@ -396,6 +396,13 @@ public:
 	bool pDead;
 	/** @brief ed-3e: expansion hero (mercenary, gems, runes, sockets, cow level). */
 	bool pExpansion;
+	/**
+	 * @brief ed-3e: milliseconds accumulated toward the next passive mana regeneration step.
+	 *
+	 * Kept on the hero so the regen restores whole points exactly once per second of game time
+	 * (see Ed3eProcessManaRegen). Not part of the save file: loading a game starts the clock over.
+	 */
+	uint32_t ed3eManaRegenMs = 0;
 	uint8_t pDiabloKillLevel;
 	uint16_t wReflections;
 	ItemSpecialEffectHf pDamAcFlags;

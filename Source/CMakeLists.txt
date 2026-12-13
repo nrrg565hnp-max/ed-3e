@@ -30,6 +30,7 @@ set(libdevilutionx_SRCS
   ed3e/gold_pile.cpp
   ed3e/gold_ui.cpp
   ed3e/hardcore.cpp
+  ed3e/mana_regen.cpp
   ed3e/mercenary.cpp
   ed3e/mercenary_entity.cpp
   ed3e/mercenary_inventory.cpp

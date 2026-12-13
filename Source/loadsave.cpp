@@ -411,6 +411,9 @@ void LoadAndValidateItemData(LoadHelper &file, Item &item)
 
 void LoadPlayer(LoadHelper &file, Player &player)
 {
+	// ed-3e: the passive mana regeneration clock is not part of the save, a loaded hero starts over.
+	player.ed3eManaRegenMs = 0;
+
 	player._pmode = static_cast<PLR_MODE>(file.NextLE<int32_t>());
 
 	for (size_t i = 0; i < PlayerWalkPathSizeForSaveGame; ++i) {
