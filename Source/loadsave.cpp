@@ -51,6 +51,7 @@
 #include "mpq/mpq_common.hpp"
 #include "pfile.h"
 #include "plrmsg.h"
+#include "portal.h"
 #include "qol/stash.h"
 #include "stores.h"
 #include "tables/playerdat.hpp"
@@ -2981,6 +2982,10 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 		LoadQuest(&file, i);
 	for (int i = 0; i < MAXPORTAL; i++)
 		LoadPortal(&file, i);
+	// ed-3e: a town portal belongs to the session that opened it. Loading used to restore an open
+	// blue door from the previous session, so it was still standing in the new game's town (and in
+	// the cow level). The world is regenerated on load anyway, so drop every saved portal.
+	InitPortals();
 
 	// ed-3e: restore the per-difficulty progress. Saves written before this
 	// feature have no progress entry; their quests become normal difficulty.
