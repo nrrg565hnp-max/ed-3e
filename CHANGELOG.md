@@ -5,6 +5,23 @@
 
 ## v1.0
 
+### 2026-12-13（版本 1.0；奶牛关修复）
+
+- 版本号从 `1.0-rc1` 改为 **`1.0`**（`Ed3eVersion`，主菜单和窗口标题显示 ed-3e v1.0）。
+- **奶牛关传送门会消失**：红门导弹 `RedPortal` 的 duration 只有 100 帧（约 5 秒），
+  `Ed3eCowPortalTick()` 原来靠 `CowPortalMissileSpawned` 只放一次，5 秒后门就没了；离开城镇去别处再回来
+  也不会重放。现在城镇里每帧检查 `CowPortalPosition` 上是否还有红门，没有就补一个（玩家站在上面时重新
+  上膛，避免立刻被吞）。奶牛关里回城的红门同样会过期，`Ed3eCowExitTick` 也改为缺了就补。
+- **回城位置残留**：`CowReturnPending` 以前只置 true、从不清除；访问过奶牛关后，从普通地牢回城会用到旧的
+  奶牛关回城点，甚至可能直接落在打开的门上再次进关。现在 `GetMapReturnPosition()` 只读不回清；城镇关卡
+  加载完成后再 `Ed3eClearCowReturn()`，普通回城恢复正常。
+- **新游戏没有重置奶牛状态**：`WM_DIABNEWGAME` 现在调用 `Ed3eResetCowPortal()`，上一局的传送门、回城点、
+  兽群状态不会带进新角色（读档本来就会重置）。
+- **正常出口记录存活奶牛**：出口改走 `Ed3eLeaveCowLevel()`，从红门回城也会记录存活奶牛；若下一次进入时
+  关卡文件不在（多人/临时文件丢失），用 `Ed3eSpawnCowSurvivors()` 把存活的牛放回去，不再是一片空地。
+- **不再顺手关掉玩家的普通城镇传送门**：`Ed3eCowLevelLoaded()` 里原来的 `DeactivatePortal()` 关的是玩家
+  自己的普通传送门（奶牛红门不是 `Portals`），已去掉。
+
 ### 2026-12-13（查 BUG 第三批：自检修正、女巫不收手工、回蓝取整、测试版隔离、英雄列表）
 
 - **自检 `craftedNotSocketable` 测错对象**：以前拿上一条失败配方残留的魔法项链来测“手工装备不能打孔”。

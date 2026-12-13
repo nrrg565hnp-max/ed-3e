@@ -18,6 +18,7 @@
 #include "interfac.h"
 #include "levels/gendung.h"
 #include "levels/tile_properties.hpp"
+#include "loadsave.h"
 #include "missiles.h"
 #include "monster.h"
 #include "player.h"
@@ -37,6 +38,21 @@ bool CowSelfCheckRunning = false;
 bool CowSpawned;
 /** @brief True once the cows of this game have been placed at least once. */
 bool CowHerdSpawned;
+
+/** @brief Level tile the way back stands on, and whether the player stepped off it once. */
+Point CowExitPosition;
+bool CowExitArmed;
+/** @brief True once the loaded cow frames have been checked (they are loaded once per game). */
+bool CowFramesChecked;
+
+/** @brief Town tile the portal is opened on. */
+Point CowPortalPosition;
+/** @brief Town tile the player left from, so returning puts them back there. */
+Point CowReturnPosition;
+/** @brief True while a cow level return is pending. */
+bool CowReturnPending;
+/** @brief Set once the player stepped off the portal, so walking back on enters it. */
+bool CowPortalArmed;
 
 /** @brief One cow that was still alive when the level was left. */
 struct CowSurvivor {
@@ -73,7 +89,13 @@ void Ed3eResetCowPortal()
 	Ed3eCowPortalOpened = false;
 	// A new game starts: the herd of this game has not been placed yet.
 	CowHerdSpawned = false;
+	CowSpawned = false;
 	CowSurvivors.clear();
+	// The town-side portal and the pending return belong to the previous game as well.
+	CowPortalPosition = { 0, 0 };
+	CowPortalArmed = false;
+	CowReturnPending = false;
+	CowExitArmed = false;
 }
 
 void Ed3eCowCainTalked(Player &player)
@@ -129,15 +151,6 @@ constexpr int CowsPerHerd = 10;
 
 /** @brief Herds per difficulty: normal, nightmare, hell. */
 constexpr int CowHerdsPerDifficulty[] = { 7, 8, 9 };
-
-/** @brief Level tile the way back stands on, and whether the player stepped off it once. */
-Point CowExitPosition;
-bool CowExitArmed;
-/** @brief False until the portal missile has actually been placed in the level. */
-bool CowExitSpawned;
-
-/** @brief True once the loaded cow frames have been checked (they are loaded once per game). */
-bool CowFramesChecked;
 
 /**
  * @brief Describes the first thing wrong with a loaded frame, or an empty string when it is sound.
@@ -303,7 +316,6 @@ void Ed3eCowLevelLoaded()
 	// portal has to stand where the hero arrives, not where the previous level left them.
 	CowExitPosition = ViewPosition;
 	CowExitArmed = false;
-	CowExitSpawned = false;
 	CowSpawned = false;
 	// The engine does not clear these grids for set levels, so the previous level's monster, item
 	// and corpse ids survive and point at monsters that no longer exist. That crashed the draw and
@@ -313,8 +325,6 @@ void Ed3eCowLevelLoaded()
 	std::memset(dCorpse, 0, sizeof(dCorpse));
 	// Register the monster type before the engine restores the monsters of a previous visit.
 	EnsureCowMonsterType();
-	// The town portal used to get here is spent now: the town side loses its door.
-	DeactivatePortal(*MyPlayer);
 	// The level is daylight (see InitGlobals): mark every tile as lit so the whole herd is
 	// visible from the start instead of appearing as the hero walks around.
 	for (int x = 0; x < MAXDUNX; x++) {
@@ -335,15 +345,19 @@ void Ed3eCowExitTick()
 			// First visit of this game: place the whole herd.
 			CowHerdSpawned = true;
 			Ed3eSpawnCows();
+		} else if (!LevelFileAvailable()) {
+			// The level file that would have restored the previous visit is not available (multiplayer
+			// or a missing temp file): put the recorded survivors back instead of an empty pasture.
+			Ed3eSpawnCowSurvivors();
 		}
-		// Coming back: the engine restores the monsters of the previous visit, so the survivors are
-		// already there and the dead stay dead. Nothing to spawn.
 	}
-	if (!CowExitSpawned) {
-		// The level creation clears the missile list, so the portal can only be placed once the
-		// level is running.
+	const bool exitVisible = std::any_of(Missiles.begin(), Missiles.end(), [](const Missile &missile) {
+		return missile._mitype == MissileID::RedPortal && missile.position.tile == CowExitPosition;
+	});
+	if (!exitVisible) {
+		// A RedPortal missile expires after 100 frames. Re-add it so the way back does not vanish
+		// while the hero is still looting.
 		AddMissile(CowExitPosition, CowExitPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
-		CowExitSpawned = true;
 		LogInfo("ed-3e: cow exit portal placed at {}, {}", CowExitPosition.x, CowExitPosition.y);
 		return;
 	}
@@ -358,8 +372,8 @@ void Ed3eCowExitTick()
 	}
 	if (distance != 0 || !CowExitArmed)
 		return;
-	LogInfo("ed-3e: leaving the cow level");
-	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
+	CowExitArmed = false;
+	Ed3eLeaveCowLevel();
 }
 
 void Ed3eLeaveCowLevel()
@@ -379,6 +393,7 @@ void Ed3eLeaveCowLevel()
 		CowSurvivors.push_back({ monster.position.tile, monster.hitPoints.whole() });
 	}
 	LogInfo("ed-3e: leaving the cow level with {} survivors", CowSurvivors.size());
+	CowExitArmed = false;
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
 }
 
@@ -495,26 +510,10 @@ void Ed3eSpawnCows()
 	    spawned, herds, difficulty, *typeIndex);
 }
 
-namespace {
-
-/** @brief Town tile the portal is opened on. */
-Point CowPortalPosition;
-/** @brief Town tile the player left from, so returning puts them back there. */
-Point CowReturnPosition;
-/** @brief True while a cow level return is pending. */
-bool CowReturnPending;
-/** @brief Set once the player stepped off the portal, so walking back on enters it. */
-bool CowPortalArmed;
-/** @brief True once the town portal missile has been placed for this town visit. */
-bool CowPortalMissileSpawned;
-
-} // namespace
-
 void Ed3eOpenCowPortal()
 {
 	CowPortalPosition = MyPlayer->position.tile;
 	CowPortalArmed = false;
-	CowPortalMissileSpawned = true;
 	AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
 	LogInfo("ed-3e: cow portal opened at {}, {}", CowPortalPosition.x, CowPortalPosition.y);
 }
@@ -537,6 +536,14 @@ bool Ed3eCowReturnPosition(Point &position)
 	return true;
 }
 
+void Ed3eClearCowReturn()
+{
+	// The town load that follows the cow level has used the position (or used a town portal
+	// instead); keeping it pending would make the next normal return to town land on the old
+	// cow portal spot.
+	CowReturnPending = false;
+}
+
 void Ed3eCowPortalTick()
 {
 	if (!Ed3eCowPortalOpened || setlevel)
@@ -554,12 +561,15 @@ void Ed3eCowPortalTick()
 			LogInfo("ed-3e: town side cow portal placed");
 		}
 	}
-	if (!CowPortalMissileSpawned) {
-		// The missile list is cleared with the level, so the town portal is placed again after
-		// coming back from the cow level. It always uses the place it was opened on, and the
-		// player lands on it, so the trigger has to start disarmed.
+	const bool portalVisible = std::any_of(Missiles.begin(), Missiles.end(), [](const Missile &missile) {
+		return missile._mitype == MissileID::RedPortal && missile.position.tile == CowPortalPosition;
+	});
+	if (!portalVisible) {
+		// A RedPortal missile expires after 100 frames, and the level load clears the missile list.
+		// Re-add it so the way into the cow level stays visible and usable for the whole game.
 		AddMissile(CowPortalPosition, CowPortalPosition, Direction::South, MissileID::RedPortal, TARGET_MONSTERS, *MyPlayer, 0, 0);
-		CowPortalMissileSpawned = true;
+		// The player may be standing on the spot (e.g. just returned from the cow level); the
+		// trigger starts disarmed so the re-added portal does not swallow the next step.
 		CowPortalArmed = false;
 	}
 	if (MyPlayer->position.tile != CowPortalPosition) {
@@ -568,8 +578,8 @@ void Ed3eCowPortalTick()
 	}
 	if (!CowPortalArmed)
 		return;
-	// The portal stays open: it is placed again on the next town visit, so the way back to the
-	// cow level does not have to be opened a second time.
+	// The portal stays open: it is placed again whenever the missile list is cleared, so the way
+	// back to the cow level does not have to be opened a second time.
 	Ed3eEnterCowLevel();
 }
 
@@ -580,7 +590,6 @@ void Ed3eEnterCowLevel()
 	// Remember where the hero leaves town so the way back does not dump them on the drunkard.
 	CowReturnPosition = MyPlayer->position.tile;
 	CowReturnPending = true;
-	CowPortalMissileSpawned = false;
 	CowPortalArmed = false;
 	setlvltype = DTYPE_CATHEDRAL;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);

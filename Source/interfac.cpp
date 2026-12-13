@@ -22,6 +22,7 @@
 #endif
 
 #include "control/control.hpp"
+#include "ed3e/cow_level.hpp"
 #include "ed3e/cube_ui.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "controls/input.h"
@@ -331,6 +332,8 @@ void DoLoad(interface_mode uMsg)
 		ResetMercenarySession();
 		// ed-3e: and without whatever was left in the previous game's combine slots.
 		Ed3eSetCubeItems({});
+		// ed-3e: the cow portal and its return position belong to the previous game as well.
+		Ed3eResetCowPortal();
 		myPlayer.pOriginalCathedral = !gbIsHellfire;
 		IncProgress();
 		FreeGameMem();

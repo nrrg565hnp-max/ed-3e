@@ -59,6 +59,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/cube_ui.hpp"
+#include "ed3e/cow_level.hpp"
 #include "ed3e/mercenary_portrait.hpp"
 #include "ed3e/elemental.hpp"
 #include "ed3e/revive.hpp"
@@ -174,7 +175,7 @@ uint16_t gnTickDelay = 50;
 char gszProductName[128] = "DevilutionX vUnknown";
 
 /** ed-3e's own version, independent of the upstream base version. */
-constexpr char Ed3eVersion[] = "1.0-rc1";
+constexpr char Ed3eVersion[] = "1.0";
 
 #ifdef _DEBUG
 bool DebugDisableNetworkTimeout = false;
@@ -3569,6 +3570,10 @@ std::expected<void, std::string> LoadGameLevelStandardLevel(bool firstflag, lvl_
 	if (lvldir == ENTRY_RTNLVL) {
 		LoadGameLevelReturn();
 	}
+	// ed-3e: the cow return position belongs to the town load that follows the cow level; clear it
+	// once that load is done, otherwise a later normal dungeon return would reuse it.
+	if (leveltype == DTYPE_TOWN)
+		Ed3eClearCowReturn();
 
 	if (lvldir == ENTRY_WARPLVL)
 		GetPortalLvlPos();

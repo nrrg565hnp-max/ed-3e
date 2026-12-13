@@ -83,6 +83,9 @@ bool Ed3eIsCowExitPosition(Point position);
  */
 bool Ed3eCowReturnPosition(Point &position);
 
+/** @brief Finishes the cow return: the town load has used the remembered position. */
+void Ed3eClearCowReturn();
+
 /** @brief Self-check of the counter rules, returns true when every rule holds. */
 bool Ed3eCowSelfCheck();
 
