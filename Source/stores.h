@@ -158,6 +158,15 @@ void RegisterTownerDialogOption(std::string_view townerName,
     std::function<void()> onSelect);
 
 /**
+ * @brief ed-3e test build: checks that Cain's menu entries lead where the store switch expects.
+ *
+ * Builds the storyteller menu and verifies that every selectable entry has an action and that the
+ * lines the switch dispatches on carry the matching text. A layout change that only moved the
+ * AddSText() lines used to leave entries dead or open the wrong page.
+ */
+DVL_API_FOR_TEST bool Ed3eStorytellerMenuSelfCheck();
+
+/**
  * @brief Clears all mod-registered towner dialog options.
  *
  * Must be called before the Lua state is destroyed, since registered callbacks

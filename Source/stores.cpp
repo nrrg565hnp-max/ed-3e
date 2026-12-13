@@ -1236,16 +1236,47 @@ void StartHealerBuy()
 	NumTextLines = std::max(CurrentItemIndex - 4, 0);
 }
 
+/**
+ * @brief The lines the storyteller menu puts its entries on.
+ *
+ * The menu builder and the store switch share these, so moving an entry cannot leave it dead or
+ * make it open the wrong page (it used to: the entries sat on 10/12/16 while the switch still
+ * expected 12/14/18, which killed "Talk to Cain" and "Say goodbye" and made "Identify an item"
+ * start the gossip). Line 14 is deliberately free - the mod's extra dialog options (the cow level
+ * portal) are inserted into the empty even lines before "Say goodbye".
+ */
+constexpr int StorytellerTalkLine = 10;
+constexpr int StorytellerIdentifyLine = 12;
+constexpr int StorytellerLeaveLine = 16;
+
+/** @brief What choosing a line of the storyteller menu does. */
+enum class StorytellerAction {
+	None,
+	Talk,
+	Identify,
+	Leave,
+};
+
+StorytellerAction StorytellerActionForLine(int line)
+{
+	if (line == StorytellerTalkLine)
+		return StorytellerAction::Talk;
+	if (line == StorytellerIdentifyLine)
+		return StorytellerAction::Identify;
+	if (line == StorytellerLeaveLine)
+		return StorytellerAction::Leave;
+	return StorytellerAction::None;
+}
+
 void StartStoryteller()
 {
 	IsTextFullSize = false;
 	HasScrollbar = false;
 	AddSText(0, 2, _("The Town Elder"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
 	AddSText(0, 8, _("Would you like to:"), UiFlags::ColorWhitegold | UiFlags::AlignCenter, false);
-	AddSText(0, 10, _("Talk to Cain"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
-	AddSText(0, 12, _("Identify an item"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-	// Line 14 is left empty on purpose: extra dialog options (the cow level portal) go there.
-	AddSText(0, 16, _("Say goodbye"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSText(0, StorytellerTalkLine, _("Talk to Cain"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
+	AddSText(0, StorytellerIdentifyLine, _("Identify an item"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+	AddSText(0, StorytellerLeaveLine, _("Say goodbye"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	AddSLine(5);
 }
 
@@ -2163,17 +2194,19 @@ void HealerBuyEnter()
 
 void StorytellerEnter()
 {
-	switch (CurrentTextLine) {
-	case 12:
-		OldTextLine = 12;
+	switch (StorytellerActionForLine(CurrentTextLine)) {
+	case StorytellerAction::Talk:
+		OldTextLine = StorytellerTalkLine;
 		TownerId = TOWN_STORY;
 		OldActiveStore = TalkID::Storyteller;
 		StartStore(TalkID::Gossip);
 		break;
-	case 14:
+	case StorytellerAction::Identify:
 		StartStore(TalkID::StorytellerIdentify);
 		break;
-	case 18:
+	case StorytellerAction::Leave:
+	case StorytellerAction::None:
+		// "Say goodbye", and any other line: close the dialog.
 		ActiveStore = TalkID::None;
 		break;
 	}
@@ -2183,7 +2216,7 @@ void StorytellerIdentifyEnter()
 {
 	if (CurrentTextLine == BackButtonLine()) {
 		StartStore(TalkID::Storyteller);
-		CurrentTextLine = 14;
+		CurrentTextLine = StorytellerIdentifyLine;
 		return;
 	}
 
@@ -3311,6 +3344,32 @@ bool WitchWillBuy(const Item &item)
 		rv = false;
 
 	return rv;
+}
+
+bool Ed3eStorytellerMenuSelfCheck()
+{
+	// Build the menu the way Cain's dialog builds it and check that its entries are where the store
+	// switch expects them: every selectable entry has an action, and the lines the switch dispatches
+	// carry the text those actions belong to. Extra options (the cow level portal) are inserted at
+	// run time and are handled before the switch, so they are skipped here.
+	const TalkID savedStore = ActiveStore;
+	const int savedLine = CurrentTextLine;
+	StartStore(TalkID::Storyteller);
+	bool ok = true;
+	for (int line = 0; line < NumStoreLines; line++) {
+		if (!TextLine[line].isSelectable())
+			continue;
+		if (CurrentExtraOptionIndices[line].has_value())
+			continue;
+		if (StorytellerActionForLine(line) == StorytellerAction::None)
+			ok = false;
+	}
+	ok = ok && TextLine[StorytellerTalkLine].text == _("Talk to Cain")
+	    && TextLine[StorytellerIdentifyLine].text == _("Identify an item")
+	    && TextLine[StorytellerLeaveLine].text == _("Say goodbye");
+	ActiveStore = savedStore;
+	CurrentTextLine = savedLine;
+	return ok;
 }
 
 } // namespace devilution

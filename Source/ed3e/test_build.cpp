@@ -885,6 +885,18 @@ void RunSelfCheck()
 			failures++;
 	}
 
+	// 29. ed-3e: Cain's menu entries have to lead where the store switch expects them. The menu was
+	// shifted up by two lines to keep line 14 free for the cow level portal option, and the switch
+	// kept dispatching on the old lines: "Talk to Cain" and "Say goodbye" did nothing and "Identify
+	// an item" started the gossip.
+	{
+		const bool storytellerOk = Ed3eStorytellerMenuSelfCheck();
+		LogInfo(StrCat("ed3e self-check: ", storytellerOk ? "PASS" : "FAIL",
+		    " Cain's dialog entries (talk, identify, say goodbye, the free line for extra options)"));
+		if (!storytellerOk)
+			failures++;
+	}
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }
