@@ -1011,13 +1011,20 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 			AddClassHealingBonus(myPlayer.getCharacterLevel() + spellLevel + 1, myPlayer._pClass, spell),
 			AddClassHealingBonus((4 * myPlayer.getCharacterLevel()) + (6 * spellLevel) + 10, myPlayer._pClass, spell)
 		};
-	case SpellID::RuneOfLight:
-	case SpellID::Lightning:
-	case SpellID::ChainLightning: {
+	case SpellID::RuneOfLight: {
 		// ed-3e: rnd(4) + rnd(2 * level) + 8 rolled once, then scaled by the spell level.
 		return {
 			ScaleSpellEffect(8, spellLevel),
 			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 11, spellLevel)
+		};
+	}
+	case SpellID::Lightning:
+	case SpellID::ChainLightning: {
+		// ed-3e: the lightning spells were worth a third more than intended, so one third of the
+		// curve is handed out now (whole points only).
+		return {
+			ScaleSpellEffect(8, spellLevel) / 3,
+			ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 11, spellLevel) / 3
 		};
 	}
 	case SpellID::Flash:
@@ -1080,7 +1087,8 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 	case SpellID::FlameWave: {
 		// ed-3e: two rows per cast, so one segment is worth half of the fireball curve.
 		const int damage = ScaleSpellEffect((2 * myPlayer.getCharacterLevel()) + 22, spellLevel) / 2;
-		return { damage, damage };
+		// ed-3e: half of the segment damage, whole points only.
+		return { damage / 2, damage / 2 };
 	}
 	case SpellID::Nova:
 	case SpellID::Immolation:
@@ -1095,8 +1103,9 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 		// ed-3e: one cast is five segments of (8i + 16) * 1.5 hit points with i in [0, level],
 		// split over fixed point no more (isDamageShifted is false), so this is the per segment
 		// range. The old placeholder was about eight times too low.
+		// ed-3e: one third of the per segment range, whole points only.
 		const int max = 12 * myPlayer.getCharacterLevel() + 24;
-		return { 24, max };
+		return { 24 / 3, max / 3 };
 	}
 	case SpellID::Golem:
 	case SpellID::Elemental:
@@ -1112,7 +1121,8 @@ DamageRange GetDamageAmt(SpellID spell, int spellLevel)
 		return { damage, damage };
 	}
 	case SpellID::BloodStar: {
-		const int min = (myPlayer._pMagic / 2) + (3 * spellLevel) - (myPlayer._pMagic / 8);
+		// ed-3e: half of the old value, whole points only.
+		const int min = ((myPlayer._pMagic / 2) + (3 * spellLevel) - (myPlayer._pMagic / 8)) / 2;
 		return { min, min };
 	}
 	default:
@@ -2392,7 +2402,8 @@ void AddFlameWave(Missile &missile, AddMissileParameter &parameter)
 	// other direct damage spells.
 	const int flameWaveBase = (2 * Players[missile._misource].getCharacterLevel()) + 22;
 	// ed-3e: two rows of flame per cast, so one segment is worth half.
-	missile._midam = ScaleSpellEffect(flameWaveBase, missile._mispllvl) / 2;
+	// ed-3e: half of the previous per segment damage, whole points only.
+	missile._midam = ScaleSpellEffect(flameWaveBase, missile._mispllvl) / 2 / 2;
 	UpdateMissileVelocity(missile, parameter.dst, 16);
 	missile.duration = 255;
 
@@ -2528,7 +2539,8 @@ void AddGenericMagicMissile(Missile &missile, AddMissileParameter &parameter)
 		switch (missile.sourceType()) {
 		case MissileSource::Player: {
 			const Player &player = *missile.sourcePlayer();
-			missile._midam = 3 * missile._mispllvl - (player._pMagic / 8) + (player._pMagic / 2);
+			// ed-3e: half of the previous damage, whole points only.
+			missile._midam = (3 * missile._mispllvl - (player._pMagic / 8) + (player._pMagic / 2)) / 2;
 			break;
 		}
 		case MissileSource::Monster:
@@ -2907,7 +2919,8 @@ void AddInferno(Missile &missile, AddMissileParameter &parameter)
 	missile._mlid = AddLight(missile.position.start, 1);
 	if (missile._micaster == TARGET_MONSTERS) {
 		const int i = GenerateRnd(Players[missile._misource].getCharacterLevel()) + GenerateRnd(2);
-		missile._midam = 8 * i + 16 + ((8 * i + 16) / 2);
+		// ed-3e: one third of the previous per segment damage, whole points only.
+		missile._midam = (8 * i + 16 + ((8 * i + 16) / 2)) / 3;
 		// ed-3e: no distance penalty, the flame starts on the tile that was aimed at.
 		missile._midist = 0;
 	} else {
@@ -3639,7 +3652,8 @@ void ProcessLightningControl(Missile &missile)
 		// with the spell level like the other direct damage spells and have a wider base roll.
 		const Player &player = Players[missile._misource];
 		const int baseDamage = GenerateRnd(4) + GenerateRnd(player.getCharacterLevel() * 2) + 8;
-		dam = ScaleSpellEffect(baseDamage, missile._mispllvl) << 6;
+		// ed-3e: one third of the previous damage, whole points only.
+		dam = (ScaleSpellEffect(baseDamage, missile._mispllvl) / 3) << 6;
 	} else {
 		const Monster &monster = Monsters[missile._misource];
 		dam = 2 * RandomIntBetween(monster.minDamage, monster.maxDamage);
