@@ -75,6 +75,8 @@ struct _uiheroinfo {
 	bool dead;
 	/** ed-3e: earned title rank (0 = none, 1..3 ordinary, 4..6 expert). */
 	uint8_t titleRank;
+	/** ed-3e: expansion hero (mercenary, gems, runes, sockets, cow level). */
+	bool expansion;
 };
 
 extern OptionalOwnedClxSpriteList ArtLogo;

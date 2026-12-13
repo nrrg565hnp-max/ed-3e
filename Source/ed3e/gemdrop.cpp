@@ -4,6 +4,7 @@
  * ed-3e gem drops, see gemdrop.hpp for the design table.
  */
 #include "ed3e/gemdrop.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/progress.hpp"
 
 #include <algorithm>
@@ -122,6 +123,9 @@ _item_indexes Ed3eRollGemItem(_difficulty difficulty)
 
 void Ed3eTryDropGem(Monster &monster, Point position, bool sendmsg)
 {
+	// ed-3e: gems are expansion content, a classic hero never sees one.
+	if (!Ed3eHeroIsExpansion())
+		return;
 	if (monster.isPlayerMinion())
 		return;
 	// Respect monsters that are meant to drop nothing at all.

@@ -27,6 +27,7 @@
 #include "diablo.h"
 #include "ed3e/build_flags.hpp"
 #include "ed3e/cow_level.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/d2_art.hpp"
 #include "ed3e/ending.hpp"
 #include "ed3e/mercenary.hpp"
@@ -690,11 +691,19 @@ void RunSelfCheck()
 	if (d2ArtSprites > 0 && d2ArtSprites != 37)
 		failures++;
 
-	// 22. ed-3e: Cain opens the cow portal once Diablo is dead in this difficulty.
-	const bool cowOk = Ed3eCowSelfCheck();
-	LogInfo(StrCat("ed3e self-check: ", cowOk ? "PASS" : "FAIL", " cow portal counter"));
-	if (!cowOk)
-		failures++;
+	// 22. ed-3e: Cain opens the cow portal once Diablo is dead in this difficulty. The cow level is
+	// expansion content, so a classic hero is expected not to have it at all.
+	if (Ed3eHeroIsExpansion()) {
+		const bool cowOk = Ed3eCowSelfCheck();
+		LogInfo(StrCat("ed3e self-check: ", cowOk ? "PASS" : "FAIL", " cow portal counter"));
+		if (!cowOk)
+			failures++;
+	} else {
+		LogInfo(StrCat("ed3e self-check: ", Ed3eCowLevelAvailable() ? "FAIL" : "PASS",
+		    " a classic hero has no cow level"));
+		if (Ed3eCowLevelAvailable())
+			failures++;
+	}
 
 	// 23. ed-3e: the cow monster sprites must form the expected 8-direction sheets.
 	{
@@ -717,6 +726,66 @@ void RunSelfCheck()
 			LogInfo("ed3e self-check: FAIL no loot rolls succeed - drops are broken");
 			failures++;
 		}
+	}
+
+	// 25. ed-3e: the expansion flag survives the hero record, and an old save (marker zero) is an
+	// expansion hero.
+	{
+		Player scratch;
+		PlayerPack packed {};
+		const bool wasExpansion = MyPlayer->pExpansion;
+
+		MyPlayer->pExpansion = false;
+		PackPlayer(packed, *MyPlayer);
+		UnPackPlayer(packed, scratch);
+		const bool classicRoundTrip = !scratch.pExpansion && packed.reserved3[2] == 1;
+
+		MyPlayer->pExpansion = true;
+		PackPlayer(packed, *MyPlayer);
+		UnPackPlayer(packed, scratch);
+		const bool expansionRoundTrip = scratch.pExpansion && packed.reserved3[2] == 0;
+
+		// A save written before the split has a zero marker.
+		packed.reserved3[2] = 0;
+		UnPackPlayer(packed, scratch);
+		const bool oldSaveIsExpansion = scratch.pExpansion;
+
+		MyPlayer->pExpansion = wasExpansion;
+		const bool flagOk = classicRoundTrip && expansionRoundTrip && oldSaveIsExpansion;
+		LogInfo(StrCat("ed3e self-check: ", flagOk ? "PASS" : "FAIL", " the expansion flag round trips (classic ",
+		    classicRoundTrip ? 1 : 0, ", expansion ", expansionRoundTrip ? 1 : 0, ", old save ",
+		    oldSaveIsExpansion ? 1 : 0, ")"));
+		if (!flagOk)
+			failures++;
+	}
+
+	// 26. ed-3e: a classic hero gets none of the expansion content.
+	{
+		const bool wasExpansion = MyPlayer->pExpansion;
+		MyPlayer->pExpansion = true;
+		Item blade;
+		InitializeItem(blade, IDI_WARRIOR);
+		blade._iMagical = ITEM_QUALITY_NORMAL;
+		bool foundSocketSeed = false;
+		for (uint32_t seed = 1; seed < 200 && !foundSocketSeed; seed++) {
+			blade._iSeed = seed;
+			Ed3eRollSockets(blade);
+			foundSocketSeed = blade._iSockets > 0;
+		}
+		const bool expansionSockets = blade._iSockets > 0;
+		MyPlayer->pExpansion = false;
+		Ed3eRollSockets(blade);
+		const bool classicHasNoSockets = blade._iSockets == 0;
+		const bool classicHasNoMercenary = !IsMercenaryAllowed();
+		const bool classicHasNoCowLevel = !Ed3eCowLevelAvailable();
+		MyPlayer->pExpansion = wasExpansion;
+
+		const bool gatesOk = expansionSockets && classicHasNoSockets && classicHasNoMercenary && classicHasNoCowLevel;
+		LogInfo(StrCat("ed3e self-check: ", gatesOk ? "PASS" : "FAIL", " classic heroes get no expansion content (sockets ",
+		    expansionSockets ? 1 : 0, "->", classicHasNoSockets ? 0 : 1, ", mercenary ",
+		    classicHasNoMercenary ? 0 : 1, ", cow level ", classicHasNoCowLevel ? 0 : 1, ")"));
+		if (!gatesOk)
+			failures++;
 	}
 
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));

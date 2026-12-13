@@ -24,6 +24,7 @@ ed3e/cube_ui.cpp
 ed3e/hf_icons.cpp
   ed3e/elemental.cpp
   ed3e/ending.cpp
+  ed3e/expansion.cpp
   ed3e/gemdrop.cpp
   ed3e/gold_pile.cpp
   ed3e/gold_ui.cpp

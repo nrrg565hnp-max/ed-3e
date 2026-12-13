@@ -2382,6 +2382,10 @@ void CreatePlayer(Player &player, HeroClass c)
 	player = {};
 	SetRndSeed(SDL_GetTicks());
 
+	// ed-3e: a hero is an expansion hero unless the hero selection says otherwise (the mod's own
+	// systems are the expansion content).
+	player.pExpansion = true;
+
 	player.setCharacterLevel(1);
 	player._pClass = c;
 

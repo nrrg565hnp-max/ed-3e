@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "diablo.h"
+#include "ed3e/expansion.hpp"
 #include "ed3e/progress.hpp"
 #include "ed3e/sockets.hpp"
 #include "engine/random.hpp"
@@ -502,6 +503,9 @@ _item_indexes Ed3eRollRuneItem(_difficulty difficulty)
 
 void Ed3eTryDropRune(Monster &monster, Point position, bool sendmsg)
 {
+	// ed-3e: runes are expansion content, a classic hero never sees one.
+	if (!Ed3eHeroIsExpansion())
+		return;
 	if (monster.isPlayerMinion())
 		return;
 	// Respect monsters that are meant to drop nothing at all.

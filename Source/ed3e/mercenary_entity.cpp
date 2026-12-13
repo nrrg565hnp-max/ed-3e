@@ -23,6 +23,7 @@
 
 #include "diablo.h"
 #include "ed3e/mercenary.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "effects.h"
@@ -669,8 +670,9 @@ bool IsMercenarySpawned()
 
 bool IsMercenaryAllowed()
 {
-	// ed-3e: multiplayer games have no mercenary at all (like Diablo III).
-	return !gbIsMultiplayer;
+	// ed-3e: multiplayer games have no mercenary at all (like Diablo III), and neither has a
+	// classic (non-expansion) hero: the hire entry is not offered and the companion does not exist.
+	return !gbIsMultiplayer && Ed3eHeroIsExpansion();
 }
 
 bool IsMercenaryFighting()

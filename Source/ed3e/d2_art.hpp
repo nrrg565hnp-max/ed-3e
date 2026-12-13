@@ -20,6 +20,14 @@ namespace devilution {
 bool Ed3eD2ItemArtAvailable();
 
 /**
+ * @brief True when both Diablo II archive files exist next to the game.
+ *
+ * Unlike Ed3eD2ItemArtAvailable() this does not open them: it is the cheap check the hero
+ * selection uses to decide whether an expansion hero can be created or played.
+ */
+bool Ed3eD2ArchivesPresent();
+
+/**
  * @brief The sprite for a gem/rune cursor graphic, when the Diablo II art is available.
  *
  * Frame order of the built sheet: the 25 gems (five qualities, each ruby/topaz/amethyst/diamond/skull)

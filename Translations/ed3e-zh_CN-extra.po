@@ -962,3 +962,24 @@ msgstr "把 hellfire.mpq 放到游戏目录就能显示法术图标。"
 
 msgid "hellfire.mpq is missing.\n\nPut hellfire.mpq next to devilutionx.mpq in the game folder and try again - the spell icons are read from it."
 msgstr "缺少 hellfire.mpq。\n\n请把 hellfire.mpq 和 devilutionx.mpq 一起放进游戏目录再试——法术图标是从它里面读取的。"
+
+msgid "Expansion character"
+msgstr "资料片角色"
+
+msgid "[Classic]"
+msgstr "[经典]"
+
+msgid "Convert to expansion"
+msgstr "转换为资料片角色"
+
+msgid "This hero is an expansion hero: put d2data.mpq and d2exp.mpq next to the game to play it."
+msgstr "这是资料片角色：请把 d2data.mpq 和 d2exp.mpq 放到游戏目录后再进入。"
+
+msgid "[Classic·Hardcore]"
+msgstr "[经典·专家]"
+
+msgid "Convert to expansion"
+msgstr "转换为资料片角色"
+
+msgid "Convert \"{:s}\" to an expansion hero?\n\nAn expansion hero can hire a mercenary and finds gems, runes, sockets and the cow level."
+msgstr "把「{:s}」转换为资料片角色吗？\n\n资料片角色可以雇佣兵、会掉宝石/符文、装备带孔、还能进奶牛关。"

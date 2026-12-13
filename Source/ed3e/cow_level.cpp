@@ -13,6 +13,7 @@
 #include "dead.h"
 #include "diablo.h"
 #include "ed3e/d2_art.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/progress.hpp"
 #include "interfac.h"
 #include "levels/gendung.h"
@@ -55,8 +56,9 @@ bool Ed3eInCowLevel()
 
 bool Ed3eCowLevelAvailable()
 {
-	// The cow artwork is converted at runtime from the player's Diablo II archives.
-	return Ed3eD2ItemArtAvailable();
+	// The cow artwork is converted at runtime from the player's Diablo II archives, and the level
+	// itself is expansion content: a classic (non-expansion) hero cannot open it.
+	return Ed3eD2ItemArtAvailable() && Ed3eHeroIsExpansion();
 }
 
 bool Ed3eCowPortalPending()
@@ -623,8 +625,10 @@ void Ed3eDebugCowSprite(const ClxSprite &sprite, const Displacement &offset)
 
 std::string Ed3eCowSpriteReport()
 {
-	if (!Ed3eCowLevelAvailable())
+	if (!Ed3eD2ItemArtAvailable())
 		return "skipped (no Diablo II archives)";
+	if (!Ed3eHeroIsExpansion())
+		return "skipped (classic hero)";
 	for (size_t i = 0; i < MonstersData.size(); i++) {
 		const MonsterData &row = MonstersData[i];
 		if (row.name != "地狱奶牛" && row.name != "Hell Bovine")

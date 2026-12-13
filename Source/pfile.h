@@ -146,6 +146,14 @@ void pfile_read_player_from_save(uint32_t saveNum, Player &player);
  * so a game has to read it back before the hero can be saved again.
  */
 void pfile_apply_hero_flags(Player &player, uint32_t saveNum);
+
+/**
+ * @brief ed-3e: turns a saved hero into an expansion hero (or back), without touching the game data.
+ *
+ * Only the hero record changes, so a classic hero can be converted from the hero selection screen
+ * once the Diablo II archives are there. Returns false when the save cannot be read or written.
+ */
+bool pfile_ui_set_hero_expansion(_uiheroinfo *heroinfo, bool expansion);
 void pfile_save_level();
 std::expected<void, std::string> pfile_convert_levels();
 void pfile_remove_temp_files();

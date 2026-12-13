@@ -386,6 +386,8 @@ public:
 	bool pHardcore;
 	/** @brief ed-3e: a hardcore character that has died; the save can no longer be played. */
 	bool pDead;
+	/** @brief ed-3e: expansion hero (mercenary, gems, runes, sockets, cow level). */
+	bool pExpansion;
 	uint8_t pDiabloKillLevel;
 	uint16_t wReflections;
 	ItemSpecialEffectHf pDamAcFlags;

@@ -278,6 +278,8 @@ void Game2UiPlayer(const Player &player, _uiheroinfo *heroinfo, bool bHasSaveFil
 	// whether it already died.
 	heroinfo->hardcore = player.pHardcore;
 	heroinfo->dead = player.pDead;
+	// ed-3e: and whether the hero has the expansion content (mercenary, gems, sockets, cow level).
+	heroinfo->expansion = player.pExpansion;
 }
 
 bool GetFileName(uint8_t lvl, char *dst)
@@ -850,9 +852,9 @@ bool pfile_ui_set_hero_infos(bool (*uiAddHeroInfo)(_uiheroinfo *))
 				    player.pDiabloKillLevel, player.pHardcore != 0));
 				const uint8_t storedRank = hasSaveGame ? Ed3eReadHeroTitleRank(static_cast<int>(i)) : 0;
 				uihero.titleRank = std::max(derivedRank, storedRank);
-				LogInfo("ed-3e: hero list {} '{}' kill level {} hardcore {} rank {} (stored {})",
+				LogInfo("ed-3e: hero list {} '{}' kill level {} hardcore {} expansion {} rank {} (stored {})",
 				    i, std::string_view(pkplr.pName, strnlen(pkplr.pName, PlayerNameLength)),
-				    player.pDiabloKillLevel, player.pHardcore != 0, uihero.titleRank, storedRank);
+				    player.pDiabloKillLevel, player.pHardcore != 0, player.pExpansion ? 1 : 0, uihero.titleRank, storedRank);
 				uiAddHeroInfo(&uihero);
 			}
 		}
@@ -901,6 +903,8 @@ bool pfile_ui_save_create(_uiheroinfo *heroinfo)
 	// ed-3e: a freshly created expert hero starts alive; the flag is part of the save.
 	player.pHardcore = heroinfo->hardcore;
 	player.pDead = false;
+	// ed-3e: classic or expansion is decided by the hero selection and is stored with the hero.
+	player.pExpansion = heroinfo->expansion;
 	PackPlayer(pkplr, player);
 	EncodeHero(saveWriter, &pkplr);
 	Game2UiPlayer(player, heroinfo, false);
@@ -949,9 +953,11 @@ void pfile_apply_hero_flags(Player &player, uint32_t saveNum)
 {
 	// ed-3e: the expert state is part of the hero record, but the single player game data
 	// block does not carry it. The live player has to match the save, otherwise the next
-	// save would write the flag away.
+	// save would write the flag away. The classic/expansion marker is read from the same
+	// record (and defaults to expansion, like any save written before the split).
 	player.pHardcore = false;
 	player.pDead = false;
+	player.pExpansion = true;
 
 	std::optional<SaveReader> archive = OpenSaveArchive(saveNum);
 	if (!archive)
@@ -962,6 +968,36 @@ void pfile_apply_hero_flags(Player &player, uint32_t saveNum)
 
 	player.pHardcore = pkplr.reserved3[0] != 0;
 	player.pDead = pkplr.reserved3[1] != 0;
+	player.pExpansion = pkplr.reserved3[2] == 0;
+}
+
+bool pfile_ui_set_hero_expansion(_uiheroinfo *heroinfo, bool expansion)
+{
+	const uint32_t saveNum = heroinfo->saveNumber;
+	if (saveNum >= MAX_CHARACTERS)
+		return false;
+
+	PlayerPack pkplr;
+	{
+		std::optional<SaveReader> archive = OpenSaveArchive(saveNum);
+		if (!archive)
+			return false;
+		if (!ReadHero(*archive, &pkplr)) {
+			LogError("ed-3e: cannot read the hero record of save {} to set its expansion flag", saveNum);
+			return false;
+		}
+	}
+
+	// ed-3e: the classic marker is stored inverted, see PackPlayer.
+	pkplr.reserved3[2] = expansion ? 0 : 1;
+	{
+		SaveWriter saveWriter = GetSaveWriter(saveNum);
+		EncodeHero(saveWriter, &pkplr);
+	}
+	CompactSaveArchive(saveNum);
+	heroinfo->expansion = expansion;
+	LogInfo("ed-3e: save {} is now a {} hero", saveNum, expansion ? "expansion" : "classic");
+	return true;
 }
 
 void pfile_save_level()

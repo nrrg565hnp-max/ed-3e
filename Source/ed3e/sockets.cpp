@@ -12,6 +12,7 @@
  * only the inserted gems are stored, in spare bits of the item's dwBuff.
  */
 #include "ed3e/sockets.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/runes.hpp"
 
 #include <algorithm>
@@ -307,6 +308,11 @@ void Ed3eRollSockets(Item &item)
 {
 	item._iSockets = 0;
 	std::memset(item._iSockGems, 0, sizeof(item._iSockGems));
+
+	// ed-3e: sockets are expansion content. A classic hero gets no socketed items, neither from
+	// drops nor from a merchant (both are generated here).
+	if (!Ed3eHeroIsExpansion())
+		return;
 
 	if (!Ed3eIsSocketable(item) || item._iMagical != ITEM_QUALITY_NORMAL)
 		return;

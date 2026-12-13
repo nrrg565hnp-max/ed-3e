@@ -237,6 +237,10 @@ void PackPlayer(PlayerPack &packed, const Player &player)
 	// this existed reads back as a normal, living hero.
 	packed.reserved3[0] = player.pHardcore ? 1 : 0;
 	packed.reserved3[1] = player.pDead ? 1 : 0;
+	// ed-3e: the classic (non-expansion) marker is stored inverted on purpose. Every save written
+	// before the expansion split has a zero here and has to read back as an expansion hero, so
+	// "1" means classic and "0" (or an old save) means expansion.
+	packed.reserved3[2] = player.pExpansion ? 0 : 1;
 	// ed-3e: the hands of the inactive weapon set.
 	for (size_t i = 0; i < 2; i++)
 		PackItem(packed.altHands[i], player.altHands[i], gbIsHellfire);
@@ -486,6 +490,8 @@ void UnPackPlayer(const PlayerPack &packed, Player &player)
 	player.pDiabloKillLevel = Swap32LE(packed.pDiabloKillLevel);
 	player.pHardcore = packed.reserved3[0] != 0;
 	player.pDead = packed.reserved3[1] != 0;
+	// ed-3e: see PackPlayer, the marker is inverted so old saves read as expansion heroes.
+	player.pExpansion = packed.reserved3[2] == 0;
 }
 
 bool UnPackNetItem(const Player &player, const ItemNetPack &packedItem, Item &item)

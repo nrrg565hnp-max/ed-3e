@@ -402,6 +402,22 @@ bool Ed3eD2ItemArtAvailable()
 	return EnsureSheet();
 }
 
+bool Ed3eD2ArchivesPresent()
+{
+	// Cached: the answer cannot change while the game runs, and the hero selection asks for it
+	// every frame.
+	static const bool present = [] {
+		bool data = false;
+		bool exp = false;
+		for (const std::string &dir : SearchPaths()) {
+			data = data || FileExists(StrCat(dir, "d2data.mpq"));
+			exp = exp || FileExists(StrCat(dir, "d2exp.mpq"));
+		}
+		return data && exp;
+	}();
+	return present;
+}
+
 int Ed3eD2ItemSpriteCount()
 {
 	if (!EnsureSheet())
