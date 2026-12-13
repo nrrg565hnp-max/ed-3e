@@ -265,12 +265,11 @@ void GetPortalLevel()
 	}
 
 	if (portalindex == MyPlayerId) {
-		// ed-3e: a town portal cast on the cow level stays open, so the town side keeps its door
-		// and the player can step back into the cow level.
-		if (!(Portals[portalindex].setlvl && Portals[portalindex].level == SL_COW)) {
-			NetSendCmd(true, CMD_DEACTIVATEPORTAL);
-			DeactivatePortal(*MyPlayer);
-		}
+		// ed-3e: using a town portal consumes it, the cow level included. The cow level has its own
+		// permanent red door, so a used blue door must not survive inside it (it used to stay open
+		// and reappear on the spot where the hero cast it).
+		NetSendCmd(true, CMD_DEACTIVATEPORTAL);
+		DeactivatePortal(*MyPlayer);
 	}
 }
 

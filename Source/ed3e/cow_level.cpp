@@ -307,6 +307,9 @@ std::optional<size_t> EnsureCowMonsterType()
 
 void Ed3eCowLevelLoaded()
 {
+	// The way back is fixed at the level spawn, the tile the red door from town lands on. It does not
+	// follow the hero: entering through a town portal elsewhere must not move it onto that portal.
+	CowExitPosition = ViewPosition;
 	CowSpawned = false;
 	// The engine does not clear these grids for set levels, so the previous level's monster, item
 	// and corpse ids survive and point at monsters that no longer exist. That crashed the draw and
@@ -322,7 +325,8 @@ void Ed3eCowLevelLoaded()
 		for (int y = 0; y < MAXDUNY; y++)
 			dFlags[x][y] |= DungeonFlag::Lit;
 	}
-	LogInfo("ed-3e: cow level loaded, herd already spawned {}", CowHerdSpawned ? 1 : 0);
+	LogInfo("ed-3e: cow level loaded, exit at {}, {}, herd already spawned {}",
+	    CowExitPosition.x, CowExitPosition.y, CowHerdSpawned ? 1 : 0);
 }
 
 void Ed3eCowExitTick()
@@ -331,10 +335,6 @@ void Ed3eCowExitTick()
 		return;
 	if (!CowSpawned) {
 		CowSpawned = true;
-		// Use the tile the hero actually arrives on: a town portal warp sets ViewPosition after the
-		// set map has been loaded, so the spawn position saved in the map can still be the previous
-		// level's view. The way back belongs where the hero came in.
-		CowExitPosition = MyPlayer->position.tile;
 		if (!CowHerdSpawned) {
 			// First visit of this game: place the whole herd.
 			CowHerdSpawned = true;
