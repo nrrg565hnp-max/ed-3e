@@ -83,6 +83,9 @@ bool Ed3eIsCowExitPosition(Point position);
  */
 bool Ed3eCowReturnPosition(Point &position);
 
+/** @brief ed-3e: remembers where a cow level entered through a town portal must return to. */
+void Ed3eSetCowReturnPosition(Point position);
+
 /** @brief Finishes the cow return: the town load has used the remembered position. */
 void Ed3eClearCowReturn();
 

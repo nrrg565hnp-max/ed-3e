@@ -141,6 +141,7 @@ Point PortalTownPosition[MAXPORTAL] = {
 
 void InitPortals()
 {
+	CancelPortalClick();
 	for (auto &portal : Portals) {
 		portal.open = false;
 	}
@@ -268,6 +269,11 @@ void GetPortalLevel()
 		// ed-3e: using a town portal consumes it, the cow level included. The cow level has its own
 		// permanent red door, so a used blue door must not survive inside it (it used to stay open
 		// and reappear on the spot where the hero cast it).
+		if (Portals[portalindex].setlvl && Portals[portalindex].level == SL_COW) {
+			// If the hero leaves the cow level through the red door, put them back at the town side
+			// of the blue door they used to enter, not on the drunkard.
+			Ed3eSetCowReturnPosition(PortalTownPosition[portalindex] + Displacement { 1, 1 });
+		}
 		NetSendCmd(true, CMD_DEACTIVATEPORTAL);
 		DeactivatePortal(*MyPlayer);
 	}

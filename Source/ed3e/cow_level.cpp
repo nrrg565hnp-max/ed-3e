@@ -87,6 +87,7 @@ void Ed3eResetCowPortal()
 	// A new game starts: the herd of this game has not been placed yet.
 	CowHerdSpawned = false;
 	CowSpawned = false;
+	CowFramesChecked = false;
 	CowSurvivors.clear();
 	// The town-side portal and the pending return belong to the previous game as well.
 	CowPortalPosition = { 0, 0 };
@@ -292,11 +293,13 @@ std::optional<size_t> EnsureCowMonsterType()
 			return std::nullopt;
 		}
 	}
-	// The frames are only loaded once per game, so they only have to be checked once as well.
+	// The frames are only loaded once per game, so they only have to be checked once as well. A
+	// failed check must not latch the flag: the next visit has to validate the frames again instead
+	// of spawning cows with artwork that was already rejected.
 	if (!CowFramesChecked) {
-		CowFramesChecked = true;
 		if (!CheckCowFrames(levelType, data))
 			return std::nullopt;
+		CowFramesChecked = true;
 	}
 	// The corpse slot is assigned by InitCorpses(), which runs after this registration on a level
 	// load. Reloading the graphics here would free the buffer the corpse sprites point into.
@@ -465,6 +468,9 @@ void Ed3eSpawnCowSurvivors()
 			}
 			continue;
 		}
+		// Never let a survivor block the fixed way back to town.
+		if (std::abs(position.x - CowExitPosition.x) + std::abs(position.y - CowExitPosition.y) <= 1)
+			continue;
 		if (Monster *monster = AddMonster(position, Direction::South, *typeIndex, true); monster != nullptr) {
 			monster->hitPoints = Fixed26_6::fromInt(survivor.hitPoints);
 			monster->maxHitPoints = std::max(monster->maxHitPoints, monster->hitPoints);
@@ -514,6 +520,12 @@ bool Ed3eCowReturnPosition(Point &position)
 		return false;
 	position = CowReturnPosition;
 	return true;
+}
+
+void Ed3eSetCowReturnPosition(Point position)
+{
+	CowReturnPosition = position;
+	CowReturnPending = true;
 }
 
 void Ed3eClearCowReturn()
