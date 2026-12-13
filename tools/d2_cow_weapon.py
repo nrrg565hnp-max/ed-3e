@@ -16,6 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import d2_cow_cl2  # noqa: E402
 import d2_dcc  # noqa: E402
+import validate_cl2  # noqa: E402
 
 SPRITE_WIDTH = d2_cow_cl2.SPRITE_WIDTH
 
@@ -96,8 +97,10 @@ def main():
         # Diablo 1 direction d shows the Diablo 2 direction (d + 4) % 8.
         groups = d2_cow_cl2.remap_directions(groups)
         target = os.path.join(out_dir, "cow" + letter + ".cl2")
-        d2_cow_cl2.write_cl2(target, groups)
-        print("%-12s frames %d  %d bytes" % (os.path.basename(target), count, os.path.getsize(target)))
+        size = d2_cow_cl2.write_and_check(target, groups)
+        problems, frames, heights = validate_cl2.check(target, SPRITE_WIDTH)
+        print("%-12s frames %d  height %d..%d  %d bytes" % (os.path.basename(target), count,
+                                                           min(heights), max(heights), size))
     return 0
 
 

@@ -134,6 +134,99 @@ bool CowExitArmed;
 /** @brief False until the portal missile has actually been placed in the level. */
 bool CowExitSpawned;
 
+/** @brief True once the loaded cow frames have been checked (they are loaded once per game). */
+bool CowFramesChecked;
+
+/**
+ * @brief Describes the first thing wrong with a loaded frame, or an empty string when it is sound.
+ *
+ * The renderer walks a frame's run data until it has drawn `height` lines of `width` pixels; it
+ * does not know where the frame's bytes end. A frame whose runs add up to more or fewer pixels than
+ * a line makes the blit read past the sprite data and write outside the back buffer, and that is a
+ * heap corruption which only blows up much later, in the middle of drawing. So every frame of the
+ * cow is decoded once, when its graphics are loaded, and the frame that is wrong is named.
+ */
+std::string CowFrameProblem(const ClxSprite &sprite)
+{
+	const unsigned width = sprite.width();
+	const unsigned height = sprite.height();
+	if (width == 0 || height == 0)
+		return "empty frame";
+	const uint8_t *src = sprite.pixelData();
+	const uint8_t *end = src + sprite.pixelDataSize();
+	if (src > end)
+		return "frame data starts past its end";
+	unsigned pixelsInLine = 0;
+	unsigned lines = 0;
+	while (src < end) {
+		const uint8_t control = *src++;
+		unsigned run;
+		if (control < 0x80) {
+			run = control;
+		} else if (control <= 0xBE) {
+			run = 0xBF - control;
+			if (src >= end)
+				return "fill run without a colour byte";
+			src++;
+		} else {
+			run = 256 - control;
+			if (static_cast<size_t>(end - src) < run)
+				return "pixel run runs past the end of the frame";
+			src += run;
+		}
+		pixelsInLine += run;
+		while (pixelsInLine >= width) {
+			pixelsInLine -= width;
+			lines++;
+		}
+	}
+	if (pixelsInLine != 0)
+		return "the last line is not a full width";
+	if (lines != height)
+		return StrCat("decodes to ", lines, " lines, the header says ", height);
+	return {};
+}
+
+/**
+ * @brief Checks every loaded cow frame and logs what artwork is in use.
+ *
+ * The report matters as much as the check: the body-only artwork and the artwork with the halberd
+ * layer loaded on top of it are both valid, and the only way to tell them apart in a log is the
+ * frame height (the halberd makes the attack frames taller).
+ *
+ * @return false when a frame is broken, in which case the cow must not be spawned.
+ */
+bool CheckCowFrames(CMonster &levelType, const MonsterData &data)
+{
+	unsigned frames = 0;
+	unsigned low = 0xFFFF;
+	unsigned high = 0;
+	for (size_t anim = 0; anim < 6; anim++) {
+		if (!data.hasAnim(anim))
+			continue;
+		for (int direction = 0; direction < 8; direction++) {
+			const OptionalClxSpriteList list = levelType.anims[anim].spritesForDirection(static_cast<Direction>(direction));
+			if (!list)
+				continue;
+			for (uint32_t frame = 0; frame < list->numSprites(); frame++) {
+				const ClxSprite sprite = (*list)[frame];
+				frames++;
+				low = std::min(low, static_cast<unsigned>(sprite.height()));
+				high = std::max(high, static_cast<unsigned>(sprite.height()));
+				const std::string problem = CowFrameProblem(sprite);
+				if (!problem.empty()) {
+					LogError("ed-3e: cow frame is broken: anim {} direction {} frame {} ({}x{}): {}", anim, direction,
+					    frame, static_cast<int>(sprite.width()), static_cast<int>(sprite.height()), problem);
+					return false;
+				}
+			}
+		}
+	}
+	LogInfo("ed-3e: cow sprites ok: {} frames, height {}..{} ({})", frames, low, high,
+	    high > 162 ? "halberd layer loaded" : "body only");
+	return true;
+}
+
 } // namespace
 
 /**
@@ -185,6 +278,12 @@ std::optional<size_t> EnsureCowMonsterType()
 			LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
 			return std::nullopt;
 		}
+	}
+	// The frames are only loaded once per game, so they only have to be checked once as well.
+	if (!CowFramesChecked) {
+		CowFramesChecked = true;
+		if (!CheckCowFrames(levelType, data))
+			return std::nullopt;
 	}
 	// The corpse slot is assigned by InitCorpses(), which runs after this registration on a level
 	// load. Reloading the graphics here would free the buffer the corpse sprites point into.

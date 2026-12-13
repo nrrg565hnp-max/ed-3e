@@ -140,6 +140,24 @@ def write_cl2(path, groups):
         handle.write(header + bytes(body))
 
 
+def write_and_check(path, groups):
+    """Writes the CL2 and refuses to leave a broken file behind.
+
+    The engine decodes a frame until it reaches the frame's end, so a frame whose runs do not add up
+    to `width` pixels per line makes it read past the sprite data; the garbage that produces is
+    drawn as pixels outside the back buffer. A malformed file is therefore deleted instead of
+    written.
+    """
+    import validate_cl2  # noqa: E402  (local import keeps the module importable on its own)
+
+    write_cl2(path, groups)
+    problems, frames, heights = validate_cl2.check(path, SPRITE_WIDTH)
+    if problems:
+        os.remove(path)
+        raise SystemExit("refusing to write a broken CL2 (%s): %s" % (path, problems[0]))
+    return os.path.getsize(path)
+
+
 def main():
     dcc_dir, d1_palette_path, d2_palette_path, out_dir = sys.argv[1:5]
     os.makedirs(out_dir, exist_ok=True)
@@ -160,7 +178,7 @@ def main():
             groups.append(build_group(frames, color_map))
         target = os.path.join(out_dir, "cow" + letter + ".cl2")
         write_cl2(target, groups)
-        total = os.path.getsize(target)
+        total = write_and_check(target, groups)
         print("%-12s %-10s frames %s  %d bytes" % (os.path.basename(target), letter, [len(g["dirs"][0].frames) for g in [dcc]], total))
 
 

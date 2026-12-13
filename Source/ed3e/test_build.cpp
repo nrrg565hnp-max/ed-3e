@@ -747,18 +747,23 @@ void Ed3eTestBuildTick()
 
 	// ed-3e test: automated cow level round trip, used to reproduce the re-entry crash without
 	// anyone having to press keys. Only runs when the marker file exists next to the saves.
+	// The level is visited three times with cows killed each time, because the crash needed a
+	// death before a re-entry (the corpses are what dangled).
 	if (Ed3eCowRoundTripArmed()) {
-		static int step = 0;
+		static int step = 0; // 0: in town, 1: in the cow level, 2: back in town, 3: done
+		static int visits = 0;
 		static uint32_t stepStarted = 0;
 		static bool CowsKilled = false;
 		const uint32_t now = SDL_GetTicks();
+		const bool inCowLevel = setlevel && setlvlnum == SL_COW;
 		if (step == 0 && leveltype == DTYPE_TOWN) {
-			LogInfo("ed-3e: auto test: entering the cow level (first visit)");
+			LogInfo("ed-3e: auto test: entering the cow level (visit {})", visits + 1);
 			Ed3eEnterCowLevel();
 			step = 1;
 			stepStarted = now;
-		} else if (step == 1 && setlevel && setlvlnum == SL_COW && !CowsKilled && ActiveMonsterCount > 0) {
-			// Kill a few cows so the drops and corpses are part of the round trip.
+		} else if (step == 1 && inCowLevel && !CowsKilled) {
+			// Kill a few cows so the drops and corpses are part of the round trip. The herd is
+			// spawned by the first game tick of the level, so this is retried until it works.
 			int killed = 0;
 			for (int i = 0; i < ActiveMonsterCount && killed < 6; i++) {
 				Monster &monster = Monsters[ActiveMonsters[i]];
@@ -772,21 +777,27 @@ void Ed3eTestBuildTick()
 				M_StartKill(monster, *MyPlayer);
 				killed++;
 			}
-			CowsKilled = true;
-			LogInfo(StrCat("ed-3e: auto test: killed ", killed, " cows"));
-		} else if (step == 1 && setlevel && setlvlnum == SL_COW && now - stepStarted > 4000) {
+			if (killed > 0) {
+				CowsKilled = true;
+				LogInfo(StrCat("ed-3e: auto test: killed ", killed, " cows on visit ", visits + 1));
+			}
+		} else if (step == 1 && inCowLevel && now - stepStarted > 6000) {
 			LogInfo("ed-3e: auto test: leaving the cow level");
 			Ed3eLeaveCowLevel();
 			step = 2;
 			stepStarted = now;
 		} else if (step == 2 && leveltype == DTYPE_TOWN && now - stepStarted > 3000) {
-			LogInfo("ed-3e: auto test: entering the cow level again (re-entry)");
-			Ed3eEnterCowLevel();
-			step = 3;
-			stepStarted = now;
-		} else if (step == 3 && now - stepStarted > 5000) {
-			LogInfo("ed-3e: auto test: survived the re-entry");
-			step = 4;
+			visits++;
+			if (visits >= 3) {
+				LogInfo("ed-3e: auto test: survived three round trips");
+				step = 3;
+			} else {
+				LogInfo(StrCat("ed-3e: auto test: entering the cow level again (re-entry ", visits + 1, ")"));
+				Ed3eEnterCowLevel();
+				CowsKilled = false;
+				step = 1;
+				stepStarted = now;
+			}
 		}
 	}
 
