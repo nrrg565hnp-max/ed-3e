@@ -284,6 +284,8 @@ void LeftMouseCmd(bool bShift)
 	bool bNear;
 
 	assert(!GetMainPanel().contains(MousePosition));
+	// ed-3e: a new click replaces any portal click that is still being walked to.
+	CancelPortalClick();
 
 	if (leveltype == DTYPE_TOWN) {
 		CloseGoldWithdraw();
@@ -294,6 +296,9 @@ void LeftMouseCmd(bool bShift)
 		if (pcursmonst != -1)
 			NetSendCmdLocParam1(true, CMD_TALKXY, cursPosition, pcursmonst);
 		if (pcursitem == -1 && pcursmonst == -1 && PlayerUnderCursor == nullptr) {
+			// ed-3e: portals are entered by clicking them, not by walking over the tile.
+			if (TryClickPortal(*MyPlayer, cursPosition) && MyPlayer->position.tile == cursPosition)
+				return;
 			LastPlayerAction = PlayerActionType::Walk;
 			NetSendCmdLoc(MyPlayerId, true, CMD_WALKXY, cursPosition);
 		}
@@ -344,6 +349,9 @@ void LeftMouseCmd(bool bShift)
 		}
 	}
 	if (!bShift && pcursitem == -1 && ObjectUnderCursor == nullptr && pcursmonst == -1 && PlayerUnderCursor == nullptr) {
+		// ed-3e: a portal click walks onto the tile first and teleports when the hero arrives.
+		if (TryClickPortal(*MyPlayer, cursPosition) && MyPlayer->position.tile == cursPosition)
+			return;
 		LastPlayerAction = PlayerActionType::Walk;
 		NetSendCmdLoc(MyPlayerId, true, CMD_WALKXY, cursPosition);
 	}
@@ -505,6 +513,8 @@ void LeftMouseUp(uint16_t modState)
 
 void RightMouseDown(bool isShiftHeld)
 {
+	// ed-3e: a spell/attack replaces a portal click that is still being walked to.
+	CancelPortalClick();
 	LastPlayerAction = PlayerActionType::None;
 
 	if (gmenu_is_active() || sgnTimeoutCurs != CURSOR_NONE || PauseMode == 2 || MyPlayer->_pInvincible) {

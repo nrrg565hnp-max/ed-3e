@@ -39,4 +39,19 @@ void GetPortalLevel();
 void GetPortalLvlPos();
 bool PosOkPortal(int lvl, Point position);
 
+/**
+ * @brief ed-3e: handles a click on a portal tile.
+ *
+ * A portal is only used by an explicit click. When the hero is not standing on the tile yet this
+ * remembers the click and returns true (the caller walks there); PortalClickTick() finishes the
+ * teleport once the hero arrives.
+ */
+bool TryClickPortal(Player &player, Point position);
+
+/** @brief ed-3e: finishes a clicked portal once the hero stands on its tile. */
+void PortalClickTick(Player &player);
+
+/** @brief ed-3e: drops a remembered portal click (another action took over). */
+void CancelPortalClick();
+
 } // namespace devilution

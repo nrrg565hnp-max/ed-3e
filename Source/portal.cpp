@@ -10,6 +10,7 @@
 #include "multi.h"
 #include "ed3e/cow_level.hpp"
 #include "levels/gendung.h"
+#include "msg.h"
 #include "player.h"
 #include "tables/misdat.h"
 
@@ -22,6 +23,111 @@ namespace {
 
 /** Current portal number (a portal array index). */
 size_t portalindex;
+
+/**
+ * @brief ed-3e: the portal tile the player clicked, waiting for the hero to walk onto it.
+ *
+ * A plain tile walk never enters a portal any more; only a click (or a controller click, which
+ * walks there) does. The kind and owner are captured at click time because the missile itself may
+ * disappear (town portals expire) while the hero is still walking.
+ */
+enum class PortalClickKind {
+	None,
+	TownPortal,
+	CowEnter,
+	CowExit,
+};
+
+Point ClickedPortalTile;
+PortalClickKind ClickedKind = PortalClickKind::None;
+int ClickedPortalOwner = -1;
+
+bool FindPortalAt(Point position, PortalClickKind &kind, int &owner)
+{
+	for (const Missile &missile : Missiles) {
+		if (missile.position.tile != position)
+			continue;
+		if (missile._mitype == MissileID::TownPortal) {
+			// A town portal sharing the tile wins: it leads back exactly where the town side of the
+			// portal is, which is where the hero entered the cow level from.
+			kind = PortalClickKind::TownPortal;
+			owner = missile._misource;
+			return true;
+		}
+		if (missile._mitype == MissileID::RedPortal) {
+			if (Ed3eIsCowExitPosition(position)) {
+				kind = PortalClickKind::CowExit;
+				owner = -1;
+				return true;
+			}
+			if (Ed3eIsCowPortalPosition(position)) {
+				kind = PortalClickKind::CowEnter;
+				owner = -1;
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void ActivateClickedPortal(Player &player)
+{
+	const PortalClickKind kind = ClickedKind;
+	const int owner = ClickedPortalOwner;
+	CancelPortalClick();
+
+	switch (kind) {
+	case PortalClickKind::TownPortal:
+		if (owner < 0 || owner >= MAXPORTAL || !Portals[owner].open)
+			return;
+		NetSendCmdParam1(true, CMD_WARP, owner);
+		player._pmode = PM_NEWLVL;
+		break;
+	case PortalClickKind::CowEnter:
+		Ed3eEnterCowLevel();
+		break;
+	case PortalClickKind::CowExit:
+		Ed3eLeaveCowLevel();
+		break;
+	case PortalClickKind::None:
+		break;
+	}
+}
+
+} // namespace
+
+bool TryClickPortal(Player &player, Point position)
+{
+	PortalClickKind kind = PortalClickKind::None;
+	int owner = -1;
+	if (!FindPortalAt(position, kind, owner))
+		return false;
+
+	ClickedPortalTile = position;
+	ClickedKind = kind;
+	ClickedPortalOwner = owner;
+	if (player.position.tile == position)
+		ActivateClickedPortal(player);
+	return true;
+}
+
+void PortalClickTick(Player &player)
+{
+	if (ClickedKind == PortalClickKind::None)
+		return;
+	// The click starts a normal walk; any later click, movement command or level change cancels it
+	// (see CancelPortalClick() callers). Reaching the tile finishes the portal use.
+	if (player.position.tile == ClickedPortalTile)
+		ActivateClickedPortal(player);
+}
+
+void CancelPortalClick()
+{
+	ClickedKind = PortalClickKind::None;
+	ClickedPortalOwner = -1;
+}
+
+namespace {
 
 /** Coordinate of each player's portal in town. */
 Point PortalTownPosition[MAXPORTAL] = {

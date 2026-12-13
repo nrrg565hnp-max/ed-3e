@@ -56,6 +56,7 @@
 #include "objects.h"
 #include "options.h"
 #include "player.h"
+#include "portal.h"
 #include "ed3e/build_flags.hpp"
 #include "qol/autopickup.h"
 #include "qol/stash.h"
@@ -371,6 +372,9 @@ void DropHalfPlayersGold(Player &player)
 
 void InitLevelChange(Player &player)
 {
+	// ed-3e: a remembered portal click belongs to the level that is being left.
+	if (&player == MyPlayer)
+		CancelPortalClick();
 	const Player &myPlayer = *MyPlayer;
 
 	RemoveEnemyReferences(player);
@@ -3164,6 +3168,9 @@ void ProcessPlayers()
 				}
 				CheckNewPath(player, tplayer);
 			} while (tplayer);
+
+			if (&player == MyPlayer)
+				PortalClickTick(player);
 
 			player.previewCelSprite = std::nullopt;
 			if (player._pmode != PM_DEATH || player.AnimInfo.tickCounterOfCurrentFrame != 40)

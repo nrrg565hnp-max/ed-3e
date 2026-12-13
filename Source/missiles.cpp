@@ -3702,15 +3702,9 @@ void ProcessTownPortal(Missile &missile)
 		missile.var2++;
 	}
 
-	for (Player &player : Players) {
-		if (player.plractive && player.isOnActiveLevel() && !player._pLvlChanging && player._pmode == PM_STAND && player.position.tile == missile.position.tile) {
-			ClrPlrPath(player);
-			if (&player == MyPlayer) {
-				NetSendCmdParam1(true, CMD_WARP, missile._misource);
-				player._pmode = PM_NEWLVL;
-			}
-		}
-	}
+	// ed-3e: a portal is entered by clicking it, never by merely walking or spawning on its tile
+	// (see TryClickPortal() / PortalClickTick()); this loop used to warp every player standing on
+	// the tile, which made entering the cow level bounce straight back through the town portal.
 
 	if (missile.duration == 0) {
 		missile._miDelFlag = true;

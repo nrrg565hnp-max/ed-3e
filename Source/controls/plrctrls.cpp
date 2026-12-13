@@ -1,6 +1,7 @@
 #include "controls/plrctrls.h"
 #include "ed3e/cow_level.hpp"
 #include "ed3e/cube_ui.hpp"
+#include "portal.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1749,6 +1750,8 @@ void WalkInDir(Player &player, AxisDirection dir)
 	// items back (or the game is left, which swallows them).
 	if (IsCubeOpen && !Ed3eGetCubeItems().empty())
 		return;
+	// ed-3e: a real movement command replaces a remembered portal click.
+	CancelPortalClick();
 
 	if (dir.x == AxisDirectionX_NONE && dir.y == AxisDirectionY_NONE) {
 		if (ControlMode != ControlTypes::KeyboardAndMouse && player.walkpath[0] != WALK_NONE && player.destAction == ACTION_NONE)
@@ -2571,8 +2574,12 @@ void PerformSecondaryAction()
 		LastPlayerAction = PlayerActionType::OperateObject;
 	} else {
 		if (pcursmissile != nullptr) {
-			MakePlrPath(myPlayer, pcursmissile->position.tile, true);
-			myPlayer.destAction = ACTION_WALK;
+			const Point target = pcursmissile->position.tile;
+			const bool clickedPortal = TryClickPortal(myPlayer, target);
+			if (!clickedPortal || myPlayer.position.tile != target) {
+				MakePlrPath(myPlayer, target, true);
+				myPlayer.destAction = ACTION_WALK;
+			}
 		} else if (pcurstrig != -1) {
 			MakePlrPath(myPlayer, trigs[pcurstrig].position, true);
 			myPlayer.destAction = ACTION_WALK;
