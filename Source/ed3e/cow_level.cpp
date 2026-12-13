@@ -179,12 +179,17 @@ std::optional<size_t> EnsureCowMonsterType()
 			anim.width = data.width;
 		}
 	}
-	const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
-	if (!gfxResult.has_value()) {
-		LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
-		return std::nullopt;
+	if (levelType.animData == nullptr) {
+		const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
+		if (!gfxResult.has_value()) {
+			LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
+			return std::nullopt;
+		}
 	}
-	RegisterMonsterCorpse(levelType);
+	// The corpse slot is assigned by InitCorpses(), which runs after this registration on a level
+	// load. Reloading the graphics here would free the buffer the corpse sprites point into.
+	if (levelType.corpseId == 0)
+		RegisterMonsterCorpse(levelType);
 	return *typeIndex;
 }
 

@@ -750,13 +750,14 @@ void Ed3eTestBuildTick()
 	if (Ed3eCowRoundTripArmed()) {
 		static int step = 0;
 		static uint32_t stepStarted = 0;
+		static bool CowsKilled = false;
 		const uint32_t now = SDL_GetTicks();
 		if (step == 0 && leveltype == DTYPE_TOWN) {
 			LogInfo("ed-3e: auto test: entering the cow level (first visit)");
 			Ed3eEnterCowLevel();
 			step = 1;
 			stepStarted = now;
-		} else if (step == 1 && setlevel && setlvlnum == SL_COW && now - stepStarted > 1500 && now - stepStarted < 2000) {
+		} else if (step == 1 && setlevel && setlvlnum == SL_COW && !CowsKilled && ActiveMonsterCount > 0) {
 			// Kill a few cows so the drops and corpses are part of the round trip.
 			int killed = 0;
 			for (int i = 0; i < ActiveMonsterCount && killed < 6; i++) {
@@ -771,8 +772,8 @@ void Ed3eTestBuildTick()
 				M_StartKill(monster, *MyPlayer);
 				killed++;
 			}
-			if (killed > 0)
-				LogInfo(StrCat("ed-3e: auto test: killed ", killed, " cows"));
+			CowsKilled = true;
+			LogInfo(StrCat("ed-3e: auto test: killed ", killed, " cows"));
 		} else if (step == 1 && setlevel && setlvlnum == SL_COW && now - stepStarted > 4000) {
 			LogInfo("ed-3e: auto test: leaving the cow level");
 			Ed3eLeaveCowLevel();

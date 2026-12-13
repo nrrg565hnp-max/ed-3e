@@ -3607,6 +3607,15 @@ void InitLevelMonsters()
 
 	for (CMonster &levelMonsterType : LevelMonsterTypes) {
 		levelMonsterType.placeFlags = 0;
+		// ed-3e: the graphics of the level that is being replaced must not survive in this slot.
+		// Their sprite lists and the corpse entries point into that buffer, and reloading the
+		// graphics for a revisited level would leave those pointers dangling - which crashed the
+		// game when the cow level was entered again after cows had died there.
+		levelMonsterType.animData.reset();
+		for (AnimStruct &anim : levelMonsterType.anims) {
+			anim.sprites = std::nullopt;
+		}
+		levelMonsterType.corpseId = 0;
 	}
 
 	ClrAllMonsters();

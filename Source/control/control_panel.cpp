@@ -4,6 +4,7 @@
 #include "control_flasks.hpp"
 
 #include "automap.h"
+#include "ed3e/cow_level.hpp"
 #include "controls/control_mode.hpp"
 #include "controls/modifier_hints.h"
 #include "diablo_msg.hpp"
@@ -529,6 +530,9 @@ void CheckMainPanelButtonDead()
 
 void DoAutoMap()
 {
+	// ed-3e: the cow level borrows the town map data, so its automap is wrong - do not open it.
+	if (Ed3eInCowLevel())
+		return;
 	if (!AutomapActive)
 		StartAutomap();
 	else
