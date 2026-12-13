@@ -268,7 +268,21 @@ void PutInCubeAt(Point cell)
  *   - three magic rings -> one magic amulet, three magic amulets -> one magic ring. The three may
  *     be different bases and may be unidentified; the result is identified and its affix level is
  *     the hero's level.
+ *
+ * One recipe takes seven items:
+ *   - six perfect skulls + any one magic item -> the same item with its affixes rolled again at the
+ *     hero's level (the item itself, base and all, stays the same).
  */
+
+/** @brief The six skulls a reroll needs. */
+constexpr int PerfectSkullsPerReroll = 6;
+/** @brief The items a reroll puts in: six skulls and the item to reroll. */
+constexpr size_t RerollRecipeItems = PerfectSkullsPerReroll + 1;
+
+bool IsPerfectSkull(const Item &item)
+{
+	return item.IDidx == IDI_GEM_PERFECT_SKULL;
+}
 
 /** @brief True when the item is a magic (blue) ring or amulet, identified or not. */
 bool IsMagicJewelry(const Item &item, ItemType &type)
@@ -330,58 +344,75 @@ std::optional<ItemType> CraftedJewelryType()
 
 bool TryCraft()
 {
-	if (CubeItems.size() != 3)
-		return false;
-
 	Item result;
 
-	if (const std::optional<ItemType> jewelry = CraftedJewelryType(); jewelry.has_value()) {
-		// Three magic rings make one magic amulet and the other way round, at the hero's level.
-		const int level = MyPlayer->getCharacterLevel();
-		const ItemType made = *jewelry == ItemType::Ring ? ItemType::Amulet : ItemType::Ring;
-		result = CreateMagicItem(*MyPlayer, JewelryBase(made, level), level);
-	} else {
-		// One red, one blue and one gem of any kind make a yellow (rejuvenation) potion.
-		int healingPotions = 0;
-		int manaPotions = 0;
-		int gems = 0;
+	if (CubeItems.size() == RerollRecipeItems) {
+		// ed-3e: six perfect skulls and one magic item reroll that item's affixes. The item keeps
+		// its base (a ring stays a ring, an armour stays that armour), only the affixes and their
+		// values are rolled again, at the hero's level.
+		const Item *rerolled = nullptr;
+		int skulls = 0;
 		for (const Item &item : CubeItems) {
-			if (item.IDidx == IDI_HEAL)
-				healingPotions++;
-			else if (item.IDidx == IDI_MANA)
-				manaPotions++;
-			else if (IsEd3eGemItem(item))
-				gems++;
-		}
-		if (healingPotions == 1 && manaPotions == 1 && gems == 1) {
-			InitializeItem(result, ItemMiscIdIdx(IMISC_REJUV));
-		} else {
-			// Every other recipe needs three identical items.
-			const Item &first = CubeItems.front();
-			for (const Item &item : CubeItems) {
-				if (item.isEmpty() || item.IDidx != first.IDidx)
-					return false;
+			if (IsPerfectSkull(item)) {
+				skulls++;
+				continue;
 			}
-
-			if (IsEd3eGemItem(first)) {
-				constexpr int GemsPerTier = 5;
-				constexpr int GemTiers = 5;
-				const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
-				if (index < 0 || index >= GemsPerTier * GemTiers)
-					return false;
-				if (index / GemsPerTier >= GemTiers - 1)
-					return false; // perfect gems cannot be combined any further
-				InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
-			} else if (Ed3eIsRuneItem(first)) {
-				const int runeIndex = Ed3eRuneIndex(first);
-				if (runeIndex < 0 || runeIndex >= RuneCount - 1)
-					return false; // the last rune cannot be combined any further
-				InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
-			} else if (first.IDidx == ItemMiscIdIdx(IMISC_REJUV)) {
-				// Three yellow potions make one big yellow potion.
-				InitializeItem(result, ItemMiscIdIdx(IMISC_FULLREJUV));
-			} else {
+			if (rerolled != nullptr)
 				return false;
+			rerolled = &item;
+		}
+		if (skulls != PerfectSkullsPerReroll || rerolled == nullptr || rerolled->_iMagical != ITEM_QUALITY_MAGIC)
+			return false;
+		result = CreateMagicItem(*MyPlayer, rerolled->IDidx, MyPlayer->getCharacterLevel());
+	} else if (CubeItems.size() == 3) {
+		if (const std::optional<ItemType> jewelry = CraftedJewelryType(); jewelry.has_value()) {
+			// Three magic rings make one magic amulet and the other way round, at the hero's level.
+			const int level = MyPlayer->getCharacterLevel();
+			const ItemType made = *jewelry == ItemType::Ring ? ItemType::Amulet : ItemType::Ring;
+			result = CreateMagicItem(*MyPlayer, JewelryBase(made, level), level);
+		} else {
+			// One red, one blue and one gem of any kind make a yellow (rejuvenation) potion.
+			int healingPotions = 0;
+			int manaPotions = 0;
+			int gems = 0;
+			for (const Item &item : CubeItems) {
+				if (item.IDidx == IDI_HEAL)
+					healingPotions++;
+				else if (item.IDidx == IDI_MANA)
+					manaPotions++;
+				else if (IsEd3eGemItem(item))
+					gems++;
+			}
+			if (healingPotions == 1 && manaPotions == 1 && gems == 1) {
+				InitializeItem(result, ItemMiscIdIdx(IMISC_REJUV));
+			} else {
+				// Every other recipe needs three identical items.
+				const Item &first = CubeItems.front();
+				for (const Item &item : CubeItems) {
+					if (item.isEmpty() || item.IDidx != first.IDidx)
+						return false;
+				}
+
+				if (IsEd3eGemItem(first)) {
+					constexpr int GemsPerTier = 5;
+					constexpr int GemTiers = 5;
+					const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+					if (index < 0 || index >= GemsPerTier * GemTiers)
+						return false;
+					if (index / GemsPerTier >= GemTiers - 1)
+						return false; // perfect gems cannot be combined any further
+					InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
+				} else if (Ed3eIsRuneItem(first)) {
+					const int runeIndex = Ed3eRuneIndex(first);
+					if (runeIndex < 0 || runeIndex >= RuneCount - 1)
+						return false; // the last rune cannot be combined any further
+					InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
+				} else if (first.IDidx == ItemMiscIdIdx(IMISC_REJUV)) {
+					// Three yellow potions make one big yellow potion.
+					InitializeItem(result, ItemMiscIdIdx(IMISC_FULLREJUV));
+				} else {
+					return false;
+				}
 			}
 		}
 	}
@@ -726,11 +757,58 @@ bool Ed3eCubeSelfCheck()
 	const Item lowLevelRing = CreateMagicItem(*MyPlayer, JewelryBase(ItemType::Ring, 1), 1);
 	const bool lowLevelOk = lowLevelRing._iMagical == ITEM_QUALITY_MAGIC && !lowLevelRing._iIdentified;
 
+	// Six perfect skulls and one magic item reroll that item (same base, new affixes at the hero's
+	// level, identified). A missing skull, a plain item, a unique item or a second item is not the
+	// recipe.
+	Item skull;
+	InitializeItem(skull, IDI_GEM_PERFECT_SKULL);
+	skull._iIdentified = true;
+	Item magicSword;
+	InitializeItem(magicSword, IDI_WARRIOR);
+	magicSword._iMagical = ITEM_QUALITY_MAGIC;
+	magicSword._iIdentified = false; // rerolling an unidentified item is allowed
+
+	CubeItems.clear();
+	for (int i = 0; i < PerfectSkullsPerReroll; i++)
+		CubeItems.push_back(skull);
+	CubeItems.push_back(magicSword);
+	const bool rerollCrafted = TryCraft();
+	const bool rerollOk = rerollCrafted && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == magicSword.IDidx && CubeItems[0]._iMagical == ITEM_QUALITY_MAGIC
+	    && CubeItems[0]._iIdentified && (CubeItems[0]._iCreateInfo & CF_LEVEL) == heroLevel;
+
+	CubeItems.clear();
+	for (int i = 0; i < PerfectSkullsPerReroll - 1; i++)
+		CubeItems.push_back(skull);
+	CubeItems.push_back(magicSword);
+	CubeItems.push_back(gem); // seven items, but only five skulls
+	const bool fewSkullsRejected = !TryCraft();
+
+	CubeItems.clear();
+	for (int i = 0; i < PerfectSkullsPerReroll; i++)
+		CubeItems.push_back(skull);
+	CubeItems.push_back(plainRing); // plain (normal quality) item
+	const bool plainRerollRejected = !TryCraft();
+
+	CubeItems.clear();
+	for (int i = 0; i < PerfectSkullsPerReroll; i++)
+		CubeItems.push_back(skull);
+	CubeItems.push_back(uniqueRing); // unique item
+	const bool uniqueRerollRejected = !TryCraft();
+
+	CubeItems.clear();
+	for (int i = 0; i < PerfectSkullsPerReroll; i++)
+		CubeItems.push_back(skull);
+	CubeItems.push_back(magicSword);
+	CubeItems.push_back(magicSword); // two magic items
+	const bool twoItemsRejected = !TryCraft();
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
 	    && badPotionRejected && ringsOk && amuletsOk && plainRingRejected && uniqueRingRejected
-	    && mixedJewelryRejected && lowLevelOk;
+	    && mixedJewelryRejected && lowLevelOk && rerollOk && fewSkullsRejected && plainRerollRejected
+	    && uniqueRerollRejected && twoItemsRejected;
 }
 
 } // namespace devilution
