@@ -389,13 +389,9 @@ void Ed3eDrawRevivePortrait(const Surface &out)
 	Ed3eUpdateReviveHealth();
 
 	const Point position = RevivePortraitPosition();
-	// Frame background.
-	FillRect(out, position.x, position.y, PortraitSize, HealthBarHeight, PAL8_BLUE + 3);
 	const int maxHitPoints = std::max(1, monster->maxHitPoints.whole());
 	const int hitPoints = std::max(0, monster->hitPoints.whole());
 	const int barWidth = std::max(0, std::min(PortraitSize, (hitPoints * PortraitSize + maxHitPoints / 2) / maxHitPoints));
-	if (barWidth > 0)
-		FillRect(out, position.x, position.y, barWidth, HealthBarHeight, PAL8_RED + 4);
 
 	const Point picturePosition { position.x, position.y + HealthBarHeight };
 	FillRect(out, picturePosition.x, picturePosition.y, PortraitSize, PortraitSize, 0);
@@ -412,6 +408,12 @@ void Ed3eDrawRevivePortrait(const Surface &out)
 		};
 		RenderClxSprite(out, frame, pictureCenter);
 	}
+
+	// The health bar goes on top of the picture: the picture is the monster's own frame, which is
+	// much taller than the box and reaches up over the bar, so drawing it last hid the bar.
+	FillRect(out, position.x, position.y, PortraitSize, HealthBarHeight, PAL8_BLUE + 3);
+	if (barWidth > 0)
+		FillRect(out, position.x, position.y, barWidth, HealthBarHeight, PAL8_RED + 4);
 }
 
 } // namespace devilution
