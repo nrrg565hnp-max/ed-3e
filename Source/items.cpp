@@ -3586,6 +3586,26 @@ void SpawnItem(Monster &monster, Point position, bool sendmsg, bool spawn /*= fa
 		NetSendCmdPItem(false, CMD_SPAWNITEM, item.position, item);
 }
 
+void SpawnMonsterLevelItem(Monster &monster, Point position, bool sendmsg)
+{
+	if (ActiveItemCount >= MAXITEMS)
+		return;
+	const int monsterLevel = monster.level(sgGameInitInfo.nDifficulty);
+	const _item_indexes idx = GetItemIndexForDroppableItem(true, [monsterLevel](const ItemData &item) {
+		return item.iMinMLvl <= monsterLevel;
+	});
+	if (idx == IDI_NONE)
+		return;
+	const int ii = AllocateItem();
+	auto &item = Items[ii];
+	GetSuperItemSpace(position, ii);
+	const int mLevel = monster.data().level;
+	SetupAllItems(*MyPlayer, item, idx, AdvanceRndSeed(), mLevel, 1, false, false);
+	SetupItem(item);
+	if (sendmsg)
+		NetSendCmdPItem(false, CMD_DROPITEM, item.position, item);
+}
+
 void CreateRndItem(Point position, bool onlygood, bool sendmsg, bool delta)
 {
 	const _item_indexes idx = onlygood ? RndUItem(nullptr) : RndAllItems();
