@@ -6,6 +6,7 @@
 #include "ed3e/cow_level.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <cstdlib>
 #include <string_view>
 
@@ -33,8 +34,18 @@ namespace {
 bool CowSelfCheckRunning = false;
 /** @brief False until the cows of this visit have been spawned. */
 bool CowSpawned;
-/** @brief True once the cows of this game have been placed (they never come back). */
+/** @brief True once the cows of this game have been placed at least once. */
 bool CowHerdSpawned;
+
+/** @brief One cow that was still alive when the level was left. */
+struct CowSurvivor {
+	Point position;
+	int hitPoints;
+};
+
+/** @brief Cows that survived the last visit, re-placed when the level is entered again. */
+std::vector<CowSurvivor> CowSurvivors;
+
 } // namespace
 
 bool Ed3eInCowLevel()
@@ -60,6 +71,7 @@ void Ed3eResetCowPortal()
 	Ed3eCowPortalOpened = false;
 	// A new game starts: the herd of this game has not been placed yet.
 	CowHerdSpawned = false;
+	CowSurvivors.clear();
 }
 
 void Ed3eCowCainTalked(Player &player)
@@ -124,6 +136,58 @@ bool CowExitSpawned;
 
 } // namespace
 
+/**
+ * @brief Registers the cow monster type for this level and loads its graphics.
+ *
+ * Diablo 1 keeps visited levels in memory: when the cow level is entered again the engine restores
+ * the monsters of the previous visit. Their type slot has to exist by then, or `monster.type()`
+ * reads a stale slot and the sprites are garbage - which is what made the cows vanish and the
+ * game crash.
+ *
+ * @return the level monster type index, or nothing when the setup failed.
+ */
+std::optional<size_t> EnsureCowMonsterType()
+{
+	_monster_id cowType {};
+	bool found = false;
+	for (size_t i = 0; i < MonstersData.size(); i++) {
+		const char *path = MonstersData[i].spritePath();
+		const bool isCowPath = path != nullptr && path[0] == 'c' && path[1] == 'o' && path[2] == 'w';
+		if (isCowPath || MonstersData[i].name == "地狱奶牛" || MonstersData[i].name == "Hell Bovine") {
+			cowType = static_cast<_monster_id>(i);
+			found = true;
+			break;
+		}
+	}
+	if (!found) {
+		LogError("ed-3e: no cow monster in the monster table ({} entries)", MonstersData.size());
+		return std::nullopt;
+	}
+	const std::expected<size_t, std::string> typeIndex = AddMonsterType(cowType, PLACE_SPECIAL);
+	if (!typeIndex.has_value()) {
+		LogError("ed-3e: cannot register the cow monster: {}", typeIndex.error());
+		return std::nullopt;
+	}
+	CMonster &levelType = LevelMonsterTypes[*typeIndex];
+	const MonsterData &data = MonstersData[cowType];
+	constexpr size_t AnimCount = 6;
+	for (size_t i = 0; i < AnimCount; i++) {
+		AnimStruct &anim = levelType.anims[i];
+		anim.frames = data.frames[i];
+		if (data.hasAnim(i)) {
+			anim.rate = data.rate[i];
+			anim.width = data.width;
+		}
+	}
+	const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
+	if (!gfxResult.has_value()) {
+		LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
+		return std::nullopt;
+	}
+	RegisterMonsterCorpse(levelType);
+	return *typeIndex;
+}
+
 void Ed3eCowLevelLoaded()
 {
 	// The player is placed at the level spawn a moment later, so use the spawn itself: the
@@ -132,6 +196,14 @@ void Ed3eCowLevelLoaded()
 	CowExitArmed = false;
 	CowExitSpawned = false;
 	CowSpawned = false;
+	// The engine does not clear these grids for set levels, so the previous level's monster, item
+	// and corpse ids survive and point at monsters that no longer exist. That crashed the draw and
+	// the cursor code, and it blocked the returning survivors from being placed.
+	std::memset(dMonster, 0, sizeof(dMonster));
+	std::memset(dItem, 0, sizeof(dItem));
+	std::memset(dCorpse, 0, sizeof(dCorpse));
+	// Register the monster type before the engine restores the monsters of a previous visit.
+	EnsureCowMonsterType();
 	// The town portal used to get here is spent now: the town side loses its door.
 	DeactivatePortal(*MyPlayer);
 	// The level is daylight (see InitGlobals): mark every tile as lit so the whole herd is
@@ -140,7 +212,8 @@ void Ed3eCowLevelLoaded()
 		for (int y = 0; y < MAXDUNY; y++)
 			dFlags[x][y] |= DungeonFlag::Lit;
 	}
-	LogInfo("ed-3e: cow level loaded, exit at {}, {}", CowExitPosition.x, CowExitPosition.y);
+	LogInfo("ed-3e: cow level loaded, exit at {}, {}, herd already spawned {}",
+	    CowExitPosition.x, CowExitPosition.y, CowHerdSpawned ? 1 : 0);
 }
 
 void Ed3eCowExitTick()
@@ -149,12 +222,13 @@ void Ed3eCowExitTick()
 		return;
 	if (!CowSpawned) {
 		CowSpawned = true;
-		// The herd of a game is placed once: dead cows stay dead, and coming back to the level
-		// does not bring them back.
 		if (!CowHerdSpawned) {
+			// First visit of this game: place the whole herd.
 			CowHerdSpawned = true;
 			Ed3eSpawnCows();
 		}
+		// Coming back: the engine restores the monsters of the previous visit, so the survivors are
+		// already there and the dead stay dead. Nothing to spawn.
 	}
 	if (!CowExitSpawned) {
 		// The level creation clears the missile list, so the portal can only be placed once the
@@ -183,7 +257,19 @@ void Ed3eLeaveCowLevel()
 {
 	if (!setlevel || setlvlnum != SL_COW)
 		return;
-	LogInfo("ed-3e: leaving the cow level");
+	// Remember the cows that are still alive: the level is rebuilt on the next visit, so without
+	// this the whole herd would be gone - dead ones must stay dead, the rest have to come back.
+	CowSurvivors.clear();
+	for (int i = 0; i < ActiveMonsterCount; i++) {
+		const Monster &monster = Monsters[ActiveMonsters[i]];
+		if (monster.isInvalid || monster.hitPoints <= 0 || monster.type().type >= MonstersData.size())
+			continue;
+		const char *spritePath = monster.data().spritePath();
+		if (spritePath == nullptr || spritePath[0] != 'c' || spritePath[1] != 'o' || spritePath[2] != 'w')
+			continue;
+		CowSurvivors.push_back({ monster.position.tile, monster.hitPoints.whole() });
+	}
+	LogInfo("ed-3e: leaving the cow level with {} survivors", CowSurvivors.size());
 	StartNewLvl(*MyPlayer, WM_DIABRTNLVL, SL_NONE);
 }
 
@@ -231,63 +317,73 @@ int PlaceCowHerd(size_t typeIndex, Point centre, int count)
 
 } // namespace
 
-void Ed3eSpawnCows()
+/** @brief Re-places the cows that were alive when the level was left. */
+void Ed3eSpawnCowSurvivors()
 {
-	// The cow monster is a data-only monster (its id is not part of the compiled enum), so look it
-	// up by its name or sprite path.
+	if (CowSurvivors.empty()) {
+		LogInfo("ed-3e: no cows survived the last visit");
+		return;
+	}
 	_monster_id cowType {};
 	bool found = false;
 	for (size_t i = 0; i < MonstersData.size(); i++) {
-		const MonsterData &data = MonstersData[i];
-		const char *path = data.spritePath();
-		const bool isCowPath = path != nullptr && path[0] == 'c' && path[1] == 'o' && path[2] == 'w';
-		if (isCowPath || data.name == "地狱奶牛" || data.name == "Hell Bovine") {
+		const char *path = MonstersData[i].spritePath();
+		if (path != nullptr && path[0] == 'c' && path[1] == 'o' && path[2] == 'w') {
 			cowType = static_cast<_monster_id>(i);
 			found = true;
 			break;
 		}
 	}
 	if (!found) {
-		LogError("ed-3e: no cow monster in the monster table ({} entries)", MonstersData.size());
+		LogError("ed-3e: no cow monster in the monster table");
 		return;
 	}
 	const std::expected<size_t, std::string> typeIndex = AddMonsterType(cowType, PLACE_SPECIAL);
-	if (!typeIndex.has_value()) {
-		LogError("ed-3e: cannot register the cow monster: {}", typeIndex.error());
+	if (!typeIndex.has_value())
 		return;
-	}
 	CMonster &levelType = LevelMonsterTypes[*typeIndex];
-	// A type slot may be reused across levels: always refresh its animation description.
-	{
-		const MonsterData &data = MonstersData[cowType];
-		constexpr size_t AnimCount = 6;
-		for (size_t i = 0; i < AnimCount; i++) {
-			AnimStruct &anim = levelType.anims[i];
-			anim.frames = data.frames[i];
-			if (data.hasAnim(i)) {
-				anim.rate = data.rate[i];
-				anim.width = data.width;
-			}
-		}
-	}
-	// Always reload: the slot may still hold sprite pointers from an earlier level, where the
-	// graphics were freed on the level change, which made the draw code read freed memory.
+	// The graphics of the previous level are replaced, so reload them the same way the first
+	// visit does.
 	const std::expected<void, std::string> gfxResult = InitMonsterGFX(levelType);
 	if (!gfxResult.has_value()) {
-		LogError("ed-3e: cannot load the cow graphics: {}", gfxResult.error());
+		LogError("ed-3e: cannot reload the cow graphics: {}", gfxResult.error());
 		return;
 	}
-	// The level was built before this monster type existed, so its corpse slot has to be
-	// registered here - otherwise deaths use slot 0 (wrong sprite) and crash.
-	const int8_t corpseId = RegisterMonsterCorpse(levelType);
-	LogInfo("ed-3e: cow corpse id {}", static_cast<int>(corpseId));
+	int placed = 0;
+	for (const CowSurvivor &survivor : CowSurvivors) {
+		const Point position = survivor.position;
+		if (!InDungeonBounds(position) || dMonster[position.x][position.y] != 0 || dPlayer[position.x][position.y] != 0
+		    || TileHasAny(position, TileProperties::Solid)) {
+			if (placed == 0 && &survivor == &CowSurvivors.front()) {
+				LogInfo("ed-3e: first survivor {}:{} rejected (bounds {}, monster {}, player {}, solid {})",
+				    position.x, position.y, InDungeonBounds(position) ? 1 : 0,
+				    dMonster[position.x][position.y], dPlayer[position.x][position.y],
+				    TileHasAny(position, TileProperties::Solid) ? 1 : 0);
+			}
+			continue;
+		}
+		if (Monster *monster = AddMonster(position, Direction::South, *typeIndex, true); monster != nullptr) {
+			monster->hitPoints = Fixed26_6::fromInt(survivor.hitPoints);
+			monster->maxHitPoints = std::max(monster->maxHitPoints, monster->hitPoints);
+			placed++;
+		}
+	}
+	LogInfo("ed-3e: re-placed {} of {} cows that survived the last visit", placed, CowSurvivors.size());
+}
+
+void Ed3eSpawnCows()
+{
+	const std::optional<size_t> typeIndex = EnsureCowMonsterType();
+	if (!typeIndex.has_value())
+		return;
 
 	const int difficulty = std::clamp(static_cast<int>(Ed3eActiveDifficulty), 0, 2);
 	const int herds = std::clamp(CowHerdsPerDifficulty[difficulty], 0, static_cast<int>(std::size(CowHerdCentres)));
 	int spawned = 0;
 	for (int herd = 0; herd < herds; herd++)
 		spawned += PlaceCowHerd(*typeIndex, CowHerdCentres[herd], CowsPerHerd);
-	LogInfo("ed-3e: cow level spawned {} cows in {} herds (difficulty {})", spawned, herds, difficulty);
+	LogInfo("ed-3e: cow level spawned {} cows in {} herds (difficulty {}), type index {}",
+	    spawned, herds, difficulty, *typeIndex);
 }
 
 namespace {

@@ -13,6 +13,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include "utils/paths.h"
+#include <filesystem>
 
 #include <magic_enum/magic_enum.hpp>
 
@@ -135,6 +137,19 @@ void ResetTestGems()
 }
 
 } // namespace
+
+/** @brief True when the automated cow level round trip marker file exists. */
+bool Ed3eCowRoundTripArmed()
+{
+	static int armed = -1;
+	if (armed < 0) {
+		const std::string path = StrCat(paths::PrefPath(), "autocow.txt");
+		armed = std::filesystem::exists(path) ? 1 : 0;
+		if (armed != 0)
+			LogInfo(StrCat("ed-3e: auto test armed by ", path));
+	}
+	return armed != 0;
+}
 
 bool Ed3eTestBuildHandleKey(uint32_t vkey)
 {
@@ -729,6 +744,50 @@ void Ed3eTestBuildTick()
 		return;
 	if (MyPlayer == nullptr)
 		return;
+
+	// ed-3e test: automated cow level round trip, used to reproduce the re-entry crash without
+	// anyone having to press keys. Only runs when the marker file exists next to the saves.
+	if (Ed3eCowRoundTripArmed()) {
+		static int step = 0;
+		static uint32_t stepStarted = 0;
+		const uint32_t now = SDL_GetTicks();
+		if (step == 0 && leveltype == DTYPE_TOWN) {
+			LogInfo("ed-3e: auto test: entering the cow level (first visit)");
+			Ed3eEnterCowLevel();
+			step = 1;
+			stepStarted = now;
+		} else if (step == 1 && setlevel && setlvlnum == SL_COW && now - stepStarted > 1500 && now - stepStarted < 2000) {
+			// Kill a few cows so the drops and corpses are part of the round trip.
+			int killed = 0;
+			for (int i = 0; i < ActiveMonsterCount && killed < 6; i++) {
+				Monster &monster = Monsters[ActiveMonsters[i]];
+				if (monster.isInvalid || monster.hitPoints <= 0)
+					continue;
+				if (monster.type().type >= MonstersData.size())
+					continue;
+				const char *spritePath = monster.data().spritePath();
+				if (spritePath == nullptr || spritePath[0] != 'c' || spritePath[1] != 'o' || spritePath[2] != 'w')
+					continue;
+				M_StartKill(monster, *MyPlayer);
+				killed++;
+			}
+			if (killed > 0)
+				LogInfo(StrCat("ed-3e: auto test: killed ", killed, " cows"));
+		} else if (step == 1 && setlevel && setlvlnum == SL_COW && now - stepStarted > 4000) {
+			LogInfo("ed-3e: auto test: leaving the cow level");
+			Ed3eLeaveCowLevel();
+			step = 2;
+			stepStarted = now;
+		} else if (step == 2 && leveltype == DTYPE_TOWN && now - stepStarted > 3000) {
+			LogInfo("ed-3e: auto test: entering the cow level again (re-entry)");
+			Ed3eEnterCowLevel();
+			step = 3;
+			stepStarted = now;
+		} else if (step == 3 && now - stepStarted > 5000) {
+			LogInfo("ed-3e: auto test: survived the re-entry");
+			step = 4;
+		}
+	}
 
 	// ed-3e test: run the harmless half of the self check once, as soon as the game reaches town,
 	// so the log always carries the result without anyone having to press a key.

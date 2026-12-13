@@ -49,6 +49,9 @@ void Ed3eRegisterCowLevelDialogOption();
 /** @brief Fills the current level with cows (called while the cow level is created). */
 void Ed3eSpawnCows();
 
+/** @brief Re-places the cows that were alive when the level was left. */
+void Ed3eSpawnCowSurvivors();
+
 /** @brief Warps the player into the secret cow level. */
 void Ed3eEnterCowLevel();
 
