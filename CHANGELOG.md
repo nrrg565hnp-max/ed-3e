@@ -5,6 +5,33 @@
 
 ## v1.0
 
+### 2026-12-13（头衔表：经典 / 资料片两套阶梯）
+
+按 `用户提供的文件/新头衔.xlsx` 重做头衔。原来所有角色共用一套「Sir…King」，现在按**角色类型**
+分成两套阶梯，难度和专家与否的次序不变：
+
+| 难度 | 经典 · 普通 | 经典 · 专家 | 资料片 · 普通 | 资料片 · 专家 |
+|---|---|---|---|---|
+| 普通 | Sir / Dame 先生·女士 | Count / Countess 伯爵·女伯爵 | Slayer 杀手 | Destroyer 破坏者 |
+| 噩梦 | Lord / Lady 贵族·女贵族 | Duke / Duchess 公爵·女公爵 | Champion 斗士 | Conqueror 征服者 |
+| 地狱 | Baron / Baroness 男爵·女男爵 | King / Queen 国王·女王 | Patriarch / Matriarch 族长·女族长 | Guardian 守护者 |
+
+- 两套阶梯共用同一套编号（1-3 普通、4-6 专家），所以**经典角色转换成资料片角色时称号进度不变**，
+  只是名字换成资料片那一套（Sir → Slayer）；`pDiabloKillLevel` 推导出来的等级不变，老存档不用迁移。
+- 性别只影响有男女两种写法的头衔：经典整套都分男女；资料片只有**普通·地狱**分（Patriarch / Matriarch），
+  其余（Slayer / Champion / Destroyer / Conqueror / Guardian）男女同字。
+  性别判定不变：**战士、法师男，罗格女**（游吟诗人按女性、僧侣和野蛮人按男性）。
+- 改动点：`Source/ed3e/titles.*` 改成四张表（经典男/女、资料片男/女）并在
+  `Ed3eGetTitleName()` / `Ed3eTitledName()` 上多传一个 `expansion`；英雄列表（`selhero.cpp`）、
+  角色面板、信息框、击杀公告（`Ed3eAnnounceTitle`）都跟着按角色类型取名字。
+  枚举从 `Sir…King` 改成中性的 `Tier1…Tier6`（数值含义不变，存档格式不变）。
+- 翻译：新增 7 条（Slayer 杀手 / Champion 斗士 / Patriarch 族长 / Matriarch 女族长 /
+  Destroyer 破坏者 / Conqueror 征服者 / Guardian 守护者）。注意这几个词在上游 `zh_CN.po` 里已有
+  **带上下文**的同名条目（`msgctxt "monster"` 的 Slayer 屠杀者、Guardian 守护者；`msgctxt "spell"`
+  的 Guardian 召唤守护者），这里是无上下文的普通条目，不会互相覆盖。
+- 测试版自检新增第 28 项：两套阶梯的性别规则、两套之间不重名、普通·地狱分男女、专家与普通不混、
+  以及 `Ed3eTitledName()` 的拼接（判断只用相等/不等，任何语言下都成立）。
+
 ### 2026-12-13（抗性可以为负：噩梦 −20 / 地狱 −50 三抗）
 
 - **资料片角色**：噩梦难度三项抗性（魔法 / 火焰 / 闪电）**−20**，地狱 **−50**；普通难度不减。

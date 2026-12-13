@@ -678,7 +678,7 @@ void selhero_List_Init()
 		// ed-3e: expert heroes and dead heroes are marked in the list.
 		// ed-3e: the earned title goes in front of the name, the expert marker stays behind it.
 		const bool femaleHero = selhero_heros[i].heroclass == HeroClass::Rogue || selhero_heros[i].heroclass == HeroClass::Bard;
-		std::string displayName = Ed3eTitledName(selhero_heros[i].name, static_cast<Ed3eTitleRank>(selhero_heros[i].titleRank), femaleHero);
+		std::string displayName = Ed3eTitledName(selhero_heros[i].name, static_cast<Ed3eTitleRank>(selhero_heros[i].titleRank), femaleHero, selhero_heros[i].expansion);
 		// ed-3e: classic (no mercenary, gems, sockets or cow level) and expert are independent, so
 		// a hero that is both gets a single combined marker instead of two that look like a
 		// contradiction.

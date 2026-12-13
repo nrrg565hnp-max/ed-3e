@@ -847,6 +847,44 @@ void RunSelfCheck()
 			failures++;
 	}
 
+	// 28. ed-3e: the two title ladders. A classic hero gets the Diablo titles, an expansion hero the
+	// Diablo II ones, and only the hell title of an ordinary expansion hero is gendered. The
+	// comparison uses equality only, so it holds in every language.
+	{
+		const Ed3eTitleRank normal = Ed3eTitleRankFromProgress(1, false);
+		const Ed3eTitleRank hell = Ed3eTitleRankFromProgress(3, false);
+		const Ed3eTitleRank hellExpert = Ed3eTitleRankFromProgress(3, true);
+
+		const std::string_view classicHellM = Ed3eGetTitleName(hell, false, false);
+		const std::string_view classicHellF = Ed3eGetTitleName(hell, true, false);
+		const std::string_view classicExpertM = Ed3eGetTitleName(hellExpert, false, false);
+		const std::string_view classicExpertF = Ed3eGetTitleName(hellExpert, true, false);
+		const std::string_view expansionNormalM = Ed3eGetTitleName(normal, false, true);
+		const std::string_view expansionNormalF = Ed3eGetTitleName(normal, true, true);
+		const std::string_view expansionHellM = Ed3eGetTitleName(hell, false, true);
+		const std::string_view expansionHellF = Ed3eGetTitleName(hell, true, true);
+		const std::string_view expansionExpertM = Ed3eGetTitleName(hellExpert, false, true);
+		const std::string_view expansionExpertF = Ed3eGetTitleName(hellExpert, true, true);
+		const bool titledNameOk = Ed3eTitledName("X", hell, false, true) == StrCat(expansionHellM, " X")
+		    && Ed3eTitledName("X", Ed3eTitleRank::None, false, true) == "X";
+
+		const bool titlesOk = hell == Ed3eTitleRank::Tier3 && hellExpert == MaxTitleRank
+		    && !expansionNormalM.empty() && expansionNormalM == expansionNormalF
+		    && !classicHellM.empty() && classicHellM != classicHellF
+		    && !expansionHellM.empty() && expansionHellM != expansionHellF
+		    && classicHellM != expansionHellM
+		    && classicExpertM != classicExpertF && classicExpertM != expansionExpertM
+		    && !expansionExpertM.empty() && expansionExpertM == expansionExpertF
+		    && titledNameOk;
+
+		LogInfo(StrCat("ed3e self-check: ", titlesOk ? "PASS" : "FAIL",
+		    " the title ladders (classic hell ", classicHellM, "/", classicHellF, " expert ", classicExpertM,
+		    "/", classicExpertF, "; expansion normal ", expansionNormalM, " hell ", expansionHellM, "/",
+		    expansionHellF, " expert ", expansionExpertM, "/", expansionExpertF, ")"));
+		if (!titlesOk)
+			failures++;
+	}
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

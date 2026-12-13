@@ -19,47 +19,80 @@
 namespace devilution {
 namespace {
 
-constexpr int SoftcoreTitles = 3;
+constexpr int ExpertTitles = 3;
 
-/** Male and female name of every rank, in the order of Ed3eTitleRank. */
-constexpr const char *MaleTitles[] = {
+/**
+ * @brief Male and female name of every rank, in the order of Ed3eTitleRank.
+ *
+ * Two ladders share the rank numbers: a classic hero gets the Diablo titles, an expansion hero the
+ * Diablo II ones. The expansion ladder is only gendered on hell (Patriarch / Matriarch), so the
+ * male and female tables repeat the same string there.
+ */
+constexpr const char *ClassicMaleTitles[] = {
 	"",
-	// TRANSLATORS: Hero title for beating Diablo on normal difficulty (softcore).
+	// TRANSLATORS: Hero title of a classic (non-expansion) hero that beat Diablo on normal.
 	N_("Sir"),
-	// TRANSLATORS: Hero title for beating Diablo on nightmare difficulty (softcore).
+	// TRANSLATORS: Hero title of a classic (non-expansion) hero that beat Diablo on nightmare.
 	N_("Lord"),
-	// TRANSLATORS: Hero title for beating Diablo on hell difficulty (softcore).
+	// TRANSLATORS: Hero title of a classic (non-expansion) hero that beat Diablo on hell.
 	N_("Baron"),
-	// TRANSLATORS: Hero title for beating Diablo on normal difficulty (hardcore).
+	// TRANSLATORS: Hero title of a classic (non-expansion) expert hero that beat Diablo on normal.
 	N_("Count"),
-	// TRANSLATORS: Hero title for beating Diablo on nightmare difficulty (hardcore).
+	// TRANSLATORS: Hero title of a classic (non-expansion) expert hero that beat Diablo on nightmare.
 	N_("Duke"),
-	// TRANSLATORS: Hero title for beating Diablo on hell difficulty (hardcore).
+	// TRANSLATORS: Hero title of a classic (non-expansion) expert hero that beat Diablo on hell.
 	N_("King"),
 };
 
-constexpr const char *FemaleTitles[] = {
+constexpr const char *ClassicFemaleTitles[] = {
 	"",
-	// TRANSLATORS: Hero title for beating Diablo on normal difficulty (softcore), female hero.
 	N_("Dame"),
-	// TRANSLATORS: Hero title for beating Diablo on nightmare difficulty (softcore), female hero.
 	N_("Lady"),
-	// TRANSLATORS: Hero title for beating Diablo on hell difficulty (softcore), female hero.
 	N_("Baroness"),
-	// TRANSLATORS: Hero title for beating Diablo on normal difficulty (hardcore), female hero.
 	N_("Countess"),
-	// TRANSLATORS: Hero title for beating Diablo on nightmare difficulty (hardcore), female hero.
 	N_("Duchess"),
-	// TRANSLATORS: Hero title for beating Diablo on hell difficulty (hardcore), female hero.
 	N_("Queen"),
 };
+
+constexpr const char *ExpansionMaleTitles[] = {
+	"",
+	// TRANSLATORS: Hero title of an expansion hero that beat Diablo on normal.
+	N_("Slayer"),
+	// TRANSLATORS: Hero title of an expansion hero that beat Diablo on nightmare.
+	N_("Champion"),
+	// TRANSLATORS: Hero title of an expansion hero that beat Diablo on hell (male hero).
+	N_("Patriarch"),
+	// TRANSLATORS: Hero title of an expansion expert hero that beat Diablo on normal.
+	N_("Destroyer"),
+	// TRANSLATORS: Hero title of an expansion expert hero that beat Diablo on nightmare.
+	N_("Conqueror"),
+	// TRANSLATORS: Hero title of an expansion expert hero that beat Diablo on hell.
+	N_("Guardian"),
+};
+
+constexpr const char *ExpansionFemaleTitles[] = {
+	"",
+	N_("Slayer"),
+	N_("Champion"),
+	N_("Matriarch"),
+	N_("Destroyer"),
+	N_("Conqueror"),
+	N_("Guardian"),
+};
+
+const char *const *TitleTable(bool female, bool expansion)
+{
+	if (expansion)
+		return female ? ExpansionFemaleTitles : ExpansionMaleTitles;
+	return female ? ClassicFemaleTitles : ClassicMaleTitles;
+}
 
 Ed3eTitleRank ClampRank(int rank)
 {
 	if (rank <= 0)
 		return Ed3eTitleRank::None;
-	if (rank > static_cast<int>(Ed3eTitleRank::King))
-		return Ed3eTitleRank::King;
+	if (rank > static_cast<int>(MaxTitleRank))
+		return MaxTitleRank;
 	return static_cast<Ed3eTitleRank>(rank);
 }
 
@@ -76,10 +109,10 @@ Ed3eTitleRank Ed3eTitleRankFromProgress(int diabloKillLevel, bool hardcore)
 {
 	// pDiabloKillLevel is 0 before the first kill and then the beaten difficulty plus one, and
 	// it is only ever raised, so the title cannot go down.
-	const int conquered = std::min(diabloKillLevel, SoftcoreTitles);
+	const int conquered = std::min(diabloKillLevel, ExpertTitles);
 	if (conquered <= 0)
 		return Ed3eTitleRank::None;
-	return ClampRank(conquered + (hardcore ? SoftcoreTitles : 0));
+	return ClampRank(conquered + (hardcore ? ExpertTitles : 0));
 }
 
 Ed3eTitleRank Ed3eGetTitleRank(const Player &player)
@@ -89,40 +122,40 @@ Ed3eTitleRank Ed3eGetTitleRank(const Player &player)
 	return static_cast<Ed3eTitleRank>(Ed3eTitleRankValue);
 }
 
-std::string_view Ed3eGetTitleName(Ed3eTitleRank rank, bool female)
+std::string_view Ed3eGetTitleName(Ed3eTitleRank rank, bool female, bool expansion)
 {
 	const int index = static_cast<int>(rank);
-	if (index <= 0 || index > static_cast<int>(Ed3eTitleRank::King))
+	if (index <= 0 || index > static_cast<int>(MaxTitleRank))
 		return {};
-	return _(female ? FemaleTitles[index] : MaleTitles[index]);
+	return _(TitleTable(female, expansion)[index]);
 }
 
-std::string Ed3eTitledName(std::string_view name, Ed3eTitleRank rank, bool female)
+std::string Ed3eTitledName(std::string_view name, Ed3eTitleRank rank, bool female, bool expansion)
 {
 	if (rank == Ed3eTitleRank::None)
 		return std::string { name };
 	// The title goes in front of the name, the expert marker stays behind it.
-	return StrCat(Ed3eGetTitleName(rank, female), " ", name);
+	return StrCat(Ed3eGetTitleName(rank, female, expansion), " ", name);
 }
 
 std::string Ed3eGetTitledPlayerName(const Player &player)
 {
-	return Ed3eTitledName(player._pName, Ed3eGetTitleRank(player), Ed3eIsFemaleHero(player));
+	return Ed3eTitledName(player._pName, Ed3eGetTitleRank(player), Ed3eIsFemaleHero(player), player.pExpansion);
 }
 
 void Ed3eRaiseTitleRank(const Player &player)
 {
-	const int rank = static_cast<int>(Ed3eActiveDifficulty) + 1 + (Ed3eIsHardcoreHero(player) ? SoftcoreTitles : 0);
-	Ed3eTitleRankValue = static_cast<uint8_t>(std::min<int>(std::max<int>(Ed3eTitleRankValue, rank), static_cast<int>(Ed3eTitleRank::King)));
+	const int rank = static_cast<int>(Ed3eActiveDifficulty) + 1 + (Ed3eIsHardcoreHero(player) ? ExpertTitles : 0);
+	Ed3eTitleRankValue = static_cast<uint8_t>(std::min<int>(std::max<int>(Ed3eTitleRankValue, rank), static_cast<int>(MaxTitleRank)));
 }
 
 void Ed3eAnnounceTitle(const Player &player)
 {
 	const Ed3eTitleRank rank = Ed3eGetTitleRank(player);
-	LogInfo(StrCat("ed3e: title rank ", static_cast<int>(rank), ", difficulty ", static_cast<int>(Ed3eActiveDifficulty), ", hardcore ", Ed3eIsHardcoreHero(player) ? 1 : 0));
+	LogInfo(StrCat("ed3e: title rank ", static_cast<int>(rank), ", difficulty ", static_cast<int>(Ed3eActiveDifficulty), ", hardcore ", Ed3eIsHardcoreHero(player) ? 1 : 0, ", expansion ", player.pExpansion ? 1 : 0));
 	if (rank == Ed3eTitleRank::None)
 		return;
-	InitDiabloMsg(FormatRuntime(_("You have earned the title: {:s}"), Ed3eGetTitleName(rank, Ed3eIsFemaleHero(player))));
+	InitDiabloMsg(FormatRuntime(_("You have earned the title: {:s}"), Ed3eGetTitleName(rank, Ed3eIsFemaleHero(player), player.pExpansion)));
 }
 
 } // namespace devilution

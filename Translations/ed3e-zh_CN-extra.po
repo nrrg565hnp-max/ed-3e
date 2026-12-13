@@ -832,6 +832,29 @@ msgstr "国王"
 msgid "Queen"
 msgstr "女王"
 
+# ed-3e: the expansion title ladder (Diablo II titles). Only the hell title of an ordinary
+# expansion hero is gendered.
+msgid "Slayer"
+msgstr "杀手"
+
+msgid "Champion"
+msgstr "斗士"
+
+msgid "Patriarch"
+msgstr "族长"
+
+msgid "Matriarch"
+msgstr "女族长"
+
+msgid "Destroyer"
+msgstr "破坏者"
+
+msgid "Conqueror"
+msgstr "征服者"
+
+msgid "Guardian"
+msgstr "守护者"
+
 msgid "You have earned the title: {:s}"
 msgstr "你获得了头衔：{:s}"
 

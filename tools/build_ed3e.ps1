@@ -39,17 +39,11 @@ function Invoke-Build([string]$name) {
 }
 
 function Test-Marker([string]$path, [string]$needle) {
-    $bytes = [System.IO.File]::ReadAllBytes($path)
-    $pattern = [System.Text.Encoding]::ASCII.GetBytes($needle)
-    for ($i = 0; $i -le $bytes.Length - $pattern.Length; $i++) {
-        if ($bytes[$i] -ne $pattern[0]) { continue }
-        $ok = $true
-        for ($j = 1; $j -lt $pattern.Length; $j++) {
-            if ($bytes[$i + $j] -ne $pattern[$j]) { $ok = $false; break }
-        }
-        if ($ok) { return $true }
-    }
-    return $false
+    # Latin-1 maps every byte to one character, so the search is a single .NET string search.
+    # The byte-by-byte PowerShell loop this replaced took about 33 seconds per check on a 13 MB
+    # binary, four times per build.
+    $text = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($path))
+    return $text.Contains($needle)
 }
 
 Set-TestFlag 1
