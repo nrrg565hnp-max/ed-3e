@@ -689,6 +689,21 @@ void RunSelfCheck()
 			failures++;
 	}
 
+	// 24. ed-3e: a level 30 monster must actually roll loot now and then.
+	{
+		int dropped = 0;
+		for (int i = 0; i < 40; i++) {
+			SetRndSeed(AdvanceRndSeed());
+			if (RndItemForMonsterLevel(30) != IDI_NONE)
+				dropped++;
+		}
+		LogInfo(StrCat("ed3e self-check: monster loot rolls ", dropped, "/40 for a level 30 monster"));
+		if (dropped == 0) {
+			LogInfo("ed3e self-check: FAIL no loot rolls succeed - drops are broken");
+			failures++;
+		}
+	}
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

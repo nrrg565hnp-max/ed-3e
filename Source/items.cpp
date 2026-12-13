@@ -3553,6 +3553,17 @@ void SpawnItem(Monster &monster, Point position, bool sendmsg, bool spawn /*= fa
 		idx = RndItemForMonsterLevel(static_cast<int8_t>(monster.level(sgGameInitInfo.nDifficulty)));
 	}
 
+	// ed-3e diagnostics: the cow level reported that its monsters never drop anything.
+	if (monster.type().type >= 100) {
+		const char *path = monster.data().spritePath();
+		if (path != nullptr && path[0] == 'c' && path[1] == 'o' && path[2] == 'w') {
+			LogInfo(StrCat("ed3e: cow drop roll idx=", static_cast<int>(idx), " level=",
+			    static_cast<int>(monster.level(sgGameInitInfo.nDifficulty)),
+			    " activeItems=", ActiveItemCount, " maxItems=", MAXITEMS,
+			    " treasure=", monster.data().treasure, " minion=", monster.isPlayerMinion() ? 1 : 0));
+		}
+	}
+
 	if (idx == IDI_NONE)
 		return;
 
