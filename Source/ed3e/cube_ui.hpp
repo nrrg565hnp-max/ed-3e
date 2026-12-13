@@ -2,8 +2,8 @@
  * @file cube_ui.hpp
  *
  * ed-3e smith combine (合成) panel. The smith's menu opens it, items can be dropped into the
- * 3 x 4 grid and the button combines them. One recipe exists so far (three identical gems become
- * one of the next tier); the real recipe table is still to come.
+ * 3 x 4 grid and the button combines them. The recipes live in cube_ui.cpp: the potion, gem and
+ * rune upgrades, and three magic rings / amulets turning into one of the other kind.
  */
 #pragma once
 

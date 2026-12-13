@@ -3417,6 +3417,17 @@ void SetupAllItems(const Player &player, Item &item, _item_indexes idx, uint32_t
 	}
 }
 
+Item CreateMagicItem(const Player &player, _item_indexes idx, int level)
+{
+	Item item;
+	// The create info stores the item level in six bits (CF_LEVEL), so it has to stay in range.
+	level = std::clamp(level, 1, static_cast<int>(CF_LEVEL));
+	SetupAllItems(player, item, idx, AdvanceRndSeed(), level, /*uper=*/0, /*onlygood=*/true,
+	    /*pregen=*/false, /*uidOffset=*/0, /*forceNotUnique=*/true);
+	SetupItem(item);
+	return item;
+}
+
 void TryRandomUniqueItem(Item &item, _item_indexes idx, int8_t mLevel, int uper, bool onlygood, bool pregen)
 {
 	// If the item is a non-quest unique, find a random valid uid and force generate items to get an item with that uid.

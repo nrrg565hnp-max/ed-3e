@@ -264,8 +264,70 @@ void PutInCubeAt(Point cell)
  *     (the Diablo II cube recipe; the gem may be any colour and any quality),
  *   - three rejuvenation potions -> one full rejuvenation potion,
  *   - three gems of the same colour and quality -> the next quality (perfect gems are the end),
- *   - three runes of the same level -> the next level (Myrren, level 12, is the end).
+ *   - three runes of the same level -> the next level (Myrren, level 12, is the end),
+ *   - three magic rings -> one magic amulet, three magic amulets -> one magic ring. The three may
+ *     be different bases and may be unidentified; the result is identified and its affix level is
+ *     the hero's level.
  */
+
+/** @brief True when the item is a magic (blue) ring or amulet, identified or not. */
+bool IsMagicJewelry(const Item &item, ItemType &type)
+{
+	if (item.isEmpty() || item._iMagical != ITEM_QUALITY_MAGIC)
+		return false;
+	if (!IsAnyOf(item._itype, ItemType::Ring, ItemType::Amulet))
+		return false;
+	type = item._itype;
+	return true;
+}
+
+/**
+ * @brief The base item a crafted ring or amulet is built from.
+ *
+ * The table holds three ring and two amulet rows that only differ by their minimum monster level
+ * (which only gates drops), so the best base the level unlocks is used, or the lowest one when the
+ * level is below all of them.
+ */
+_item_indexes JewelryBase(ItemType type, int level)
+{
+	const item_misc_id miscId = type == ItemType::Ring ? IMISC_RING : IMISC_AMULET;
+	std::optional<_item_indexes> best;
+	std::optional<_item_indexes> lowest;
+	int bestLevel = -1;
+	for (size_t index = 0; index < AllItemsList.size(); index++) {
+		const ItemData &data = AllItemsList[index];
+		if (data.iMiscId != miscId)
+			continue;
+		const auto idx = static_cast<_item_indexes>(index);
+		if (!lowest.has_value() || data.iMinMLvl < AllItemsList[static_cast<size_t>(*lowest)].iMinMLvl)
+			lowest = idx;
+		if (data.iMinMLvl <= level && static_cast<int>(data.iMinMLvl) > bestLevel) {
+			bestLevel = data.iMinMLvl;
+			best = idx;
+		}
+	}
+	return best.value_or(lowest.value_or(IDI_GOLD));
+}
+
+/**
+ * @brief The type the three slots craft, if they hold three magic items of one jewelry type.
+ *
+ * Mixed rings and amulets are not a recipe, and neither are plain or unique rings.
+ */
+std::optional<ItemType> CraftedJewelryType()
+{
+	std::optional<ItemType> jewelryType;
+	for (const Item &item : CubeItems) {
+		ItemType type;
+		if (!IsMagicJewelry(item, type))
+			return std::nullopt;
+		if (jewelryType.has_value() && *jewelryType != type)
+			return std::nullopt;
+		jewelryType = type;
+	}
+	return jewelryType;
+}
+
 bool TryCraft()
 {
 	if (CubeItems.size() != 3)
@@ -273,47 +335,54 @@ bool TryCraft()
 
 	Item result;
 
-	// One red, one blue and one gem of any kind make a yellow (rejuvenation) potion.
-	int healingPotions = 0;
-	int manaPotions = 0;
-	int gems = 0;
-	for (const Item &item : CubeItems) {
-		if (item.IDidx == IDI_HEAL)
-			healingPotions++;
-		else if (item.IDidx == IDI_MANA)
-			manaPotions++;
-		else if (IsEd3eGemItem(item))
-			gems++;
-	}
-	if (healingPotions == 1 && manaPotions == 1 && gems == 1) {
-		InitializeItem(result, ItemMiscIdIdx(IMISC_REJUV));
+	if (const std::optional<ItemType> jewelry = CraftedJewelryType(); jewelry.has_value()) {
+		// Three magic rings make one magic amulet and the other way round, at the hero's level.
+		const int level = MyPlayer->getCharacterLevel();
+		const ItemType made = *jewelry == ItemType::Ring ? ItemType::Amulet : ItemType::Ring;
+		result = CreateMagicItem(*MyPlayer, JewelryBase(made, level), level);
 	} else {
-		// Every other recipe needs three identical items.
-		const Item &first = CubeItems.front();
+		// One red, one blue and one gem of any kind make a yellow (rejuvenation) potion.
+		int healingPotions = 0;
+		int manaPotions = 0;
+		int gems = 0;
 		for (const Item &item : CubeItems) {
-			if (item.isEmpty() || item.IDidx != first.IDidx)
-				return false;
+			if (item.IDidx == IDI_HEAL)
+				healingPotions++;
+			else if (item.IDidx == IDI_MANA)
+				manaPotions++;
+			else if (IsEd3eGemItem(item))
+				gems++;
 		}
-
-		if (IsEd3eGemItem(first)) {
-			constexpr int GemsPerTier = 5;
-			constexpr int GemTiers = 5;
-			const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
-			if (index < 0 || index >= GemsPerTier * GemTiers)
-				return false;
-			if (index / GemsPerTier >= GemTiers - 1)
-				return false; // perfect gems cannot be combined any further
-			InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
-		} else if (Ed3eIsRuneItem(first)) {
-			const int runeIndex = Ed3eRuneIndex(first);
-			if (runeIndex < 0 || runeIndex >= RuneCount - 1)
-				return false; // the last rune cannot be combined any further
-			InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
-		} else if (first.IDidx == ItemMiscIdIdx(IMISC_REJUV)) {
-			// Three yellow potions make one big yellow potion.
-			InitializeItem(result, ItemMiscIdIdx(IMISC_FULLREJUV));
+		if (healingPotions == 1 && manaPotions == 1 && gems == 1) {
+			InitializeItem(result, ItemMiscIdIdx(IMISC_REJUV));
 		} else {
-			return false;
+			// Every other recipe needs three identical items.
+			const Item &first = CubeItems.front();
+			for (const Item &item : CubeItems) {
+				if (item.isEmpty() || item.IDidx != first.IDidx)
+					return false;
+			}
+
+			if (IsEd3eGemItem(first)) {
+				constexpr int GemsPerTier = 5;
+				constexpr int GemTiers = 5;
+				const int index = static_cast<int>(first.IDidx) - static_cast<int>(IDI_GEM_CHIPPED_RUBY);
+				if (index < 0 || index >= GemsPerTier * GemTiers)
+					return false;
+				if (index / GemsPerTier >= GemTiers - 1)
+					return false; // perfect gems cannot be combined any further
+				InitializeItem(result, static_cast<_item_indexes>(static_cast<int>(IDI_GEM_CHIPPED_RUBY) + index + GemsPerTier));
+			} else if (Ed3eIsRuneItem(first)) {
+				const int runeIndex = Ed3eRuneIndex(first);
+				if (runeIndex < 0 || runeIndex >= RuneCount - 1)
+					return false; // the last rune cannot be combined any further
+				InitializeItem(result, static_cast<_item_indexes>(Ed3eRuneItemTableIndex(runeIndex + 1)));
+			} else if (first.IDidx == ItemMiscIdIdx(IMISC_REJUV)) {
+				// Three yellow potions make one big yellow potion.
+				InitializeItem(result, ItemMiscIdIdx(IMISC_FULLREJUV));
+			} else {
+				return false;
+			}
 		}
 	}
 
@@ -592,10 +661,76 @@ bool Ed3eCubeSelfCheck()
 	CubeItems.push_back(gem);
 	const bool badPotionRejected = !TryCraft();
 
+	// Three magic rings make one magic amulet at the hero's level, and three magic amulets one
+	// magic ring. The rings may be different bases and may be unidentified; a plain ring, a unique
+	// ring and a mix of rings and amulets are not a recipe.
+	const int heroLevel = MyPlayer->getCharacterLevel();
+	Item ringLow;
+	InitializeItem(ringLow, JewelryBase(ItemType::Ring, 5)); // the ring base with the lowest level
+	ringLow._iMagical = ITEM_QUALITY_MAGIC;
+	ringLow._iIdentified = true;
+	Item ringUnidentified = ringLow;
+	ringUnidentified._iIdentified = false;
+	Item ringHigh;
+	InitializeItem(ringHigh, JewelryBase(ItemType::Ring, 15)); // the highest ring base
+	ringHigh._iMagical = ITEM_QUALITY_MAGIC;
+	ringHigh._iIdentified = true;
+	Item amulet;
+	InitializeItem(amulet, JewelryBase(ItemType::Amulet, 8));
+	amulet._iMagical = ITEM_QUALITY_MAGIC;
+	amulet._iIdentified = true;
+
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(ringUnidentified);
+	CubeItems.push_back(ringHigh);
+	const bool ringsCrafted = TryCraft();
+	const bool ringsOk = ringsCrafted && CubeItems.size() == 1
+	    && CubeItems[0]._itype == ItemType::Amulet && CubeItems[0]._iMagical == ITEM_QUALITY_MAGIC
+	    && CubeItems[0]._iIdentified
+	    && (CubeItems[0]._iCreateInfo & CF_LEVEL) == heroLevel;
+
+	CubeItems.clear();
+	for (int i = 0; i < 3; i++)
+		CubeItems.push_back(amulet);
+	const bool amuletsCrafted = TryCraft();
+	const bool amuletsOk = amuletsCrafted && CubeItems.size() == 1
+	    && CubeItems[0]._itype == ItemType::Ring && CubeItems[0]._iMagical == ITEM_QUALITY_MAGIC
+	    && CubeItems[0]._iIdentified;
+
+	CubeItems.clear();
+	Item plainRing = ringLow;
+	plainRing._iMagical = ITEM_QUALITY_NORMAL;
+	CubeItems.push_back(plainRing);
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(ringLow);
+	const bool plainRingRejected = !TryCraft();
+
+	CubeItems.clear();
+	Item uniqueRing;
+	InitializeItem(uniqueRing, IDI_TRING);
+	uniqueRing._iMagical = ITEM_QUALITY_UNIQUE;
+	uniqueRing._iIdentified = true;
+	CubeItems.push_back(uniqueRing);
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(ringLow);
+	const bool uniqueRingRejected = !TryCraft();
+
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	CubeItems.push_back(amulet);
+	CubeItems.push_back(ringLow);
+	const bool mixedJewelryRejected = !TryCraft();
+
+	// Even a level 1 hero has to receive a real magic item (an affix has to be eligible there).
+	const Item lowLevelRing = CreateMagicItem(*MyPlayer, JewelryBase(ItemType::Ring, 1), 1);
+	const bool lowLevelOk = lowLevelRing._iMagical == ITEM_QUALITY_MAGIC && !lowLevelRing._iIdentified;
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
-	    && badPotionRejected;
+	    && badPotionRejected && ringsOk && amuletsOk && plainRingRejected && uniqueRingRejected
+	    && mixedJewelryRejected && lowLevelOk;
 }
 
 } // namespace devilution

@@ -550,6 +550,20 @@ uint8_t PlaceItemInWorld(Item &&item, WorldTilePosition position);
 Point GetSuperItemLoc(Point position);
 void GetItemAttrs(Item &item, _item_indexes itemData, int lvl);
 void SetupItem(Item &item);
+
+/**
+ * @brief ed-3e: rolls a plain magic item of the given base at the given item level.
+ *
+ * The item level is the level of the source (the combine panel passes the hero's level), so the
+ * affixes are drawn from [level / 2, level], the same window a monster of that level uses, and only
+ * the "good" ones (PLOk) are eligible. The item is never a unique.
+ *
+ * The roll uses the normal drop generation, so the item keeps its affixes across a save and a
+ * reload: only the seed and the create info are stored.
+ * @return The rolled item, still unidentified.
+ */
+DVL_API_FOR_TEST Item CreateMagicItem(const Player &player, _item_indexes idx, int level);
+
 Item *SpawnUnique(_unique_items uid, Point position, std::optional<int> level = std::nullopt, bool sendmsg = true, bool exactPosition = false);
 void GetSuperItemSpace(Point position, int8_t inum);
 _item_indexes RndItemForMonsterLevel(int8_t monsterLevel);
