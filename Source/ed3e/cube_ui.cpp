@@ -29,6 +29,7 @@
 #include "cursor.h"
 #include "diablo_msg.hpp"
 #include "ed3e/mercenary_panel.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/sockets.hpp"
 #include "ed3e/runes.hpp"
 #include "effects.h"
@@ -339,6 +340,10 @@ Rectangle GetCubePanelRect()
 
 void OpenCubePanel()
 {
+	// ed-3e: combining is expansion content. The smith's menu does not offer it to a classic hero,
+	// and this guards the function itself so no other path can open the panel either.
+	if (!Ed3eHeroIsExpansion())
+		return;
 	if (!CubePanelArt.has_value()) {
 		CubePanelArt = LoadOptionalClx("data\\cube.clx");
 		if (!CubePanelArt.has_value()) {

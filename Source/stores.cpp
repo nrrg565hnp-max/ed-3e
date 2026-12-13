@@ -11,6 +11,7 @@
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/cube_ui.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/respec.hpp"
 #include "ed3e/sockets.hpp"
 
@@ -473,14 +474,18 @@ void StartSmith()
 	AddSText(0, 10, _("Talk to Griswold"), UiFlags::ColorBlue | UiFlags::AlignCenter, true);
 	if (*GetOptions().Gameplay.storeUi == StoreUi::VisualGrid) {
 		AddSText(0, 12, _("Trade / Repair"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 14, _("Combine"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+		// ed-3e: the combine window is expansion content, a classic hero is not offered it.
+		if (Ed3eHeroIsExpansion())
+			AddSText(0, 14, _("Combine"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 		AddSText(0, 16, _("Leave the shop"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	} else {
 		AddSText(0, 12, _("Buy basic items"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 		AddSText(0, 14, _("Buy premium items"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 		AddSText(0, 16, _("Sell items"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 		AddSText(0, 18, _("Repair items"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
-		AddSText(0, 20, _("Combine"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
+		// ed-3e: the combine window is expansion content, a classic hero is not offered it.
+		if (Ed3eHeroIsExpansion())
+			AddSText(0, 20, _("Combine"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 		AddSText(0, 22, _("Leave the shop"), UiFlags::ColorWhite | UiFlags::AlignCenter, true);
 	}
 	AddSLine(5);

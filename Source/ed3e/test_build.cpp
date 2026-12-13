@@ -773,17 +773,27 @@ void RunSelfCheck()
 			foundSocketSeed = blade._iSockets > 0;
 		}
 		const bool expansionSockets = blade._iSockets > 0;
+		// The combine window is expansion content as well: it opens for an expansion hero and must
+		// stay closed for a classic one.
+		OpenCubePanel();
+		const bool expansionHasCube = IsCubeOpen;
+		if (IsCubeOpen)
+			CloseCubePanel();
 		MyPlayer->pExpansion = false;
 		Ed3eRollSockets(blade);
 		const bool classicHasNoSockets = blade._iSockets == 0;
+		OpenCubePanel();
+		const bool classicHasNoCube = !IsCubeOpen;
 		const bool classicHasNoMercenary = !IsMercenaryAllowed();
 		const bool classicHasNoCowLevel = !Ed3eCowLevelAvailable();
 		MyPlayer->pExpansion = wasExpansion;
 
-		const bool gatesOk = expansionSockets && classicHasNoSockets && classicHasNoMercenary && classicHasNoCowLevel;
+		const bool gatesOk = expansionSockets && expansionHasCube && classicHasNoSockets && classicHasNoCube
+		    && classicHasNoMercenary && classicHasNoCowLevel;
 		LogInfo(StrCat("ed3e self-check: ", gatesOk ? "PASS" : "FAIL", " classic heroes get no expansion content (sockets ",
-		    expansionSockets ? 1 : 0, "->", classicHasNoSockets ? 0 : 1, ", mercenary ",
-		    classicHasNoMercenary ? 0 : 1, ", cow level ", classicHasNoCowLevel ? 0 : 1, ")"));
+		    expansionSockets ? 1 : 0, "->", classicHasNoSockets ? 0 : 1, ", combine ", expansionHasCube ? 1 : 0, "->",
+		    classicHasNoCube ? 0 : 1, ", mercenary ", classicHasNoMercenary ? 0 : 1, ", cow level ",
+		    classicHasNoCowLevel ? 0 : 1, ")"));
 		if (!gatesOk)
 			failures++;
 	}
