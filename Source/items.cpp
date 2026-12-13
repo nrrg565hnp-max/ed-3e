@@ -555,56 +555,6 @@ void SpawnNote()
 	SpawnQuestItem(id, position, 0, SelectionRegion::Bottom, false);
 }
 
-void CalcSelfItems(Player &player)
-{
-	int sa = 0;
-	int ma = 0;
-	int da = 0;
-
-	// first iteration is used for collecting stat bonuses from items
-	for (Item &equipment : EquippedPlayerItemsRange(player)) {
-		equipment._iStatFlag = true;
-		if (equipment._iIdentified) {
-			sa += equipment._iPLStr;
-			ma += equipment._iPLMag;
-			da += equipment._iPLDex;
-		}
-	}
-
-	bool changeflag;
-	do {
-		// cap stats to 0
-		const int currstr = std::max(0, sa + player._pBaseStr);
-		const int currmag = std::max(0, ma + player._pBaseMag);
-		const int currdex = std::max(0, da + player._pBaseDex);
-
-		changeflag = false;
-		// Iterate over equipped items and remove stat bonuses if they are not valid
-		for (Item &equipment : EquippedPlayerItemsRange(player)) {
-			if (!equipment._iStatFlag)
-				continue;
-
-			bool isValid = IsItemValid(player, equipment);
-
-			if (currstr < equipment._iMinStr
-			    || currmag < equipment._iMinMag
-			    || currdex < equipment._iMinDex)
-				isValid = false;
-
-			if (isValid)
-				continue;
-
-			changeflag = true;
-			equipment._iStatFlag = false;
-			if (equipment._iIdentified) {
-				sa -= equipment._iPLStr;
-				ma -= equipment._iPLMag;
-				da -= equipment._iPLDex;
-			}
-		}
-	} while (changeflag);
-}
-
 bool GetItemSpace(Point position, int8_t inum)
 {
 	int xx = 0;
@@ -2964,6 +2914,61 @@ void CalcPlrItemVals(Player &player, bool loadgfx)
 	CalcPlrAuricBonus(player);
 	RedrawComponent(PanelDrawComponent::Mana);
 	RedrawComponent(PanelDrawComponent::Health);
+}
+
+void CalcSelfItems(Player &player)
+{
+	int sa = 0;
+	int ma = 0;
+	int da = 0;
+
+	// first iteration is used for collecting stat bonuses from items
+	for (Item &equipment : EquippedPlayerItemsRange(player)) {
+		// ed-3e: a broken item (no durability left) stays in its slot but does nothing until it is
+		// repaired, and an unidentified item cannot be worn at all (an old save may still carry
+		// one). Neither may contribute its stats. Items without durability at all (rings, amulets)
+		// have _iMaxDur == 0 and are never broken; an empty slot keeps the vanilla "usable" flag.
+		const bool broken = equipment._iMaxDur > 0 && equipment._iDurability == 0;
+		equipment._iStatFlag = equipment.isEmpty() || (!broken && Ed3eItemIsKnown(equipment));
+		if (equipment._iStatFlag && equipment._iIdentified) {
+			sa += equipment._iPLStr;
+			ma += equipment._iPLMag;
+			da += equipment._iPLDex;
+		}
+	}
+
+	bool changeflag;
+	do {
+		// cap stats to 0
+		const int currstr = std::max(0, sa + player._pBaseStr);
+		const int currmag = std::max(0, ma + player._pBaseMag);
+		const int currdex = std::max(0, da + player._pBaseDex);
+
+		changeflag = false;
+		// Iterate over equipped items and remove stat bonuses if they are not valid
+		for (Item &equipment : EquippedPlayerItemsRange(player)) {
+			if (!equipment._iStatFlag)
+				continue;
+
+			bool isValid = IsItemValid(player, equipment);
+
+			if (currstr < equipment._iMinStr
+			    || currmag < equipment._iMinMag
+			    || currdex < equipment._iMinDex)
+				isValid = false;
+
+			if (isValid)
+				continue;
+
+			changeflag = true;
+			equipment._iStatFlag = false;
+			if (equipment._iIdentified) {
+				sa -= equipment._iPLStr;
+				ma -= equipment._iPLMag;
+				da -= equipment._iPLDex;
+			}
+		}
+	} while (changeflag);
 }
 
 void CalcPlrInv(Player &player, bool loadgfx)

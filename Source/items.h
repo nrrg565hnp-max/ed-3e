@@ -475,6 +475,18 @@ struct Item {
 	}
 };
 
+/**
+ * @brief ed-3e: whether the item is known well enough to be worn or used.
+ *
+ * A magic or unique item has to be identified first; a normal item has nothing to hide, so it is
+ * always usable. The check reads only the item, so it also works for items that were never in a
+ * player's hands (a stash cell, a shop shelf).
+ */
+[[nodiscard]] inline bool Ed3eItemIsKnown(const Item &item)
+{
+	return item._iIdentified || item._iMagical == ITEM_QUALITY_NORMAL;
+}
+
 struct ItemGetRecordStruct {
 	uint32_t nSeed;
 	uint16_t wCI;
@@ -531,6 +543,14 @@ bool IsEd3eGemItem(const Item &item);
 void InitializeItem(Item &item, _item_indexes itemData);
 void GenerateNewSeed(Item &item);
 int GetGoldCursor(int value);
+
+/**
+ * @brief ed-3e: recomputes the "usable" flag of every equipped item.
+ *
+ * A broken item (no durability left) and an unidentified magic item are marked unusable, so they
+ * contribute nothing until they are repaired or identified. Exposed for the test build self check.
+ */
+DVL_API_FOR_TEST void CalcSelfItems(Player &player);
 
 /**
  * @brief Update the gold cursor on the given gold item

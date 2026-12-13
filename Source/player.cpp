@@ -479,52 +479,47 @@ bool DamageWeapon(Player &player, unsigned damageFrequency)
 	}
 
 	if (!player.InvBody[INVLOC_HAND_LEFT].isEmpty() && player.InvBody[INVLOC_HAND_LEFT]._iClass == ICLASS_WEAPON) {
-		if (player.InvBody[INVLOC_HAND_LEFT]._iDurability == DUR_INDESTRUCTIBLE) {
+		Item &weapon = player.InvBody[INVLOC_HAND_LEFT];
+		if (weapon._iDurability == DUR_INDESTRUCTIBLE)
 			return false;
-		}
 
-		player.InvBody[INVLOC_HAND_LEFT]._iDurability--;
-		if (player.InvBody[INVLOC_HAND_LEFT]._iDurability <= 0) {
-			RemoveEquipment(player, INVLOC_HAND_LEFT, true);
+		// ed-3e: a weapon that wears out stays in the hero's hand instead of vanishing. Once its
+		// durability is gone it simply stops counting (CalcSelfItems() skips it), so the hero
+		// fights unarmed until it is repaired.
+		if (Ed3eWearItem(weapon)) {
 			CalcPlrInv(player, true);
 			return true;
 		}
 	}
 
 	if (!player.InvBody[INVLOC_HAND_RIGHT].isEmpty() && player.InvBody[INVLOC_HAND_RIGHT]._iClass == ICLASS_WEAPON) {
-		if (player.InvBody[INVLOC_HAND_RIGHT]._iDurability == DUR_INDESTRUCTIBLE) {
+		Item &weapon = player.InvBody[INVLOC_HAND_RIGHT];
+		if (weapon._iDurability == DUR_INDESTRUCTIBLE)
 			return false;
-		}
 
-		player.InvBody[INVLOC_HAND_RIGHT]._iDurability--;
-		if (player.InvBody[INVLOC_HAND_RIGHT]._iDurability == 0) {
-			RemoveEquipment(player, INVLOC_HAND_RIGHT, true);
+		if (Ed3eWearItem(weapon)) {
 			CalcPlrInv(player, true);
 			return true;
 		}
 	}
 
 	if (player.InvBody[INVLOC_HAND_LEFT].isEmpty() && player.InvBody[INVLOC_HAND_RIGHT]._itype == ItemType::Shield) {
-		if (player.InvBody[INVLOC_HAND_RIGHT]._iDurability == DUR_INDESTRUCTIBLE) {
+		Item &shield = player.InvBody[INVLOC_HAND_RIGHT];
+		if (shield._iDurability == DUR_INDESTRUCTIBLE)
 			return false;
-		}
 
-		player.InvBody[INVLOC_HAND_RIGHT]._iDurability--;
-		if (player.InvBody[INVLOC_HAND_RIGHT]._iDurability == 0) {
-			RemoveEquipment(player, INVLOC_HAND_RIGHT, true);
+		if (Ed3eWearItem(shield)) {
 			CalcPlrInv(player, true);
 			return true;
 		}
 	}
 
 	if (player.InvBody[INVLOC_HAND_RIGHT].isEmpty() && player.InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Shield) {
-		if (player.InvBody[INVLOC_HAND_LEFT]._iDurability == DUR_INDESTRUCTIBLE) {
+		Item &shield = player.InvBody[INVLOC_HAND_LEFT];
+		if (shield._iDurability == DUR_INDESTRUCTIBLE)
 			return false;
-		}
 
-		player.InvBody[INVLOC_HAND_LEFT]._iDurability--;
-		if (player.InvBody[INVLOC_HAND_LEFT]._iDurability == 0) {
-			RemoveEquipment(player, INVLOC_HAND_LEFT, true);
+		if (Ed3eWearItem(shield)) {
 			CalcPlrInv(player, true);
 			return true;
 		}
@@ -900,24 +895,22 @@ void DamageParryItem(Player &player)
 	}
 
 	if (player.InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Shield || player.InvBody[INVLOC_HAND_LEFT]._itype == ItemType::Staff) {
-		if (player.InvBody[INVLOC_HAND_LEFT]._iDurability == DUR_INDESTRUCTIBLE) {
+		Item &item = player.InvBody[INVLOC_HAND_LEFT];
+		if (item._iDurability == DUR_INDESTRUCTIBLE) {
 			return;
 		}
 
-		player.InvBody[INVLOC_HAND_LEFT]._iDurability--;
-		if (player.InvBody[INVLOC_HAND_LEFT]._iDurability == 0) {
-			RemoveEquipment(player, INVLOC_HAND_LEFT, true);
+		// ed-3e: a shield or staff that wears out stays in hand and stops working instead of
+		// disappearing (see DamageWeapon).
+		if (Ed3eWearItem(item)) {
 			CalcPlrInv(player, true);
 		}
 	}
 
 	if (player.InvBody[INVLOC_HAND_RIGHT]._itype == ItemType::Shield) {
-		if (player.InvBody[INVLOC_HAND_RIGHT]._iDurability != DUR_INDESTRUCTIBLE) {
-			player.InvBody[INVLOC_HAND_RIGHT]._iDurability--;
-			if (player.InvBody[INVLOC_HAND_RIGHT]._iDurability == 0) {
-				RemoveEquipment(player, INVLOC_HAND_RIGHT, true);
-				CalcPlrInv(player, true);
-			}
+		Item &item = player.InvBody[INVLOC_HAND_RIGHT];
+		if (Ed3eWearItem(item)) {
+			CalcPlrInv(player, true);
 		}
 	}
 }
@@ -965,17 +958,10 @@ void DamageArmor(Player &player)
 		return;
 	}
 
-	pi->_iDurability--;
-	if (pi->_iDurability != 0) {
-		return;
+	// ed-3e: worn out armour stays on the hero and stops protecting instead of disappearing.
+	if (Ed3eWearItem(*pi)) {
+		CalcPlrInv(player, true);
 	}
-
-	if (targetHead) {
-		RemoveEquipment(player, INVLOC_HEAD, true);
-	} else {
-		RemoveEquipment(player, INVLOC_CHEST, true);
-	}
-	CalcPlrInv(player, true);
 }
 
 bool DoSpell(Player &player)
@@ -1603,6 +1589,11 @@ void Player::CalcScrolls()
 bool Player::CanUseItem(const Item &item) const
 {
 	if (!IsItemValid(*this, item))
+		return false;
+
+	// ed-3e: an unidentified item can be carried but neither worn nor used - what it is has to be
+	// known first. Normal items are never hidden behind an identify, so they keep working.
+	if (!Ed3eItemIsKnown(item))
 		return false;
 
 	// ed-3e: this also covers the mercenary (a Player object outside Players[]): its attribute
@@ -2909,6 +2900,15 @@ void StripTopGold(Player &player)
 		return;
 	DeadItem(player, std::move(player.HoldItem), { 0, 0 });
 	NewCursor(CURSOR_HAND);
+}
+
+bool Ed3eWearItem(Item &item)
+{
+	// An item without durability (a ring, an amulet), an indestructible one and one that is
+	// already broken are never worn further.
+	if (item._iMaxDur == 0 || item._iDurability == DUR_INDESTRUCTIBLE || item._iDurability <= 0)
+		return false;
+	return --item._iDurability == 0;
 }
 
 void ApplyPlrDamage(DamageType damageType, Player &player, Fixed26_6 dam, int minHP /*= 0*/, DeathReason deathReason /*= DeathReason::MonsterOrTrap*/)

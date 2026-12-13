@@ -467,8 +467,10 @@ public:
 		case ItemType::Mace:
 		case ItemType::Shield:
 		case ItemType::Staff:
-			return (InvBody[INVLOC_HAND_LEFT]._itype == itemType && (!isTwoHanded || InvBody[INVLOC_HAND_LEFT]._iLoc == ILOC_TWOHAND))
-			    || (InvBody[INVLOC_HAND_RIGHT]._itype == itemType && (!isTwoHanded || InvBody[INVLOC_HAND_LEFT]._iLoc == ILOC_TWOHAND));
+			// ed-3e: an item that does not work (broken, unidentified, requirements not met) does
+			// not count for the class bonuses either.
+			return (InvBody[INVLOC_HAND_LEFT]._itype == itemType && InvBody[INVLOC_HAND_LEFT]._iStatFlag && (!isTwoHanded || InvBody[INVLOC_HAND_LEFT]._iLoc == ILOC_TWOHAND))
+			    || (InvBody[INVLOC_HAND_RIGHT]._itype == itemType && InvBody[INVLOC_HAND_RIGHT]._iStatFlag && (!isTwoHanded || InvBody[INVLOC_HAND_LEFT]._iLoc == ILOC_TWOHAND));
 		case ItemType::LightArmor:
 		case ItemType::MediumArmor:
 		case ItemType::HeavyArmor:
@@ -984,6 +986,16 @@ Player *PlayerAtPosition(Point position, bool ignoreMovingPlayers = false);
  */
 ClxSprite GetPlayerPortraitSprite(Player &player);
 bool IsPlayerUnarmed(Player &player);
+
+/**
+ * @brief ed-3e: wears one point off an equipped item.
+ *
+ * An item that is already broken, an item without durability (rings, amulets) and an
+ * indestructible one are never worn further. The item is not removed when it breaks - it stays
+ * where it is and does nothing until it is repaired (see CalcSelfItems).
+ * @return true when this point was the last one, i.e. the item just broke.
+ */
+DVL_API_FOR_TEST bool Ed3eWearItem(Item &item);
 
 void LoadPlrGFX(Player &player, player_graphic graphic);
 void InitPlayerGFX(Player &player);

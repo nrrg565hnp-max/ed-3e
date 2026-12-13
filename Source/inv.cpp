@@ -197,8 +197,12 @@ bool FitsInBeltSlot(const Item &item)
  */
 bool CanEquip(const Item &item)
 {
+	// ed-3e: an unidentified item is never equipped, not even automatically - the stash, the
+	// ground and the shop all hand items around with a stale _iStatFlag, so the rule has to be
+	// checked on the item itself.
 	return item.isEquipment()
-	    && item._iStatFlag;
+	    && item._iStatFlag
+	    && Ed3eItemIsKnown(item);
 }
 
 /**
@@ -1978,7 +1982,9 @@ int ClampDurability(const Item &item, int durability)
 	if (item._iMaxDur == 0)
 		return 0;
 
-	return std::clamp<int>(durability, 1, item._iMaxDur);
+	// ed-3e: a worn out item stays in the game until it is repaired, so zero is a valid value
+	// (it used to be impossible because the item was destroyed the moment it broke).
+	return std::clamp<int>(durability, 0, item._iMaxDur);
 }
 
 int16_t ClampToHit(const Item &item, int16_t toHit)

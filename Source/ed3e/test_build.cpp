@@ -897,6 +897,68 @@ void RunSelfCheck()
 			failures++;
 	}
 
+	// 30. ed-3e: an item that wears out stays equipped and stops counting, and an unidentified item
+	// cannot be equipped at all (not by hand and not automatically).
+	{
+		Item worn;
+		InitializeItem(worn, IDI_WARRIOR);
+		worn._iMagical = ITEM_QUALITY_NORMAL;
+		worn._iMaxDur = 60;
+		worn._iDurability = 2;
+		const bool wearOne = !Ed3eWearItem(worn) && worn._iDurability == 1;
+		const bool wearLast = Ed3eWearItem(worn) && worn._iDurability == 0;
+		const bool stayBroken = !Ed3eWearItem(worn) && worn._iDurability == 0;
+
+		Item indestructible = worn;
+		indestructible._iMaxDur = DUR_INDESTRUCTIBLE;
+		indestructible._iDurability = DUR_INDESTRUCTIBLE;
+		const bool neverWears = !Ed3eWearItem(indestructible) && indestructible._iDurability == DUR_INDESTRUCTIBLE;
+
+		Item jewelry = worn;
+		jewelry._iMaxDur = 0;
+		jewelry._iDurability = 0;
+		const bool noDurability = !Ed3eWearItem(jewelry) && jewelry._iDurability == 0;
+
+		// A broken item stays in its slot and counts for nothing; repairing it brings it back.
+		Player equipped {};
+		equipped._pBaseStr = equipped._pStrength = 200;
+		equipped._pBaseMag = equipped._pMagic = 200;
+		equipped._pBaseDex = equipped._pDexterity = 200;
+		Item broken;
+		InitializeItem(broken, IDI_WARRIOR);
+		broken._iMagical = ITEM_QUALITY_NORMAL;
+		broken._iIdentified = true;
+		broken._iMaxDur = 60;
+		broken._iDurability = 0;
+		equipped.InvBody[INVLOC_HAND_LEFT] = broken;
+		CalcSelfItems(equipped);
+		const bool brokenIgnored = !equipped.InvBody[INVLOC_HAND_LEFT]._iStatFlag;
+		equipped.InvBody[INVLOC_HAND_LEFT]._iDurability = 60;
+		CalcSelfItems(equipped);
+		const bool repairedCounts = equipped.InvBody[INVLOC_HAND_LEFT]._iStatFlag;
+
+		// Unidentified magic items cannot be worn, even when a stale flag says they can.
+		Item hidden;
+		InitializeItem(hidden, IDI_WARRIOR);
+		hidden._iMagical = ITEM_QUALITY_MAGIC;
+		hidden._iIdentified = false;
+		hidden._iStatFlag = true; // a stale flag, as a stash or a shop item carries it
+		const bool hiddenRejected = !AutoEquip(equipped, hidden, false) && !equipped.CanUseItem(hidden) && !Ed3eItemIsKnown(hidden);
+		hidden._iIdentified = true;
+		const bool identifiedAccepted = AutoEquip(equipped, hidden, false) && equipped.CanUseItem(hidden) && Ed3eItemIsKnown(hidden);
+
+		const bool equipmentOk = wearOne && wearLast && stayBroken && neverWears && noDurability
+		    && brokenIgnored && repairedCounts && hiddenRejected && identifiedAccepted;
+		LogInfo(StrCat("ed3e self-check: ", equipmentOk ? "PASS" : "FAIL",
+		    " worn out equipment stays and stops counting, unidentified items cannot be worn (wear ",
+		    wearOne ? 1 : 0, wearLast ? 1 : 0, stayBroken ? 1 : 0, neverWears ? 1 : 0, noDurability ? 1 : 0,
+		    ", broken ignored ", brokenIgnored ? 1 : 0, ", repaired ", repairedCounts ? 1 : 0,
+		    ", unidentified rejected ", hiddenRejected ? 1 : 0, ", identified accepted ",
+		    identifiedAccepted ? 1 : 0, ")"));
+		if (!equipmentOk)
+			failures++;
+	}
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

@@ -73,6 +73,10 @@ void RefreshMercenaryStats()
 
 bool MercenaryCanEquipItem(MercenaryClass cls, const Item &item)
 {
+	// ed-3e: like the hero, the mercenary refuses to wear something nobody has identified yet.
+	if (!Ed3eItemIsKnown(item))
+		return false;
+
 	switch (item._iLoc) {
 	case ILOC_HELM:
 	case ILOC_ARMOR:
