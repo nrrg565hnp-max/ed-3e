@@ -29,8 +29,9 @@ unsigned int SkipLines;
 /**
  * @brief ed-3e: the shortcut list, always shown.
  *
- * The mod's own keys are part of it: the weapon set swap (W), the quick save / load keys of the
- * key mapper (F2 / F3) and the second-hand panel of the character screen.
+ * The mod's own key is part of it: the weapon set swap (W). Saving is automatic in ed-3e (every
+ * level change writes the save), so the manual save / load keys of the key mapper are not
+ * advertised here.
  */
 const char *const HelpTextShortcuts[] = {
 	N_("$Keyboard Shortcuts:"),
@@ -50,8 +51,6 @@ const char *const HelpTextShortcuts[] = {
 	N_("1 - 8: Use Belt item"),
 	N_("W:     Swap weapon set"),
 	N_("F5, F6, F7, F8:     Set hotkey for skill or spell"),
-	N_("F2:    Quick save (single player)"),
-	N_("F3:    Quick load (single player)"),
 	N_("Shift + Left Mouse Button: Attack without moving"),
 	N_("Shift + Left Mouse Button (on character screen): Assign all stat points"),
 	N_("Shift + Left Mouse Button (on inventory): Move item to belt or equip/unequip item"),
