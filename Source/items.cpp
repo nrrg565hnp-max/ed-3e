@@ -2423,6 +2423,11 @@ bool IsItemAvailable(int i)
 			return false; // Unavailable scrolls
 	}
 
+	// ed-3e: the Apocalypse spell is disabled in this build (its level is reset on load), so its
+	// scroll must never be generated - not in shops, not in drops, not in the stalls.
+	if (AllItemsList[i].iSpell == SpellID::Apocalypse)
+		return false;
+
 	if (gbIsHellfire)
 		return true;
 
