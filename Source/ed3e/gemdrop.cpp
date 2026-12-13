@@ -63,6 +63,20 @@ int ProgressInDifficulty(const Monster &monster, _difficulty difficulty)
 
 int Ed3eGemDropChanceBasisPoints(const Monster &monster, _difficulty difficulty)
 {
+	// ed-3e: the cow level is the gem farm of this build, so its monsters use fixed chances (the
+	// low end of the elite range) instead of the range that grows with the monster level.
+	const char *cowPath = monster.data().spritePath();
+	if (cowPath != nullptr && cowPath[0] == 'c' && cowPath[1] == 'o' && cowPath[2] == 'w') {
+		switch (DifficultyIndex(difficulty)) {
+		case 1:
+			return 500; // nightmare: 5%
+		case 2:
+			return 750; // hell: 7.5%
+		default:
+			return 250; // normal: 2.5%
+		}
+	}
+
 	const bool boss = monster.isUnique() || monster.type().type == MT_DIABLO;
 
 	int low;
