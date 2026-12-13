@@ -1356,7 +1356,7 @@ void MonsterAttackMercenary(Monster &monster, int hit, int minDam, int maxDam)
 	StartMercenaryGotHit(monster.position.tile);
 }
 
-bool MercenaryMissileHitInternal(Monster &monster, int minDam, int maxDam)
+bool MercenaryMissileHitInternal(Monster &monster, int minDam, int maxDam, DamageType damageType)
 {
 	if (!IsMercenaryFighting())
 		return false;
@@ -1368,7 +1368,10 @@ bool MercenaryMissileHitInternal(Monster &monster, int minDam, int maxDam)
 	if (hper >= hit)
 		return false;
 
-	const int damage = std::max(1, RandomIntBetween(minDam, maxDam));
+	// ed-3e: the mercenary's resistances used to be displayed only, never applied. The damage type
+	// travels with the missile, so a fireball hits the mercenary's fire resistance exactly like it
+	// hits the hero's.
+	const int damage = MercenaryResistDamage(std::max(1, RandomIntBetween(minDam, maxDam)), damageType);
 	MercenaryTakeDamage(damage);
 	StartMercenaryGotHit(monster.position.tile);
 	return true;
@@ -3465,9 +3468,9 @@ unsigned int ScaledMonsterExperience(unsigned int tableExp, bool unique, _diffic
 }
 
 
-bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam)
+bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam, DamageType damageType)
 {
-	return MercenaryMissileHitInternal(monster, minDam, maxDam);
+	return MercenaryMissileHitInternal(monster, minDam, maxDam, damageType);
 }
 
 std::expected<size_t, std::string> AddMonsterType(_monster_id type, placeflag placeflag)

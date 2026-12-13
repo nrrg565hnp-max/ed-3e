@@ -798,6 +798,55 @@ void RunSelfCheck()
 			failures++;
 	}
 
+	// 27. ed-3e: nightmare takes 20 and hell 50 points of fire, lightning and magic resistance from
+	// an expansion hero and its mercenary; a classic hero keeps everything.
+	{
+		const bool wasExpansion = MyPlayer->pExpansion;
+		const _difficulty savedDifficulty = sgGameInitInfo.nDifficulty;
+
+		// A warrior without gear has no resistance of its own, so every value below is the penalty.
+		// Value initialised, so no stray spell flag (a rage cooldown would subtract again).
+		Player scratch {};
+		scratch._pClass = HeroClass::Warrior;
+
+		MyPlayer->pExpansion = true;
+		sgGameInitInfo.nDifficulty = DIFF_NORMAL;
+		CalcPlrResistances(scratch, ItemSpecialEffect::None, 0, 0, 0);
+		const int normalFire = scratch._pFireResist;
+		const int normalMercFire = ComputeMercenaryStats().fireResistance;
+
+		sgGameInitInfo.nDifficulty = DIFF_NIGHTMARE;
+		CalcPlrResistances(scratch, ItemSpecialEffect::None, 0, 0, 0);
+		const int nightmareFire = scratch._pFireResist;
+
+		sgGameInitInfo.nDifficulty = DIFF_HELL;
+		CalcPlrResistances(scratch, ItemSpecialEffect::None, 0, 0, 0);
+		const int hellFire = scratch._pFireResist;
+		const int hellLightning = scratch._pLghtResist;
+		const int hellMagic = scratch._pMagResist;
+		const int hellMercFire = ComputeMercenaryStats().fireResistance;
+
+		// The classic hero is exempt, whatever the difficulty.
+		MyPlayer->pExpansion = false;
+		CalcPlrResistances(scratch, ItemSpecialEffect::None, 0, 0, 0);
+		const int classicHellFire = scratch._pFireResist;
+
+		MyPlayer->pExpansion = wasExpansion;
+		sgGameInitInfo.nDifficulty = savedDifficulty;
+		CalcPlrInv(*MyPlayer, false);
+
+		const bool penaltyOk = normalFire == 0 && nightmareFire == -Ed3eNightmareResistPenalty
+		    && hellFire == -Ed3eHellResistPenalty && hellLightning == -Ed3eHellResistPenalty
+		    && hellMagic == -Ed3eHellResistPenalty && classicHellFire == 0
+		    && hellMercFire == normalMercFire - Ed3eHellResistPenalty;
+		LogInfo(StrCat("ed3e self-check: ", penaltyOk ? "PASS" : "FAIL",
+		    " the difficulty resistance penalty (hero normal ", normalFire, ", nightmare ", nightmareFire,
+		    ", hell ", hellFire, "; lightning ", hellLightning, ", magic ", hellMagic, "; classic hell ",
+		    classicHellFire, "; mercenary ", normalMercFire, "->", hellMercFire, ")"));
+		if (!penaltyOk)
+			failures++;
+	}
+
 	LogInfo(StrCat("ed3e self-check: done, ", failures, " failure(s)"));
 	InitDiabloMsg(failures == 0 ? _("Self check: all passed") : StrCat(_("Self check: failed "), failures));
 }

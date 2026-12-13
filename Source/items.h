@@ -505,6 +505,13 @@ void ClearUniqueItemFlags();
 void InitItemGFX();
 void InitItems();
 void CalcPlrItemVals(Player &player, bool Loadgfx);
+/**
+ * @brief ed-3e: turns the summed item and class resistance into the player's three resistances.
+ *
+ * Exposed for the test build self-check, which has to prove that the nightmare and hell penalty
+ * of an expansion game really reaches the hero (and that a classic hero is exempt).
+ */
+DVL_API_FOR_TEST void CalcPlrResistances(Player &player, ItemSpecialEffect iflgs, int fire, int lightning, int magic);
 void CalcPlrInv(Player &player, bool Loadgfx);
 /** @brief ed-3e: true when an item with this id lies on the current level. */
 bool IsItemOnLevel(_item_indexes id);

@@ -1575,7 +1575,9 @@ void UpdateBurningCrossDamage(Object &cross)
 		return;
 
 	const int8_t fireResist = myPlayer._pFireResist;
-	if (fireResist > 0)
+	// ed-3e: a negative fire resistance has to raise the damage here as well, not just skip the
+	// reduction (see PlayerMHit).
+	if (fireResist != 0)
 		damage[leveltype - 1] -= fireResist * damage[leveltype - 1] / 100;
 
 	if (myPlayer.position.tile != cross.position + Displacement { 0, -1 })

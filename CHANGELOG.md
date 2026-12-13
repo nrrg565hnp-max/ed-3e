@@ -5,6 +5,30 @@
 
 ## v1.0
 
+### 2026-12-13（抗性可以为负：噩梦 −20 / 地狱 −50 三抗）
+
+- **资料片角色**：噩梦难度三项抗性（魔法 / 火焰 / 闪电）**−20**，地狱 **−50**；普通难度不减。
+  **经典角色完全不受影响**（惩罚属于资料片内容，和佣兵、宝石、奶牛关一样）。
+  - 新增 `Ed3eDifficultyResistPenalty()`（`Source/ed3e/expansion.*`）：按难度返回 0 / 20 / 50，
+    经典角色直接返回 0。数值常量 `Ed3eNightmareResistPenalty` / `Ed3eHellResistPenalty`。
+  - 应用点：`CalcPlrResistances()` 里在「全部抗性归零」（Gotterdamerung）之后统一扣，
+    所以那件暗金仍然是纯负面影响，不会因为难度惩罚而"相对变好"。
+  - 下限从 `0` 放到 **`MinResistance = -100`**（`player.h`）。上限仍是 75。
+- **负抗性是真实的弱点**：`PlayerMHit()` / `Plr2PlrMHit()` 里负抗性改成
+  `damage += damage * (-res) / 100`（抗性 −50 就是伤害 ×1.5），不再是"减不了就算 0 抗"。
+  燃烧十字的持续火伤（`objects.cpp`）同样改成按符号计算。
+- **佣兵也吃这个惩罚**：`ComputeMercenaryStats()` 里三项抗性同样扣 0 / 20 / 50，并夹在
+  `[MinResistance, MaxResistance]` 里。
+- **修掉「佣兵抗性只显示、不生效」的 bug**：以前 `ComputeMercenaryStats()` 算出抗性，
+  角色面板也显示，但伤害路径完全没读它。现在怪物飞弹打到佣兵时把 `DamageType` 一路传下去
+  （`MercenaryMissileHit` / `MercenaryMissileHitInternal`），由
+  `MercenaryResistDamage()` 按火焰 / 闪电 / 魔法（酸性算魔法）减伤或加伤，最低 1 点。
+- 读档顺序修正：`UnPackPlayer()` 以前先 `CalcPlrInv()` 再恢复 `pExpansion`，会让刚读出来的角色
+  用上一次的标记算抗性（经典/资料片刚切换时数值错一帧）。现在标记先恢复、再算派生值。
+  `LoadGame()` 在难度最终确定后再补一次 `CalcPlrInv()`，避免难度被菜单改掉后抗性还是旧值。
+- 测试版自检新增第 27 项：普通 0 / 噩梦 −20 / 地狱 −50、经典角色地狱仍是 0、佣兵同步 −50。
+- 角色面板的抗性数字本来就有负数红字分支（`GetResistInfo`），现在终于用上了。
+
 ### 2026-12-13（游戏内帮助更新）
 
 - 快捷键列表补上 mod 自己的键：**W 切换主副手武器**。（ed-3e 的存档是自动的——每次换关卡就写盘，

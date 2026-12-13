@@ -30,6 +30,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/controller_buttons.h"
 #include "cursor.h"
+#include "ed3e/expansion.hpp"
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/sockets.hpp"
 #include "cursor_defs.hpp"
@@ -2682,9 +2683,18 @@ void CalcPlrResistances(Player &player, ItemSpecialEffect iflgs, int fire, int l
 		lightning = 0;
 	}
 
-	player._pMagResist = std::clamp(magic, 0, MaxResistance);
-	player._pFireResist = std::clamp(fire, 0, MaxResistance);
-	player._pLghtResist = std::clamp(lightning, 0, MaxResistance);
+	// ed-3e: nightmare and hell take their resistance points away from every expansion hero. The
+	// penalty is applied after the "all resistances zero" effect, so that item stays a pure loss,
+	// and it may push the result below zero - a negative resistance is a vulnerability, not a no-op
+	// (PlayerMHit raises the damage of that element by the same percentage).
+	const int difficultyPenalty = Ed3eDifficultyResistPenalty();
+	magic -= difficultyPenalty;
+	fire -= difficultyPenalty;
+	lightning -= difficultyPenalty;
+
+	player._pMagResist = std::clamp(magic, MinResistance, MaxResistance);
+	player._pFireResist = std::clamp(fire, MinResistance, MaxResistance);
+	player._pLghtResist = std::clamp(lightning, MinResistance, MaxResistance);
 }
 
 void CalcPlrLifeMana(Player &player, int vitality, int magic, Fixed26_6 life, Fixed26_6 mana)

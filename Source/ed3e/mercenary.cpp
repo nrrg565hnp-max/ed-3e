@@ -8,6 +8,7 @@
 
 #include <algorithm>
 
+#include "ed3e/expansion.hpp"
 #include "ed3e/mercenary_entity.hpp"
 #include "ed3e/mercenary_inventory.hpp"
 #include "ed3e/mercenary_panel.hpp"
@@ -124,6 +125,14 @@ MercenaryStats ComputeMercenaryStats()
 		stats.minDamage += item._iMinDam;
 		stats.maxDamage += item._iMaxDam;
 	}
+
+	// ed-3e: nightmare and hell take their resistance points away from the mercenary exactly like
+	// they do from the hero (see CalcPlrResistances), so a negative resistance is a real
+	// vulnerability here too.
+	const int difficultyPenalty = Ed3eDifficultyResistPenalty();
+	stats.fireResistance = std::clamp(stats.fireResistance - difficultyPenalty, MinResistance, MaxResistance);
+	stats.lightningResistance = std::clamp(stats.lightningResistance - difficultyPenalty, MinResistance, MaxResistance);
+	stats.magicResistance = std::clamp(stats.magicResistance - difficultyPenalty, MinResistance, MaxResistance);
 
 	if (stats.minDamage == 0 && stats.maxDamage == 0) {
 		// Unarmed: classes still fight, sorcerer with magic.
@@ -261,6 +270,31 @@ int MercenaryArmorClass()
 	if (!MercenaryStateData.hired)
 		return 0;
 	return ComputeMercenaryStats().armor;
+}
+
+int MercenaryResistance(const MercenaryStats &stats, DamageType damageType)
+{
+	switch (damageType) {
+	case DamageType::Fire:
+		return stats.fireResistance;
+	case DamageType::Lightning:
+		return stats.lightningResistance;
+	case DamageType::Magic:
+	case DamageType::Acid:
+		// Acid goes through the magic resistance, like a player's (see PlayerMHit).
+		return stats.magicResistance;
+	default:
+		return 0;
+	}
+}
+
+int MercenaryResistDamage(int damage, DamageType damageType)
+{
+	const int resistance = MercenaryResistance(ComputeMercenaryStats(), damageType);
+	if (resistance == 0)
+		return damage;
+	damage -= damage * resistance / 100;
+	return std::max(1, damage);
 }
 
 void MercenaryTakeDamage(int damage)

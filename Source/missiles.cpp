@@ -532,6 +532,10 @@ bool Plr2PlrMHit(const Player &player, Player &target, int mindam, int maxdam, i
 		return true;
 	}
 
+	// ed-3e: a negative resistance raises the damage (see PlayerMHit).
+	if (resper < 0)
+		damage += (damage * -resper) / 100;
+
 	if (blkper < blk) {
 		StartPlrBlock(target, GetDirection(target.position.tile, player.position.tile));
 		*blocked = true;
@@ -650,7 +654,7 @@ void CheckMissileCol(Missile &missile, DamageType damageType, int minDamage, int
 	// ed-3e: the mercenary is not a player slot, so monster missiles have to check it
 	// separately. A hit consumes the missile exactly like a player hit.
 	if (!isPlayerHit && !isMinionFired && missile._micaster == TARGET_PLAYERS && !missile.IsTrap() && IsMercenaryAt(position)
-	    && MercenaryMissileHit(Monsters[missile._misource], minDamage, maxDamage)) {
+	    && MercenaryMissileHit(Monsters[missile._misource], minDamage, maxDamage, damageType)) {
 		if (!dontDeleteOnCollision)
 			missile.duration = 0;
 		missile._miHitFlag = true;
@@ -1336,6 +1340,12 @@ bool PlayerMHit(Player &player, Monster *monster, int dist, int mind, int maxd, 
 			player.Say(HeroSpeech::ArghClang);
 		}
 		return true;
+	}
+
+	// ed-3e: a negative resistance is a vulnerability - the element hits harder by the same
+	// percentage instead of softer. Only the expansion difficulties can make it negative.
+	if (resper < 0) {
+		damage += damage * -resper / 100;
 	}
 
 	if (&player == MyPlayer) {

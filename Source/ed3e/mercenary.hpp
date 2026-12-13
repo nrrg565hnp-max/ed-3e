@@ -110,6 +110,23 @@ bool MercenaryCanEquip(MercenaryClass cls, const Item &item, int slot);
 
 MercenaryStats ComputeMercenaryStats();
 
+/**
+ * @brief ed-3e: the mercenary's resistance against one damage type (fire, lightning or magic).
+ *
+ * The three resistances cover fire, lightning and magic (acid included, like the hero's magic
+ * resistance) and come from the gear plus the difficulty penalty. They can be negative.
+ */
+int MercenaryResistance(const MercenaryStats &stats, DamageType damageType);
+
+/**
+ * @brief ed-3e: applies the mercenary's resistance to a hit.
+ *
+ * A positive resistance lowers the damage, a negative one - the nightmare and hell penalty of an
+ * expansion game - raises it, exactly like the hero's resistances work (see PlayerMHit). The result
+ * never drops below one point.
+ */
+int MercenaryResistDamage(int damage, DamageType damageType);
+
 /** @brief Current hit points of the hired mercenary (0 when none is hired). */
 int MercenaryHitPoints();
 

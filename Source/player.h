@@ -41,6 +41,14 @@ struct Monster;
 constexpr int InventoryGridCells = 40;
 constexpr int MaxBeltItems = 8;
 constexpr int MaxResistance = 75;
+/**
+ * @brief ed-3e: how far a resistance may drop below zero.
+ *
+ * A negative resistance is a real vulnerability: the damage of that element is raised instead of
+ * lowered (see PlayerMHit). The difficulty of an expansion game is what normally makes it negative
+ * (see Ed3eDifficultyResistPenalty); the floor only keeps the arithmetic bounded.
+ */
+constexpr int MinResistance = -100;
 /** @brief Maximum level a spell can be learned to with books. */
 constexpr uint8_t MaxSpellLevel = 15;
 constexpr int PlayerNameLength = 32;

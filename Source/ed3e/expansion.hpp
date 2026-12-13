@@ -20,6 +20,11 @@
 
 namespace devilution {
 
+/** @brief ed-3e: fire, lightning and magic resistance nightmare takes away from everything. */
+constexpr int Ed3eNightmareResistPenalty = 20;
+/** @brief ed-3e: fire, lightning and magic resistance hell takes away from everything. */
+constexpr int Ed3eHellResistPenalty = 50;
+
 /** @brief True when both Diablo II archives are present (they are what the expansion needs). */
 bool Ed3eExpansionArtAvailable();
 
@@ -30,5 +35,17 @@ bool Ed3eExpansionArtAvailable();
  * hero record (`_uiheroinfo::expansion`) instead.
  */
 bool Ed3eHeroIsExpansion();
+
+/**
+ * @brief ed-3e: resistance points the current difficulty takes away from every hero and mercenary.
+ *
+ * Nightmare takes Ed3eNightmareResistPenalty (20), hell takes Ed3eHellResistPenalty (50) from fire,
+ * lightning and magic resistance, normal takes nothing. Classic heroes are exempt: the penalty is
+ * expansion content, like the mercenary, the gems and the cow level.
+ *
+ * The penalty can push a resistance below zero. That is intended: a negative resistance makes the
+ * element hit harder by the same percentage instead of gentler (see PlayerMHit).
+ */
+int Ed3eDifficultyResistPenalty();
 
 } // namespace devilution

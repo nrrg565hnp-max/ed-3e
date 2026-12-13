@@ -2957,6 +2957,11 @@ std::expected<void, std::string> LoadGame(bool firstflag)
 	if (sgGameInitInfo.nDifficulty < DIFF_NORMAL || sgGameInitInfo.nDifficulty > DIFF_HELL)
 		sgGameInitInfo.nDifficulty = DIFF_NORMAL;
 
+	// ed-3e: the difficulty is final now, and the resistance penalty of nightmare and hell follows
+	// it. LoadPlayer() derived the hero's stats from the difficulty the save was written with, which
+	// the menu selection above may have replaced.
+	CalcPlrInv(myPlayer, false);
+
 	for (int i = 0; i < giNumberQuests; i++)
 		LoadQuest(&file, i);
 	for (int i = 0; i < MAXPORTAL; i++)

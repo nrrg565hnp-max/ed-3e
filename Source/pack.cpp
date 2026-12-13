@@ -485,13 +485,15 @@ void UnPackPlayer(const PlayerPack &packed, Player &player)
 	for (int i = 0; i < MaxBeltItems; i++)
 		UnPackItem(packed.SpdList[i], player, player.SpdList[i], isHellfire);
 
-	CalcPlrInv(player, false);
 	player.wReflections = Swap16LE(packed.wReflections);
 	player.pDiabloKillLevel = Swap32LE(packed.pDiabloKillLevel);
 	player.pHardcore = packed.reserved3[0] != 0;
 	player.pDead = packed.reserved3[1] != 0;
 	// ed-3e: see PackPlayer, the marker is inverted so old saves read as expansion heroes.
 	player.pExpansion = packed.reserved3[2] == 0;
+	// ed-3e: CalcPlrInv() has to run *after* the markers are restored - the difficulty resistance
+	// penalty depends on pExpansion, and the record may belong to the other kind of hero.
+	CalcPlrInv(player, false);
 }
 
 bool UnPackNetItem(const Player &player, const ItemNetPack &packedItem, Item &item)

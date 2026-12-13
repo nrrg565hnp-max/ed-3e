@@ -565,7 +565,7 @@ void M_StartHit(Monster &monster, const Player &player, int dam);
  * @brief ed-3e: a monster missile reached the hired mercenary.
  * @return true when the mercenary was hit (the missile is then consumed).
  */
-bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam);
+bool MercenaryMissileHit(Monster &monster, int minDam, int maxDam, DamageType damageType);
 void StartMonsterDeath(Monster &monster, const Player &player, bool sendmsg);
 void MonsterDeath(Monster &monster, Direction md, bool sendmsg);
 void KillGolem(Monster &golem);
