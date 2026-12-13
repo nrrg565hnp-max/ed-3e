@@ -186,15 +186,13 @@ void LoadOptions()
 	ini->getUtf8Buf("Network", "Previous Game ID", options.Network.szPreviousZTGame, sizeof(options.Network.szPreviousZTGame));
 	ini->getUtf8Buf("Network", "Previous Host", options.Network.szPreviousHost, sizeof(options.Network.szPreviousHost));
 
-	for (size_t i = 0; i < QuickMessages.size(); i++) {
-		const std::span<const Ini::Value> values = ini->get("NetMsg", QuickMessages[i].key);
-		std::vector<std::string> &result = options.Chat.szHotKeyMsgs[i];
-		result.clear();
-		result.reserve(values.size());
-		for (const Ini::Value &value : values) {
-			result.emplace_back(value.value);
-		}
-	}
+	// ed-3e: the quick messages (F9 - F12) are not read from the ini. They are the mod's own fixed
+	// phrases, rebuilt from the translation every start (see BuildDefaultChatMessages), and older
+	// builds stored them through a wrong encoding conversion - the mojibake that came back in the
+	// chat window when a player pressed F9. Saving writes the correct text, so an ini that still
+	// holds the old junk is repaired on the next save.
+	for (size_t i = 0; i < QuickMessages.size(); i++)
+		options.Chat.szHotKeyMsgs[i].clear();
 
 	ini->getUtf8Buf("Controller", "Mapping", options.Controller.szMapping, sizeof(options.Controller.szMapping));
 	options.Controller.fDeadzone = ini->getFloat("Controller", "deadzone", 0.07F);
