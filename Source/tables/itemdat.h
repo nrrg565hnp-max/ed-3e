@@ -124,6 +124,9 @@ enum _item_indexes : int16_t { // TODO defines all indexes in AllItemsList
 	IDI_RUNE_ZORAK,
 	IDI_RUNE_MYRREN,
 
+	// ed-3e: crafted equipment, made at the combine window only (never dropped, never sold).
+	IDI_ED3E_CRAFTED_AMULET,
+
 	IDI_NONE = -1,
 };
 

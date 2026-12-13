@@ -204,3 +204,4 @@ IDI_RUNE_THARN	0	Misc	Unequippable	RUNE_THARN	Misc	NONE	Tharn		1	0	0	0	0	0	0	0	0
 IDI_RUNE_VELM	0	Misc	Unequippable	RUNE_VELM	Misc	NONE	Velm		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000
 IDI_RUNE_ZORAK	0	Misc	Unequippable	RUNE_ZORAK	Misc	NONE	Zorak		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000
 IDI_RUNE_MYRREN	0	Misc	Unequippable	RUNE_MYRREN	Misc	NONE	Myrren		1	0	0	0	0	0	0	0	0		NONE	Null	false	9000
+IDI_ED3E_CRAFTED_AMULET	0	Misc	Amulet	AMULET	Amulet	AMULET	Crafted Amulet	Crafted Amulet	0	0	0	0	0	0	0	0	0		AMULET	Null	false	5000

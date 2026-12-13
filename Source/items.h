@@ -43,6 +43,8 @@ enum item_quality : uint8_t {
 	ITEM_QUALITY_NORMAL,
 	ITEM_QUALITY_MAGIC,
 	ITEM_QUALITY_UNIQUE,
+	/** ed-3e: crafted (手工) - made at the combine window only, never dropped and never sold. */
+	ITEM_QUALITY_CRAFTED,
 };
 
 enum _unique_items : int32_t {
@@ -442,6 +444,8 @@ struct Item {
 			return UiFlags::ColorBlue;
 		case ITEM_QUALITY_UNIQUE:
 			return UiFlags::ColorWhitegold;
+		case ITEM_QUALITY_CRAFTED:
+			return UiFlags::ColorOrange;
 		default:
 			return UiFlags::ColorWhite;
 		}

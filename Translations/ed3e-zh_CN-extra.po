@@ -1018,3 +1018,6 @@ msgstr "$武器组："
 
 msgid "Press W to switch between your two weapon sets. The second set is kept on the character screen, so a weapon and a shield can be exchanged for a bow without opening the inventory."
 msgstr "按 W 在两组武器之间切换。副手那一组放在角色界面上，所以可以不用打开背包就把剑盾换成弓。"
+# ed-3e: the crafted all resistance amulet (made at the combine window only).
+msgid "Crafted Amulet"
+msgstr "全抗项链"

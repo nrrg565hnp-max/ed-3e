@@ -1207,6 +1207,8 @@ void InvDrawSlotBack(const Surface &out, Point targetPosition, Size size, item_q
 		colorShift = PAL16_GRAY - (!IsInspectingPlayer() ? PAL16_BLUE : PAL16_ORANGE) - 1;
 		break;
 	case ITEM_QUALITY_UNIQUE:
+	// ed-3e: crafted gear shares the unique tint, the orange name tells it apart.
+	case ITEM_QUALITY_CRAFTED:
 		colorShift = PAL16_GRAY - (!IsInspectingPlayer() ? PAL16_YELLOW : PAL16_ORANGE) - 1;
 		break;
 	default:

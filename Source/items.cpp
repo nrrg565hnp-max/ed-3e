@@ -30,6 +30,7 @@
 #include "controls/control_mode.hpp"
 #include "controls/controller_buttons.h"
 #include "cursor.h"
+#include "ed3e/crafted.hpp"
 #include "ed3e/expansion.hpp"
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/sockets.hpp"
@@ -2405,6 +2406,8 @@ uint8_t GetOutlineColor(const Item &item, bool checkReq)
 		return ICOL_BLUE;
 	if (item._iMagical == ITEM_QUALITY_UNIQUE)
 		return ICOL_YELLOW;
+	if (item._iMagical == ITEM_QUALITY_CRAFTED)
+		return ICOL_YELLOW;
 
 	return ICOL_WHITE;
 }
@@ -3681,6 +3684,14 @@ void RecreateItem(const Player &player, Item &item, _item_indexes idx, uint16_t 
 		return;
 	}
 
+	if (idx == IDI_ED3E_CRAFTED_AMULET) {
+		// ed-3e: crafted items never come out of the normal generation (there is no affix roll and
+		// no seed to regenerate them from), so they are rebuilt from their own record.
+		Ed3eRecreateCraftedItem(item, idx, icreateinfo, iseed, dwBuff);
+		gbIsHellfire = tmpIsHellfire;
+		return;
+	}
+
 	if (icreateinfo == 0) {
 		InitializeItem(item, idx);
 		item._iSeed = iseed;
@@ -4335,6 +4346,10 @@ void PrintItemDetails(const Item &item)
 	}
 	if (item._iSufPower != -1) {
 		AddItemInfoBoxString(PrintItemPower(item._iSufPower, item));
+	}
+	// ed-3e: a crafted item has no affixes; its rolled bonus is printed from its own fields.
+	if (const std::string craftedLine = Ed3eCraftedBonusLine(item); !craftedLine.empty()) {
+		AddItemInfoBoxString(craftedLine);
 	}
 	if (item._iMagical == ITEM_QUALITY_UNIQUE) {
 		AddItemInfoBoxString(_("unique item"));

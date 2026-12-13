@@ -28,6 +28,7 @@
 #include "controls/plrctrls.h"
 #include "cursor.h"
 #include "diablo_msg.hpp"
+#include "ed3e/crafted.hpp"
 #include "ed3e/mercenary_panel.hpp"
 #include "ed3e/expansion.hpp"
 #include "ed3e/sockets.hpp"
@@ -47,6 +48,7 @@
 #include "qol/stash.h"
 #include "qol/visual_store.h"
 #include "tables/itemdat.h"
+#include "tables/playerdat.hpp"
 #include "utils/language.h"
 #include "utils/log.hpp"
 
@@ -274,6 +276,10 @@ void PutInCubeAt(Point cell)
  *     hero's level (the item itself, base and all, stays the same),
  *   - any magic or unique gear (no jewelry) + one perfect gem of each kind + rune number 12 -> the
  *     same item with one empty socket. It only works once per item.
+ *
+ * One recipe takes six items:
+ *   - one magic amulet + one perfect gem of each kind -> the crafted all resistance amulet, with
+ *     its resistance rolled from the hero's level (see ed3e/crafted.*).
  */
 
 /** @brief The six skulls a reroll needs. */
@@ -282,6 +288,8 @@ constexpr int PerfectSkullsPerReroll = 6;
 constexpr int PerfectGemsPerSocket = 5;
 /** @brief Both seven item recipes take this many items, so the panel tries them in turn. */
 constexpr size_t SevenItemRecipeCount = 7;
+/** @brief The crafted amulet takes the magic amulet and one perfect gem of every kind. */
+constexpr size_t AllResAmuletRecipeCount = 1 + PerfectGemsPerSocket;
 static_assert(SevenItemRecipeCount == static_cast<size_t>(PerfectSkullsPerReroll) + 1);
 static_assert(SevenItemRecipeCount == static_cast<size_t>(1 + PerfectGemsPerSocket + 1));
 
@@ -442,12 +450,43 @@ bool CraftSocket(Item &result)
 	return Ed3eAddSocket(result);
 }
 
+/** @brief One magic amulet + one perfect gem of every kind: the crafted all resistance amulet. */
+bool CraftAllResAmulet(Item &result)
+{
+	const Item *amulet = nullptr;
+	bool gemKinds[PerfectGemsPerSocket] = {};
+	int gems = 0;
+	for (const Item &item : CubeItems) {
+		if (IsPerfectGem(item)) {
+			const int kind = GemKindOf(item);
+			if (kind < 0 || kind >= PerfectGemsPerSocket || gemKinds[kind])
+				return false;
+			gemKinds[kind] = true;
+			gems++;
+			continue;
+		}
+		if (amulet != nullptr)
+			return false;
+		amulet = &item;
+	}
+	if (gems != PerfectGemsPerSocket || amulet == nullptr)
+		return false;
+	if (amulet->_itype != ItemType::Amulet || amulet->_iMagical != ITEM_QUALITY_MAGIC)
+		return false;
+
+	result = Ed3eCreateCraftedAmulet(Ed3eRollCraftedResist(MyPlayer->getCharacterLevel()));
+	return true;
+}
+
 bool TryCraft()
 {
 	Item result;
 
 	if (CubeItems.size() == SevenItemRecipeCount) {
 		if (!CraftReroll(result) && !CraftSocket(result))
+			return false;
+	} else if (CubeItems.size() == AllResAmuletRecipeCount) {
+		if (!CraftAllResAmulet(result))
 			return false;
 	} else if (CubeItems.size() == 3) {
 		if (const std::optional<ItemType> jewelry = CraftedJewelryType(); jewelry.has_value()) {
@@ -961,13 +1000,61 @@ bool Ed3eCubeSelfCheck()
 	    && CubeItems[0].IDidx == socketedWithGem.IDidx
 	    && Ed3eSocketCount(CubeItems[0]) == 1 && CubeItems[0]._iSockGems[0] == 1;
 
+	// One magic amulet and one perfect gem of every kind make the crafted all resistance amulet.
+	CubeItems.clear();
+	CubeItems.push_back(amulet);
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	const bool craftedAmuletMade = TryCraft();
+	const bool craftedAmuletOk = craftedAmuletMade && CubeItems.size() == 1
+	    && CubeItems[0].IDidx == IDI_ED3E_CRAFTED_AMULET
+	    && CubeItems[0]._iMagical == ITEM_QUALITY_CRAFTED && CubeItems[0]._iIdentified
+	    && CubeItems[0]._iPLFR == CubeItems[0]._iPLLR && CubeItems[0]._iPLLR == CubeItems[0]._iPLMR
+	    && CubeItems[0]._iPLFR >= 1 && CubeItems[0]._iPLFR <= 30
+	    && !Ed3eCraftedBonusLine(CubeItems[0]).empty();
+
+	// A magic ring is not an amulet, a plain one is not magic, and the gems have to be one of each.
+	CubeItems.clear();
+	CubeItems.push_back(ringLow);
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	const bool craftedRingRejected = !TryCraft();
+
+	CubeItems.clear();
+	Item plainAmulet = amulet;
+	plainAmulet._iMagical = ITEM_QUALITY_NORMAL;
+	CubeItems.push_back(plainAmulet);
+	for (const Item &item : socketGem)
+		CubeItems.push_back(item);
+	const bool plainAmuletRejected = !TryCraft();
+
+	CubeItems.clear();
+	CubeItems.push_back(amulet);
+	CubeItems.push_back(socketGem[0]);
+	CubeItems.push_back(socketGem[0]); // two rubies, no skull
+	CubeItems.push_back(socketGem[1]);
+	CubeItems.push_back(socketGem[2]);
+	CubeItems.push_back(socketGem[3]);
+	const bool badGemMixRejected = !TryCraft();
+
+	// A crafted item is its own quality: the socket formula leaves it alone, it can never be a drop
+	// and the best roll stays rarer than half even at the maximum level.
+	Item craftedCopy = craftedAmuletOk ? CubeItems[0] : Ed3eCreateCraftedAmulet(10);
+	const bool craftedNotSocketable = !Ed3eAddSocket(craftedCopy) && Ed3eSocketCount(craftedCopy) == 0;
+	const bool craftedNeverDrops = AllItemsList[static_cast<size_t>(IDI_ED3E_CRAFTED_AMULET)].dropRate == 0;
+	const int bestChanceAtMax = Ed3eCraftedBestChancePercent(static_cast<int>(GetMaximumCharacterLevel()));
+	const bool craftedChanceCapped = bestChanceAtMax > 0 && bestChanceAtMax <= 60
+	    && Ed3eCraftedBestChancePercent(1) < bestChanceAtMax;
+
 	CubeItems.clear();
 	return cellsOk && placementOk && swordFits && swordBlocks && blockedOk && gemOk && perfectRejected
 	    && runeOk && lastRuneRejected && mixedRunesRejected && mixedKindsRejected && potionOk && fullOk
 	    && badPotionRejected && ringsOk && amuletsOk && plainRingRejected && uniqueRingRejected
 	    && mixedJewelryRejected && lowLevelOk && rerollOk && fewSkullsRejected && plainRerollRejected
 	    && uniqueRerollRejected && twoItemsRejected && socketOk && secondSocketRejected
-	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket;
+	    && jewelryRejected && plainSocketRejected && duplicateGemRejected && rerollKeptSocket
+	    && craftedAmuletOk && craftedRingRejected && plainAmuletRejected && badGemMixRejected
+	    && craftedNotSocketable && craftedNeverDrops && craftedChanceCapped;
 }
 
 } // namespace devilution
