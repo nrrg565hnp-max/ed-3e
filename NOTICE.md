@@ -6,7 +6,7 @@
 - Original license: **Sustainable Use License 1.0**; the full text is in [LICENSE.md](LICENSE.md)
 - Modified by: the ed-3e project
 - Last modified: **2026-12-14**
-- Version: **1.0**
+- Version: **1.0.1**
 
 This notice is the prominent modification statement required by the Sustainable Use License 1.0: this software has been modified. ed-3e is distributed free of charge for non-commercial use.
 
@@ -29,7 +29,7 @@ This distribution contains no official Diablo, Hellfire, or Diablo II game data 
 - 原许可证：**Sustainable Use License 1.0**，全文见 [LICENSE.md](LICENSE.md)
 - 修改者：ed-3e 项目
 - 最后修改日期：**2026-12-14**
-- 版本：**1.0**
+- 版本：**1.0.1**
 
 本声明是 Sustainable Use License 1.0 所要求的醒目修改声明：本软件已被修改。ed-3e 免费发布，仅供非商业使用。
 

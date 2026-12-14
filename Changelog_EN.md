@@ -5,9 +5,18 @@ This file records only the changes players can see; the per-change development l
 
 ---
 
+## v1.0.1
+
+**Current version: 1.0.1**
+
+### Fixes
+
+- Classic (non-expansion) heroes no longer generate the Gem Shrine, so they cannot obtain or upgrade gems through it; gem and rune drops were already limited to expansion heroes.
+- Gems and runes already present in old saves are not removed.
+
 ## v1.0
 
-**Current version: 1.0**
+**Version: 1.0**
 
 v1.0 includes all v0.3 content (gems and socketing, the fourteen shrines, titles, the stat reset, and the reworked spells and companions). On top of that it adds a full bug-fixing pass that removed every problem that could affect saves or character growth. Runes are new in v1.0.
 

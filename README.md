@@ -1,6 +1,6 @@
 # ed-3e
 
-ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《暗黑破坏神》独立改版，当前版本 **v1.0**。
+ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《暗黑破坏神》独立改版，当前版本 **v1.0.1**。
 
 > 本项目不包含任何《暗黑破坏神》官方游戏数据。请使用你自己合法拥有的正版文件。
 
@@ -84,7 +84,7 @@ Windows 下也可以使用仓库里的 `tools/build_ed3e.ps1`，它会依次构�
 
 # ed-3e (English)
 
-ed-3e is a standalone Diablo mod based on [DevilutionX](https://github.com/diasurgical/DevilutionX), current version **v1.0**.
+ed-3e is a standalone Diablo mod based on [DevilutionX](https://github.com/diasurgical/DevilutionX), current version **v1.0.1**.
 
 > This project does not include any official Diablo game data. Use only the legitimate files you own.
 
