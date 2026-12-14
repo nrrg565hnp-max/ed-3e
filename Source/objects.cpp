@@ -22,8 +22,10 @@
 #include "diablo_msg.hpp"
 #include "engine/backbuffer_state.hpp"
 #include "engine/load_cel.hpp"
+#include "ed3e/expansion.hpp"
 #include "ed3e/gold_pile.hpp"
 #include "ed3e/progress.hpp"
+#include "game_mode.hpp"
 #include "engine/load_file.hpp"
 #include "engine/points_in_rectangle_range.hpp"
 #include "engine/random.hpp"
@@ -1244,8 +1246,19 @@ void AddShrine(Object &shrine)
 	shrine._oRndSeed = AdvanceRndSeed();
 	shrine._oPreFlag = true;
 
-	// ed-3e: every shrine is one of the fourteen new ones.
-	shrine._oVar1 = GenerateRnd(NumberOfShrineTypes);
+	// ed-3e: every shrine is one of the fourteen new ones. The Gem Shrine is expansion content:
+	// a classic single-player hero never gets one, and a multiplayer game with any classic hero
+	// omits it for every client so the generated level stays identical. If a classic hero joins a
+	// game where it already exists, OperateShrineOfGems() refuses the reward.
+	const bool allowGemShrine = !gbIsMultiplayer || [&] {
+		for (const Player &player : Players) {
+			if (player.plractive && !player.pExpansion)
+				return false;
+		}
+		return true;
+	}();
+	static_assert(ShrineOfGems == NumberOfShrineTypes - 1, "the Gem Shrine must stay the last shrine type");
+	shrine._oVar1 = GenerateRnd(allowGemShrine ? NumberOfShrineTypes : ShrineOfGems);
 
 	if (!FlipCoin()) {
 		shrine._oAnimFrame = 12;
@@ -2469,6 +2482,10 @@ void OperateShrineOfReturn(const Player &player, Point spawnPosition)
 
 void OperateShrineOfGems(DiabloGenerator &rng, Player &player, Point spawnPosition)
 {
+	// ed-3e: gems are expansion content. A classic hero must never receive one, even if an old
+	// level or a multiplayer game still contains a Gem Shrine object.
+	if (!Ed3eHeroIsExpansion())
+		return;
 	if (&player != MyPlayer)
 		return;
 
@@ -2655,7 +2672,16 @@ void OperateArmorStand(Object &armorStand, bool sendmsg, bool sendLootMsg)
 int FindValidShrine()
 {
 	// ed-3e: only the fourteen new shrines exist, so there is no level restriction any more.
-	return GenerateRnd(NumberOfShrineTypes);
+	// The Gem Shrine is expansion content; in multiplayer it is omitted if any participant is a
+	// classic hero, so every client rolls the same object.
+	const bool allowGemShrine = !gbIsMultiplayer || [&] {
+		for (const Player &player : Players) {
+			if (player.plractive && !player.pExpansion)
+				return false;
+		}
+		return true;
+	}();
+	return GenerateRnd(allowGemShrine ? NumberOfShrineTypes : ShrineOfGems);
 }
 
 void OperateGoatShrine(Player &player, Object &object, SfxID sType)
