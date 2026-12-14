@@ -1,10 +1,10 @@
-﻿# Builds both ed-3e binaries and deploys them to the game folder.
+# Builds both ed-3e binaries and deploys them to the game folder.
 #
 # The two builds differ only by the ED3E_TEST_BUILD macro. It is easy to deploy a release binary
 # under the test name (or the other way round), so this script verifies the binaries afterwards:
 #
 #   test build    -> contains "ed3e self-check", must NOT contain the /cow refusal text
-#   release build -> contains the /cow refusal text, must NOT contain "ed3e self-check"
+#   release build -> must NOT contain any test marker or the /cow / /cowexit commands
 #
 # Usage: powershell -File tools\build_ed3e.ps1
 
@@ -78,6 +78,8 @@ $testExe = Join-Path $repo 'build\ed-3e.exe'
 if (-not (Test-Marker $testExe 'ed3e self-check')) { throw 'the test build is missing its self-check marker' }
 if (-not (Test-Marker $testExe 'ed3e-pick:')) { throw 'the test build is missing the test-only pickup trace (msg.cpp was not rebuilt)' }
 if (Test-Marker $testExe 'This command is only available in the test build.') { throw 'the test build still contains the /cow refusal' }
+if (-not (Test-Marker $testExe '/cowexit')) { throw 'the test build is missing its /cowexit command' }
+if (-not (Test-Marker $testExe '/cow')) { throw 'the test build is missing its /cow command' }
 Copy-Item $testExe (Join-Path $gameDir 'ed-3e-test.exe') -Force
 Copy-Item $testExe (Join-Path $repo 'build\ed-3e-test-deploy.exe') -Force
 Copy-Item (Join-Path $repo 'build\ed-3e.map') (Join-Path $repo 'build\ed-3e-test.map') -Force -ErrorAction SilentlyContinue
@@ -90,7 +92,9 @@ $releaseExe = Join-Path $repo 'build\ed-3e.exe'
 if (Test-Marker $releaseExe 'ed3e self-check') { throw 'the release build contains the test self-check' }
 if (Test-Marker $releaseExe 'ed3e-pick:') { throw 'the release build still contains the test-only pickup trace' }
 if (Test-Marker $releaseExe 'ed3e: pickup refused') { throw 'the release build still contains test-only code from inv.cpp' }
-if (-not (Test-Marker $releaseExe 'This command is only available in the test build.')) { throw 'the release build lost the /cow refusal' }
+if (Test-Marker $releaseExe '/cowexit') { throw 'the release build still contains the test-only /cowexit command' }
+if (Test-Marker $releaseExe '/cow') { throw 'the release build still contains the test-only /cow command' }
+if (Test-Marker $releaseExe 'This command is only available in the test build.') { throw 'the release build still contains the /cow refusal' }
 Copy-Item $releaseExe (Join-Path $gameDir 'ed-3e.exe') -Force
 Copy-Item (Join-Path $repo 'build\ed-3e.map') (Join-Path $repo 'build\ed-3e-release.map') -Force -ErrorAction SilentlyContinue
 Copy-Item (Join-Path $repo 'build\ed-3e.pdb') (Join-Path $repo 'build\ed-3e-release.pdb') -Force -ErrorAction SilentlyContinue

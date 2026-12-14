@@ -213,16 +213,11 @@ std::string TextCmdLevelSeed(const std::string_view /*parameter*/)
 	    "Storybook: ", DungeonSeeds[16]);
 }
 
+#if ED3E_TEST_BUILD
 std::string TextCmdCow(const std::string_view parameter)
 {
-	std::string ret;
-	// ed-3e: test helper - jump into the cow level without the cow clicking. The gate is a
-	// preprocessor branch, so the released binary does not contain the warp at all.
-#if !ED3E_TEST_BUILD
 	(void)parameter;
-	StrAppend(ret, _("This command is only available in the test build."));
-	return ret;
-#else
+	std::string ret;
 	if (!Ed3eCowLevelAvailable()) {
 		StrAppend(ret, _("The cow level needs d2data.mpq and d2exp.mpq next to the game."));
 		return ret;
@@ -234,7 +229,6 @@ std::string TextCmdCow(const std::string_view parameter)
 	setlvltype = DTYPE_CATHEDRAL;
 	StartNewLvl(*MyPlayer, WM_DIABSETLVL, SL_COW);
 	return ret;
-#endif
 }
 
 std::string TextCmdCowExit(const std::string_view /*parameter*/)
@@ -247,6 +241,7 @@ std::string TextCmdCowExit(const std::string_view /*parameter*/)
 	Ed3eLeaveCowLevel();
 	return ret;
 }
+#endif // ED3E_TEST_BUILD
 
 std::string TextCmdPing(const std::string_view parameter)
 {
@@ -284,8 +279,10 @@ std::string TextCmdPing(const std::string_view parameter)
 }
 
 std::vector<TextCmdItem> TextCmdList = {
+#if ED3E_TEST_BUILD
 	{ "/cow", N_("Test build only: jump into the cow level."), "", &TextCmdCow },
 	{ "/cowexit", N_("Leave the cow level."), "", &TextCmdCowExit },
+#endif
 	{ "/help", N_("Prints help overview or help for a specific command."), N_("[command]"), &TextCmdHelp },
 	{ "/arena", N_("Enter a PvP Arena."), N_("<arena-number>"), &TextCmdArena },
 	{ "/arenapot", N_("Gives Arena Potions."), N_("<number>"), &TextCmdArenaPot },
