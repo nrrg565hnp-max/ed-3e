@@ -4,6 +4,10 @@ ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《
 
 > 本项目不包含任何《暗黑破坏神》官方游戏数据。请使用你自己合法拥有的正版文件。
 
+## 修改声明
+
+ed-3e 是 DevilutionX 的修改版。原项目、许可证和修改日期见 [NOTICE.md](NOTICE.md)。
+
 ## 主要特色
 
 - **雇佣兵**：在奥格登处雇佣战士 / 罗格 / 法师，每个职业有独立装备栏和 40 格背包，可查看属性、喂药、跟随战斗。
@@ -83,6 +87,10 @@ Windows 下也可以使用仓库里的 `tools/build_ed3e.ps1`，它会依次构�
 ed-3e is a standalone Diablo mod based on [DevilutionX](https://github.com/diasurgical/DevilutionX), current version **v1.0**.
 
 > This project does not include any official Diablo game data. Use only the legitimate files you own.
+
+## Modification notice
+
+ed-3e is a modified version of DevilutionX. See [NOTICE.md](NOTICE.md) for the original project, license, and modification date.
 
 ## Features
 
