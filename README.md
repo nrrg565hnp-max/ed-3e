@@ -14,7 +14,7 @@ ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《
 - **铁匠合成**：格里斯瓦尔德处新增 3×4 合成窗口，支持符文三合一、宝石三合一和药剂合成。
 - **十四种神殿、头衔系统、属性重置**：原版神殿全部替换；击败迪亚波罗获得头衔；艾德莉亚处可花金币重置属性点。
 - **法术与召唤重做**：血骑士、骨灵、火环、闪电墙、扭曲、新星等法术和召唤物都有调整。
-- **奶牛关**：击杀当前难度的迪亚波罗后，找凯恩打开红门；需要正版暗黑二资料片数据才会开放。
+- **奶牛关**：击杀当前难度的迪亚波罗后，找凯恩打开红门；需要正版暗黑二数据才会开放。
 
 完整改动见 [更新日志](更新日志.md) 或 [英文版](Changelog_EN.md)。
 
@@ -26,7 +26,7 @@ ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《
 |---|---|---|
 | `DIABDAT.MPQ` | **必需** | 暗黑破坏神原版数据 |
 | `hellfire.mpq` | **必需** | 只读取两张法术图标表；没有它游戏无法开始 |
-| `d2data.mpq` + `d2exp.mpq` | 可选 | 暗黑二资料片内容（图标、奶牛关等）；两个都要有 |
+| `d2data.mpq` + `d2exp.mpq` | 可选 | 本改版的资料片内容（暗黑二图标、奶牛关等）；两个都要有 |
 
 ### 不需要的文件
 
@@ -41,7 +41,7 @@ ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《
 ## 安装
 
 1. 从 [Releases](https://github.com/nrrg565hnp-max/ed-3e/releases) 下载最新发布包并解压。
-2. 把你自己的 `DIABDAT.MPQ`、`hellfire.mpq` 放进解压目录；要使用暗黑二资料片内容（图标、奶牛关等）再放 `d2data.mpq` 和 `d2exp.mpq`。
+2. 把你自己的 `DIABDAT.MPQ`、`hellfire.mpq` 放进解压目录；要使用本改版的资料片内容（暗黑二图标、奶牛关等）再放 `d2data.mpq` 和 `d2exp.mpq`。
 3. 双击 **`ed-3e.exe`** 运行。
    - 不要找 `devilutionx.exe`：本改版使用的是 `ed-3e.exe`。
 4. 存档、设置和截图在：
@@ -67,7 +67,7 @@ Windows 下也可以使用仓库里的 `tools/build_ed3e.ps1`，它会依次构�
 
 - 源码仅供非商业使用；不得就源码或其衍生作品向他人收费。
 - 本项目不附带任何暴雪美术、音乐、语音或官方游戏数据。
-- 游玩需要你自己合法拥有《暗黑破坏神》；暗黑二资料片内容（图标、奶牛关等）还需要你自己合法拥有《暗黑破坏神 II》（不要重制版）。
+- 游玩需要你自己合法拥有《暗黑破坏神》；本改版的资料片内容（暗黑二图标、奶牛关等）还需要你自己合法拥有《暗黑破坏神 II》（不要重制版）。
 - Diablo® 及相关商标归 Blizzard Entertainment, Inc. 所有；本项目与暴雪无关联，也未获得其认可。
 
 ## 致谢
@@ -94,7 +94,7 @@ ed-3e is a standalone Diablo mod based on [DevilutionX](https://github.com/diasu
 - **Smith combine**: Griswold has a new 3×4 combine window supporting three-runes-to-one, three-gems-to-one, and potion recipes.
 - **Fourteen shrines, titles, and stat reset**: all original shrines are replaced; defeating Diablo grants a title; Adria can reset spent stat points for gold.
 - **Reworked spells and summons**: Blood Knight, Bone Spirit, Fire Ring, Lightning Wall, Warp, Nova, and other spells and summons have been adjusted.
-- **Cow level**: after defeating Diablo on the current difficulty, ask Cain to open the red portal. This requires legitimate Diablo II expansion data.
+- **Cow level**: after defeating Diablo on the current difficulty, ask Cain to open the red portal. This requires legitimate Diablo II data.
 
 For the full change list, see the [changelog](更新日志.md) or the [English version](Changelog_EN.md).
 
@@ -106,7 +106,7 @@ This release does not include any official game data. Put your own legitimate fi
 |---|---|---|
 | `DIABDAT.MPQ` | **Required** | Original Diablo data |
 | `hellfire.mpq` | **Required** | Only two spell icon sheets are read; without it the game cannot start |
-| `d2data.mpq` + `d2exp.mpq` | Optional | Diablo II expansion content (icons, cow level, etc.); both files are needed |
+| `d2data.mpq` + `d2exp.mpq` | Optional | ed-3e expansion content (Diablo II icons, cow level, etc.); both files are needed |
 
 ### Files you do not need
 
@@ -121,7 +121,7 @@ The following files are **not needed**. ed-3e does not enable the Hellfire expan
 ## Installation
 
 1. Download the latest release from [Releases](https://github.com/nrrg565hnp-max/ed-3e/releases) and extract it.
-2. Put your own `DIABDAT.MPQ` and `hellfire.mpq` into the extracted folder; to use Diablo II expansion content (icons, cow level, etc.), also add `d2data.mpq` and `d2exp.mpq`.
+2. Put your own `DIABDAT.MPQ` and `hellfire.mpq` into the extracted folder; to use ed-3e expansion content (Diablo II icons, cow level, etc.), also add `d2data.mpq` and `d2exp.mpq`.
 3. Double-click **`ed-3e.exe`** to run the game.
    - Do not look for `devilutionx.exe`: this mod uses `ed-3e.exe`.
 4. Saves, settings, and screenshots are stored in:
@@ -147,7 +147,7 @@ This project is based on [DevilutionX](https://github.com/diasurgical/Devilution
 
 - The source code is for non-commercial use only; you may not charge others for the source code or any derivative work.
 - This project does not include any Blizzard artwork, music, voice files, or official game data.
-- Playing requires a legitimate copy of Diablo; Diablo II expansion content (icons, cow level, etc.) also requires a legitimate copy of Diablo II (**not the remaster**).
+- Playing requires a legitimate copy of Diablo; ed-3e expansion content (Diablo II icons, cow level, etc.) also requires a legitimate copy of Diablo II (**not the remaster**).
 - Diablo® and related trademarks belong to Blizzard Entertainment, Inc. This project is not associated with or endorsed by Blizzard Entertainment.
 
 ## Credits
