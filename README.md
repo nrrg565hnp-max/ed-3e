@@ -1,102 +1,89 @@
-<p align="center">
-  <img width="560" height="144" alt="image" src="https://github.com/user-attachments/assets/7ac73801-ef7b-4cc1-8442-a191a2a0a1ce" />
-</p>
+# ed-3e（Everyday Eat Eat Eat）
+
+ed-3e 是基于 [DevilutionX](https://github.com/diasurgical/DevilutionX) 的《暗黑破坏神》独立改版，当前版本 **v1.0**。
+
+> 本项目不包含任何《暗黑破坏神》官方游戏数据。请使用你自己合法拥有的正版文件。
+
+## 主要特色
+
+- **暗黑二式难度与进度**：普通 / 噩梦 / 地狱三个难度，击败当前难度的迪亚波罗才会解锁下一个；退出重进从城镇重新开始，地图重新生成。
+- **雇佣兵**：在奥格登处雇佣战士 / 罗格 / 法师，每个职业有独立装备栏和 40 格背包，可查看属性、喂药、跟随战斗。
+- **第二套武器栏**：按 W 切换，装备、伤害、命中、护甲、抗性和角色外观立即按当前那套重新计算。
+- **专家模式**：角色死亡后无法复活，存档标记为阵亡保留在角色列表里。
+- **金币与仓库**：金币不占背包格，有独立金币栏；金币上限取消；仓库可存取金币。
+- **宝石与符文**：25 颗宝石、12 颗符文、18 种符文之语；白色装备可带 1–3 个凹槽，宝石和符文都能镶嵌。
+- **铁匠合成**：格里斯瓦尔德处新增 3×4 合成窗口，支持符文三合一、宝石三合一和药剂合成。
+- **十四种神殿、头衔系统、属性重置**：原版神殿全部替换；击败迪亚波罗获得头衔；艾德莉亚处可花金币重置属性点。
+- **法术与召唤重做**：血骑士、骨灵、火环、闪电墙、扭曲、新星等法术和召唤物都有调整。
+- **奶牛关**：击杀当前难度的迪亚波罗后，找凯恩打开红门；需要正版暗黑二数据才会开放。
+- **中文界面**，可选暗黑二宝石 / 符文图标。
+
+完整改动见 [更新日志](更新日志.md) 或 [英文版](Changelog_EN.md)。
+
+## 运行前准备
+
+本发布包不包含任何官方游戏数据。请把你自己的正版文件放到 `ed-3e.exe` 所在的同一个文件夹：
+
+| 文件 | 是否必需 | 用途 |
+|---|---|---|
+| `DIABDAT.MPQ` | **必需** | 暗黑破坏神原版数据 |
+| `hellfire.mpq` | **必需** | 只读取两张法术图标表；没有它游戏无法开始 |
+| `d2data.mpq` + `d2exp.mpq` | 可选 | 暗黑二图标和奶牛关；两个都要有 |
+
+### 不需要的文件
+
+以下文件 **不需要**，ed-3e 不启用地狱火资料片，也不会读取它们：
+
+- `hfmonk.mpq`
+- `hfmusic.mpq`
+- `hfvoice.mpq`
+
+> 注意：`hellfire.mpq` 虽然不会启用地狱火内容，但法术图标只从它读取，**没有它无法开始游戏**。缺少时选完角色会弹出提示并退回主菜单。
+
+## 安装
+
+1. 从 [Releases](https://github.com/nrrg565hnp-max/ed-3e/releases) 下载最新发布包并解压。
+2. 把你自己的 `DIABDAT.MPQ`、`hellfire.mpq` 放进解压目录；要进奶牛关再放 `d2data.mpq` 和 `d2exp.mpq`。
+3. 双击 **`ed-3e.exe`** 运行。
+   - 不要找 `devilutionx.exe`：本改版使用的是 `ed-3e.exe`。
+4. 存档、设置和截图在：
+   `%APPDATA%\devxmods\ed3e`
+
+## 从源码构建
+
+构建说明见 [docs/building.md](docs/building.md)。
+
+Windows 下也可以使用仓库里的 `tools/build_ed3e.ps1`，它会依次构建测试版和正式版，并把结果复制到游戏目录。
+
+## 目录结构
+
+- `Source/`：C++ 源码
+- `assets/`：改版资源
+- `Translations/`：翻译
+- `docs/`：文档
+- `tools/`：构建和素材处理脚本
+
+## 许可证与声明
+
+本项目基于 [DevilutionX](https://github.com/diasurgical/DevilutionX)，源码使用 **Sustainable Use License 1.0**，详见 [LICENSE.md](LICENSE.md)。
+
+- 源码仅供非商业使用；不得就源码或其衍生作品向他人收费。
+- 本项目不附带任何暴雪美术、音乐、语音或官方游戏数据。
+- 游玩需要你自己合法拥有《暗黑破坏神》；奶牛关还需要你自己合法拥有《暗黑破坏神 II》。
+- Diablo® 及相关商标归 Blizzard Entertainment, Inc. 所有；本项目与暴雪无关联，也未获得其认可。
+
+## 致谢
+
+- [Devilution](https://github.com/diasurgical/devilution) 与 [DevilutionX](https://github.com/diasurgical/devilutionX) 的所有贡献者
+- 原版《暗黑破坏神》由 Blizzard Entertainment 开发
+- 字体等自由资源及其许可证随发布包提供（发布包中的 `LICENSE/` 目录）
 
 ---
 
-[![Discord Channel](https://img.shields.io/discord/518540764754608128?color=%237289DA&logo=discord&logoColor=%23FFFFFF)](https://discord.gg/devilutionx-518540764754608128)
-[![Downloads](https://img.shields.io/github/downloads/diasurgical/devilutionX/total.svg)](https://github.com/diasurgical/devilutionX/releases/latest)
-[![Codecov](https://codecov.io/gh/diasurgical/devilutionX/branch/master/graph/badge.svg)](https://codecov.io/gh/diasurgical/devilutionX)
+## English summary
 
-<p align="center">
-<img width="853" height="480" alt="image" src="https://github.com/user-attachments/assets/ee902926-6382-4ee5-b1c2-7947e8b434e9" />
-</p>
+ed-3e is a standalone Diablo 1 mod built on [DevilutionX](https://github.com/diasurgical/DevilutionX).
 
-<sub>*(The health-bar and XP-bar are off by default but can be enabled in the [game settings](https://github.com/diasurgical/DevilutionX/wiki/Config-File). Widescreen can also be disabled if preferred.)*</sub>
+You need your own legitimate `DIABDAT.MPQ` and `hellfire.mpq` next to `ed-3e.exe`; the cow level additionally needs `d2data.mpq` and `d2exp.mpq`. `hfmonk.mpq`, `hfmusic.mpq`, and `hfvoice.mpq` are **not** used by ed-3e.
 
-# What is DevilutionX
-
-DevilutionX is a port of Diablo and Hellfire that strives to make it simple to run the game while providing engine improvements, bug fixes, and some optional quality of life features.
-
-Check out the [manual](https://github.com/diasurgical/devilutionX/wiki) for available features and how to take advantage of them.
-
-For a full list of changes, see our [changelog](docs/CHANGELOG.md).
-
-# How to Install
-
-Note: You'll need access to the data from the original game. If you don't have an original CD, you can [buy Diablo from GoG.com](https://www.gog.com/game/diablo) or Battle.net. Alternatively, you can use `spawn.mpq` from the [shareware](https://github.com/diasurgical/devilutionx-assets/releases/latest/download/spawn.mpq) [[2]](http://ftp.blizzard.com/pub/demos/diablosw.exe) version, in place of `DIABDAT.MPQ`, to play the shareware portion of the game.
-
-Download the latest [DevilutionX release](https://github.com/diasurgical/devilutionX/releases/latest) and extract the contents to a location of your choosing or [build from source](#building-from-source).
-
-- Copy `DIABDAT.MPQ` from the CD or Diablo installation (or [extract it from the GoG installer](https://github.com/diasurgical/devilutionX/wiki/Extracting-MPQs-from-the-GoG-installer)) to the DevilutionX folder.
-- To run the Diablo: Hellfire expansion, you will also need to copy `hellfire.mpq`, `hfmonk.mpq`, `hfmusic.mpq`, and `hfvoice.mpq`.
-
-## ed-3e: `hellfire.mpq` is needed for the spell icons
-
-ed-3e does **not** enable the Hellfire expansion and never uses its monsters, items, classes or
-spells. It does, however, read the **spell icon sheets** from `hellfire.mpq`, because those two
-files were only ever shipped with Hellfire and ed-3e does not redistribute Blizzard artwork:
-
-- copy `hellfire.mpq` into the game folder (next to `devilutionx.mpq`);
-- the mod opens that archive on its own, reads only `data\spelicon.cel` and `data\spelli2.cel`,
-  and never registers it with the game's asset loader, so no Hellfire content can leak in.
-
-Without `hellfire.mpq` the game **does not start**: picking a hero shows an error dialog
-("hellfire.mpq is missing") and returns to the main menu, so nobody plays with a half-empty spell
-book.
-
-For more detailed instructions: [Installation Instructions](./docs/installing.md).
-
-# Contributing
-
-We are always looking for more people to help with [coding](docs/CONTRIBUTING.md), [documentation](https://github.com/diasurgical/devilutionX/wiki), [testing the latest builds](#test-builds), spreading the word, or simply just hanging out on our [Discord server](https://discord.gg/devilutionx-518540764754608128).
-
-# Mods
-
-We hope to provide a good starting point for mods. In addition to the full Devilution source code, we also provide modding tools. Check out the list of known [mods based on DevilutionX](https://github.com/diasurgical/DevilutionX/wiki/Community-Mods).
-
-# Test Builds
-
-If you want to help test the latest development version (make sure to back up your files, as these may contain bugs), you can fetch the test build artifact from one of the build servers:
-
-*Note: You must be logged into GitHub to download the attachments!*
-
-[![Linux x86_64](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_x86_64.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_x86_64.yml?query=branch%3Amaster)
-[![Linux AArch64](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_aarch64.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_aarch64.yml?query=branch%3Amaster)
-[![Linux x86](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_x86.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_x86.yml?query=branch%3Amaster)
-[![Linux x86_64 SDL1](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_x86_64_SDL1.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Linux_x86_64_SDL1.yml?query=branch%3Amaster)
-[![macOS x86_64](https://github.com/diasurgical/devilutionX/actions/workflows/macOS_x86_64.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/macOS_x86_64.yml?query=branch%3Amaster)
-[![Windows MinGW x64](https://github.com/diasurgical/devilutionX/actions/workflows/Windows_MinGW_x64.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Windows_MinGW_x64.yml?query=branch%3Amaster)
-[![Windows MinGW x86](https://github.com/diasurgical/devilutionX/actions/workflows/Windows_MinGW_x86.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Windows_MinGW_x86.yml?query=branch%3Amaster)
-[![Windows MSVC x64](https://github.com/diasurgical/devilutionX/actions/workflows/Windows_MSVC_x64.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Windows_MSVC_x64.yml?query=branch%3Amaster)
-[![Android](https://github.com/diasurgical/devilutionX/actions/workflows/Android.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/Android.yml?query=branch%3Amaster)
-[![iOS](https://github.com/diasurgical/devilutionX/actions/workflows/iOS.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/iOS.yml?query=branch%3Amaster)
-[![PS4](https://github.com/diasurgical/devilutionX/actions/workflows/PS4.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/PS4.yml?query=branch%3Amaster)
-[![Original Xbox](https://github.com/diasurgical/devilutionX/actions/workflows/xbox_nxdk.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/xbox_nxdk.yml?query=branch%3Amaster)
-[![Xbox One/Series](https://github.com/diasurgical/devilutionX/actions/workflows/xbox_one.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/xbox_one.yml?query=branch%3Amaster)
-[![Nintendo Switch](https://github.com/diasurgical/devilutionX/actions/workflows/switch.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/switch.yml)
-[![Sony PlayStation Vita](https://github.com/diasurgical/devilutionX/actions/workflows/vita.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/vita.yml)
-[![Nintendo 3DS](https://github.com/diasurgical/devilutionX/actions/workflows/3ds.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/3ds.yml)
-[![Amiga M68K](https://github.com/diasurgical/devilutionX/actions/workflows/amiga-m68k.yml/badge.svg)](https://github.com/diasurgical/devilutionX/actions/workflows/amiga-m68k.yml)
-
-# Building from Source
-
-Want to compile the program by yourself? Great! Simply follow the [build instructions](./docs/building.md).
-
-# Credits
-
-- The original Devilution project: [Devilution](https://github.com/diasurgical/devilution#credits)
-- [Everyone](https://github.com/diasurgical/devilutionX/graphs/contributors) who worked on Devilution/DevilutionX
-- [Nikolay Popov](https://www.instagram.com/nikolaypopovz/) for UI and graphics
-- [WiAParker](https://wiaparker.pl/projekty/diablo-hellfire/) for the Polish voice pack
-- And thanks to all who support the project, report bugs, and help spread the word ❤️
-
-# Legal
-
-DevilutionX is made publicly available and released under the Sustainable Use License (see [LICENSE](LICENSE.md)).
-
-The source code in this repository is for non-commercial use only. If you use the source code, you may not charge others for access to it or any derivative work thereof.
-
-Diablo® - Copyright © 1996 Blizzard Entertainment, Inc. All rights reserved. Diablo and Blizzard Entertainment are trademarks or registered trademarks of Blizzard Entertainment, Inc. in the U.S. and/or other countries.
-
-DevilutionX and any of its maintainers are in no way associated with or endorsed by Blizzard Entertainment®.
+Download a release, add your own game files, and run `ed-3e.exe`. Saves and settings are stored in `%APPDATA%\devxmods\ed3e`. The source is available under the Sustainable Use License 1.0; see [LICENSE.md](LICENSE.md).
